@@ -1,0 +1,399 @@
+VAST Challenge 2021 
+Mini-Challenge 2 Guide for Reviewers
+VAST Challenge 2021 revisits a popular 2014 version of the VAST Challenge. Although based on the same scenario as the 2014 VAST Challenge, the 2021 edition makes some modifications to the data and poses new questions to the participants.
+Mini-Challenge 2 uses a collection of spreadsheets and geospatial files to detail the activities of GASTech employees, including staff that are members of the Protectors of Kronos (POK) as they prepare for their daring kidnapping of GASTech employees. Hidden among the daily routines of regular employees are activities such as practicing the kidnapping route and monitoring   the targets’ homes to gather information. This dataset identifies the potential members of POK and their intended targets.
+The Task
+The contestants are asked to provide answers to five questions, using visual analytic techniques to support their investigation. An optional sixth question asks participants to compare their approach to this year’s challenge with their 2014 approach.
+MC2.1 – Using just the credit and loyalty card data, identify the most popular locations, and when they are popular. What anomalies do you see? What corrections would you recommend to correct these anomalies? Please limit your answer to 8 images and 300 words.
+MC2.2 – Add the vehicle data to your analysis of the credit and loyalty card data. How does your assessment of the anomalies in question 1 change based on this new data? What discrepancies between vehicle, credit, and loyalty card data do you find? Please limit your answer to 8 images and 500 words.
+MC2.3 – Can you infer the owners of each credit card and loyalty card? What is your evidence? Where are there uncertainties in your method? Where are there uncertainties in the data? Please limit your answer to 8 images and 500 words.
+MC2.4 – Given the data sources provided, identify potential informal or unofficial relationships among GASTech personnel. Provide evidence for these relationships. Please limit your response to 8 images and 500 words.
+MC2.5 – Do you see evidence of suspicious activity? Identify 1- 10 locations where you believe the suspicious activity is occurring, and why Please limit your response to 10 images and 500 words.
+MC2.6 – If you solved this mini-challenge in 2014, how did you approach it differently this year?
+The Data
+The following datasets are provided to contestants:
+A list of vehicle assignments by employee, in CSV format (car-assignments.csv)
+Employee Last Name
+Employee First Name
+Car ID (integer)
+Current Employment Type (Department; categorical)
+Current Employment Title (job title; categorical)
+ESRI shapefiles of Abila and Kronos (in the Geospatial folder)
+A CSV file of vehicle tracking data (gps.csv)
+Timestamp
+Car ID (integer)
+Latitude
+Longitude
+A CSV file containing loyalty card transaction data (loyalty_data.csv)
+Timestamp
+Location (name of the business)
+Price (real)
+Loyalty Number (A 5-character code starting with L that is unique for each card)
+A CSV file containing credit and debit card transaction data (cc_data.csv)
+Timestamp
+Location (name of the business)
+Price (real)
+Last 4 digits of the credit or debit card number
+A tourist map of Abila with locations of interest identified, in JPEG format (MC2-Tourist.jpg)
+Notes to Reviewers
+There are numerous statistical analyses which could be done to this dataset, but they are not compelling in and of themselves. There must be an explanation of what the analysis mean. There must be a “so what?”
+It is possible that participants will read meaning into events where it was not intended. If they follow a logical thought process, that is to be considered positively. If they identify an event but don’t attempt to make sense of it, then that is not interesting.
+Answers to Questions
+General Considerations
+Given that the VAST Challenge is a visual analytics-oriented challenge, submissions should clearly explain not only the answers to the questions but the approach taken to developing these answers, taking into consideration the automated analytics used, the interactive visualizations used, and the thought processes in analyzing the data. The submission should make clear that interactive visualization was used to support the analysis process, rather than simply being used for presentation of solutions. Answers should include the rationale for reaching a particular conclusion. Word and image limits are included in the questions so that participants have a sense for how much detail should be provided. 
+Question MC2.1 
+Using just the credit and loyalty card data, identify the most popular locations, and when they are popular. What anomalies do you see? What corrections would you recommend to correct these anomalies? Please limit your answer to 8 images and 300 words.
+When a person stops at a location, they may make purchases with their credit card and use their loyalty card. Both, one, or no transaction may show up for each stop.
+Coffee shops are popular – most people visit one each day on their way to work. Restaurants and coffee shops may also be popular for lunch. 
+Some locations report credit or loyalty card data at incorrect times. For example, purchases at "Kronos Mart" are shifted by 12 hours from time of purchase.
+The number of people on credit card purchase could be inferred by comparing credit card charge values with the average for a location to infer how many are covered.  However, credit card purchases do sometimes include additional cash withdrawals. This would be reflected by a credit card purchase having a dollar value of $20-$80 greater than the corresponding loyalty card record. 
+Some purchases made with cash may have a loyalty card record without a credit card record. 
+Some purchases are made with one person’s credit card but using their companion’s loyalty card. Sometime a loyalty card is not used at all.
+The following shows min price, max price for each purchase type as well as when the purchase is made based on percentage of time between when the car stops and when it begins moving again.
+food = 8, 40, .9
+coffee = 3, 20, .7
+gas = 10, 100, .9
+industrial = 100, 5000, .9
+store = 10, 300, .9
+online = 10, 1000, .5
+golf = 100, 200, .1
+supplies =  20, 150, .9
+gas =  40, 70, .9
+hotel =  100, 120, .9
+museum =  20, 40, .1
+Spending by people with families exceeds those parameters in the evenings and on weekends. 
+Question MC2.2 
+Add the vehicle data to your analysis of the credit and loyalty card data. How does your assessment of the anomalies in question 1 change based on this new data? What discrepancies between vehicle, credit, and loyalty card data do you find? Please limit your answer to 8 images and 500 words.
+The credit card and loyalty data correspond to the vehicle movement data. People generally drive to a location first and then make a purchase. There are a number of anomalies and interesting patterns that can only be seen when combining the card and vehicle movement data.  
+Typical patterns include the following:
+Workday
+Leave house around 8 (executives leave earlier)
+Stop for coffee
+Go to office
+Leave office around noon
+Go somewhere for lunch
+After an hour, return to office
+Non-executives have a chance to get supplies during the day
+Sometime after 5 leave for home
+Weekend
+40% go to lunch
+50% go to store
+Go Home
+80% go to a meal or store in the evening
+Trucks
+Have a set itinerary
+Start at office, end at office
+Combining the vehicle movement data with credit and loyalty card data can help resolve issues in the data such as the Kronos Mart data timing issue described in the answer to MC2.1.  
+This dataset contains data imperfections both intentional and unintentional. The important point is not that they found a data issue, but what they did with it. For instance:
+How did they handle missing or bad data? Did they drop a car completely? Did it cause false positives?
+Did they require a human in the loop at certain stages to coordinate the data sets and/or deal with issues in the data?
+Did they read patterns into data quality issues or otherwise assign meaning to truly random events?
+How did they resolve ambiguity to further their analysis?
+Question MC2.3
+Can you infer the owners of each credit card and loyalty card? What is your evidence? Where are there uncertainties in your method? Where are there uncertainties in the data? Please limit your answer to 8 images and 500 words.
+The owners of each credit and loyalty card are shown in the table below. For the most part, credit card transactions can be matched to loyalty transactions by the price and time. However, there are anomalies where a person received cash back so the loyalty price is lower than the credit card price. There are also errors in the transaction times that can lead to uncertainty. Both the credit card data and loyalty data can generally be linked to a person by checking to see if a person was at a particular location at the time of the transaction. However, because many locations are popular the GPS data will show multiple people at a single location. Participants will have to look for opportunities where a person is making a purchase with no other employees present or will have to look at sequences of transactions. Finally, the uncertainties and anomalies in the GPS data can further complicate the analysis.
+LastName
+FirstName
+Credit Card
+Loyalty Card
+Calixto
+Nils
+9551
+L5777
+Arpa
+Emile
+8129
+L8328
+Awelon
+Varro
+7117
+L6417
+Azada
+Lars
+1415
+L7783
+Balas
+Felix
+9635
+L3191
+Barranco
+Ingrid
+7688
+L4164
+Baza
+Isak
+6899
+L6267
+Bergen
+Linnea
+7253
+L1682
+Bodrogi
+Loreto
+3853
+L1485
+Orilla
+Elsa
+2540
+L5947
+Bramar
+Mat
+4948
+L9406
+Alcazar
+Lucas
+7889
+L6119
+Cazar
+Gustav
+1877
+L3014
+Campo-Corrente
+Ada
+8332
+L2070
+Calzas
+Axel
+1321
+L4149
+Cocinaro
+Hideki
+7108
+L6544
+Coginian
+Dante
+8202
+L2343
+Dedos
+Lidelse
+1874
+L4424
+Ferro
+Inga
+7819
+L5259
+Flecha
+Sven
+7384
+L3800
+Forluniau
+Carla
+2418
+L9018
+Frente
+Birgitta
+9617
+L5553
+Frente
+Vira
+6895
+L3366
+Fusil
+Stenig
+6816
+L8148
+Hafon
+Albina
+9220
+L4063
+Hawelon
+Benito
+3506
+L7761
+Hawelon
+Claudio
+9614
+L5924
+Nubarron
+Adra
+1286
+L3572
+Lagos
+Linda
+8411
+L6110
+Lagos
+Varja
+3484
+L2490
+Lais
+Cornelia
+5368
+L2247
+Mies
+Henk
+8642
+L2769
+Mies
+Minke
+4434
+L2169
+Mies Haber
+Ruscella
+5407
+L4034
+Morlun
+Adan
+9152
+L5485
+Morlun
+Valeria
+7792
+L5756
+Morluniau
+Cecilia
+9735
+L9633
+Nant
+Irene
+4530
+L8477
+Herrero
+Kanon
+2142
+L9637
+Onda
+Marin
+1310
+L8012
+Borrasca
+Isande
+9241
+L3288
+Orilla
+Kare
+3492
+L7814
+Osvaldo
+Hennie
+9405
+L3259
+Ovan
+Bertrand
+5921
+L3295
+Pantanal
+Rachel
+2681
+L1107
+Resumir
+Felix
+6901
+L9363
+Ribera
+Anda
+6691
+L6267
+Sanjorge Jr.
+Sten
+5010
+L2459
+Scozzese
+Dylan
+2276
+L3317
+Strum
+Orhan
+8156
+L5224
+Tempestad
+Brand
+9683
+L7291
+Vann
+Edvard
+4795
+L8566
+Vann
+Isia
+7354
+L9254
+Vasco-Pais
+Willem
+2463
+L6886
+Special notes
+Bertrand Ovan changes from credit card 5921 to 3547 and changes loyalty card number from L3295 to L9362 on 1/11
+Question MC3.4
+Given the data sources provided, identify potential informal or unofficial relationships among GASTech personnel. Provide evidence for these relationships. Please limit your response to 8 images and 500 words.
+There are many relationships among the employees that can be inferred from the data. Among the relationships are below, including the employee names, their car id #, and the dates the event occurs.
+Employees Elsa Orilla (#7) and Brand Tempesta (# 33) having an affair. Multiple times they go to a hotel over lunch, usually leaving and returning at times offset from each other. Happens on January 8, 10, 14, and 17
+Adra Nubarron (#22) (badging office) and Isande Borrasca (drill tech) (#28) are dating. They go to lunch together every day. On Jan 18, they go to several locations together. Adra usually pays so Isande will not have corresponding card data for those occasions. 
+Isande drives on January 9,14, and 17
+Adra drives on January 6, 7,8,10. 13, 15, and 16
+The executives socialize on the golf course. They have a practice golf session on the January 12 and then golf again with CEO Sanjorge on the January 19.
+A large party for all the engineers and IT is held on January 10. They all go to one house for the party around the same time.
+IT group manager - Linnea Bergen - takes the IT group out for lunch on January 17 so she has a high cost lunch, high loyalty points.  The participants carpooled with non-GPS cars so there are no GPS records. 
+Question MC3.5
+Do you see evidence of suspicious activity? Identify 1- 10 locations where you believe the suspicious activity is occurring, and why Please limit your response to 10 images and 500 words.
+Employee Bertrand Ovan (#29) cruising around town on Jan 11. His credit card changes from 5921 to 3547 on 1/11. His loyalty card number changes from L3295 to L9362 on 1/11. He has an anomalous purchase on 1/18.
+Employee Nils Calixto (# 1) works after hours on January 6,7,8,15,16, and 17
+Loreto Bodrogi (#15), Isia Vann (#16), Hennie Osvaldo (#21), Minke Mies (#24)  carry out surveillance on executive houses in 3 hour shifts on January 6,7,9,10,11,13, and 14 in the middle of the night when nobody else is driving
+Minke Mies steals the credit card from Lucas Alcazar (a help desk worker). Lucas still has his transactions as planned up until January 13 COB. Then he makes no card purchases till January 16, when his replacement credit card arrives.  He still has loyalty data but no credit card data.  On Jan 13. Minke makes a couple of small test purchases - couple of dollars online. Then he buys gas.  These take place while Lucas is demonstrably elsewhere. Then he makes the large outsized purchase ($1000) at Frydo’s, the store that is the front for the APA.  Then he makes no other purchases on the Lucas Alcazar card.
+Inga Ferro (#13), Loreto Bodrogi (#15), Hennie Osvaldo (#21), Minke Mies (#24) do several practice drives from the office to unlabeled locations, which are safe houses for the planned kidnapping plot.
+Suspicious locations include the safe houses, the location of the stolen credit card, Frydo’s Auto Supply and More, and homes of the GASTech executives. The map below shows many of the key locations. Safehouses are shown in blue.
+GasTech Executive houses are shown in yellow on this map and are highlighted with red circles
+Question MC3.6
+If you solved this mini-challenge in 2014, how did you approach it differently this year?
+This question is optional. If the submitters also participated in the 2014 VAST Challenge, you should expect to see thoughtful answers that describe improvements in interactive visualization, computing (such as new machine learning approaches), and/or thought processes between the two solutions. 
+Appendix – GASTech Organization
+GASTech is organized into 5 groups.
+EXECUTIVES
+Sten Sanjorge, Jr. (CEO / President)
+Mat Bramar (Assistant to CEO)
+Ada Campo-Corrente (SVP / CIO)
+Rachel Pantanal (Assistant to CIO)
+Ingrid Barranco (SVP / CFO)
+Anda Ribera (Assistant to CFO)
+Orhan Strum (SVP / COO)
+Linda Lagos (Assistant to COO)
+Willum Vasco-Pais (Environment Safety Advisor)
+ENGINEERING
+Lidelse Dedos (Engineering Group Manager)
+Ruscella Mies Haber (Assistant to Group Manager)
+Marin Onda (Drill Site Manager)
+Felix Balas (Engineer)
+Kare Orilla (Drill Technician)
+Kanon Herrero (Geologist)
+Lars Azada (Engineer)
+Gustav Cazar (Drill Technician)
+Birgitta Frente (Geologist)
+Vira Frente (Hydraulic Technician
+Brand Tempestad (Drill Technician)
+Elsa Orilla (Drill Technician)
+Isande Borrasca (Drill Technician)
+Axel Calzas (Hydraulic Technician)
+INFORMATION TECHNOLOGY (IT)
+Linnea Bergen (IT Group Manager)
+Carla Forluniau (Assistant to Group Manager)
+Isak Baza (IT Technician)
+Lucas Alcazar (IT Technician)
+Sven Flecha (IT Technician)
+Nils Calixto (IT Helpdesk)
+SECURITY
+Felix Resumir (Security Group Manager)
+Cornelia Lais (Assistant to Group Manager)
+Stenig Fusil (Building Control)
+Isia Vann (Perimeter Control)
+Varja Lagos (Badging Office)
+Hideki Cocinaro (Site Control)
+Adra Nubarron (Badging Office)
+Loreto Bodrogi (Site Control)
+Minke Mies (Perimeter Control)
+Edvard Vann (Perimeter Control)
+Inga Ferro (Site Control)
+Hennie Osvaldo (Perimeter Control)
+Henk Mies (Perimeter Control)
+FACILITIES
+Bertrand Ovan (Facilities Group Manager)
+Dante Coginian (Lead Janitor)
+Varro Awelon (Janitor)
+Emile Arpa (Janitor)
+Benito Hawelon (Truck Driver)
+Valeria Morlun (Truck Driver)
+Claudio Hawelon (Truck Driver)
+Adan Morlun (Truck Driver)
+Irene Nant (Truck Driver)
+Dylan Scozzese (Truck Driver)
+Albina Hafon (Truck Driver)
+Cecilia Morluniau (Truck Driver)

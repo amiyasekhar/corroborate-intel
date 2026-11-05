@@ -1,0 +1,453 @@
+VAST Challenge 2020Mini-Challenge 1 Reviewer Guide
+We thank you for supporting the VAST Challenge by volunteering to review.
+This document provides information to support peer review of submissions to VAST Challenge 2020 Mini-Challenge 1. It covers background about the challenge problem, the data, tasks, and questions presented to participants, the structure of the submission, and some important considerations when reviewing. For a full description of the challenge problem, please https://vast-challenge.github.io/2020/MC1.html. 
+Scenario
+Please note: all organizations, locations, and events are fictitious.
+The following challenge description was provided to the participants: 
+In response to an increase in malicious cyber-attacks, numerous “white hat” hacker organizations have taken it upon themselves to fight back to protect the global internet. As the attacks became more and more aggressive, one white hat group, who has so far stayed anonymous, accidentally launched a cyber event that took down the global Internet. 
+Center for Global Cyber Strategy (CGCS) researchers have used the data donated by white hat hacker groups to create anonymized profiles of the groups. One such profile has been identified by CGCS sociopsychologists as most likely to resemble the structure of the group who accidentally caused this internet outage. You have been asked to examine CGCS records and identify those groups who most closely resemble the identified profile.
+Data
+Participants were provided with the following data:
+A subgraph template representing the structure of the group identified by CGCS, in CSV (comma-separated value) format. 
+Several candidate subgraphs, in CSV format.
+A very large graph in CSV format
+A list of “seeds”, or IDs that can be used as starting points for exploring the large graph.
+Participants were encouraged to reach out to the VAST Challenge Committee for help if they had difficulty working with the very large graph.
+Tasks and Questions
+Participants were asked to answer the following questions. For each question, we provide information on the anticipated answers. 
+1. Using visual analytics, compare the template subgraph with the potential match provided. Show where the two graphs agree and disagree. Use your tool to answer the following questions:
+a. Compare the five candidate subgraphs to the provided template. Show where the two graphs agree and disagree. Which subgraph matches the template the best? Please limit your answer to seven images and 500 words.
+b. Which key parts of the best match help discriminate it from the other potential matches? Please limit your answer to five images and 300 words.
+This question asked participants to create visual analytics approaches to support the comparison of candidate subgraphs to a template. The template and each of the five candidate subgraphs have the same format. Three of the candidate subgraphs (Q1-Graph1.csv, Q1-Graph2.csv, and Q1-Graph3.csv) were constructed as near matches to the template. They have the following characteristics:
+Graph1 is the closest to a complete match of the graphs provided for this question. Participants should show that this subgraph has high overlap with the template. It contains:
+314 calls
+249 emails
+9 purchases
+1 academic publication
+691 records of financial indicators such as income and spending levels in a variety of categories (17-21 categories per person)
+52 travel records
+The associated narrative for this graph is as follows: 
+The story starts with an old publication. One member of the group wrote a paper in an area of technical expertise needed for their current activities. For a while they call and email to build and coordinate the group. Next, they make a couple of key purchases. Then the group starts to travel a lot, interspersed with a few more purchases. This travel is distributed across a total of 6 locations. Typically, a relatively small subset of the group travels to a single location, usually not more than about 10 individuals at once. Email, calls, and more sporadic travel continues. The plot culminates with a flurry of travel to five different locations. Groups of 3 - 6 individuals travel to each location. The whole activity spans less than a year.
+Graph2 is also a near complete match but has had about 5% noise introduced
+Differences: This group had 4 publications instead of 1, fewer procurements (the template specifies 9 procurements and this graph has only 4), only one person (629627) connects main group to secondary group. The secondary group has 9 instead of 6 members and is better connected in their communications. Several people and activities were removed to make this graph an imperfect match. Person 572413 sent but never received communications.
+Graph3 matches the template less closely, because this graph is substantially smaller than the template.
+Differences: This graph contains a main group with just 6 people. The graph overall has just 730 edges, only 210 of which do not refer to demographics. The participants should show through their results that only a portion of the template is matched.
+Graphs 4 and 5 were constructed using random selections from the large background graph, and neither represents a good match to the signal. However, the graphs were selected by first finding a clique of 10 in the background. Participants may find that this structure has some overlap with the template.
+General structures of the graphs are shown in the figures below. 
+Template graph (88 nodes, 1325 links)
+This node-link diagram illustrates the connections between people in the template graph. The graph shows a cluster of people on the left who use two intermediaries (center) to interact with a smaller group on the right. The image on the right shows the same graph with Louvain clustering to show well-connected small cliques within the larger group. All demographic connections have been collapsed into the white node.
+A plot of the temporal changes in each channel in the template. Publications (which happen years before the rest of the channels) are not shown. The demographic channel, which is time-independent is not shown.
+Graph1: Closest Match to Template
+This visualization shows connections between people (green) in Q1-Graph1 across multiple channels. Graph1 was built as the closest match to the template. Like the template, there is a larger clique (lower left) that is connected to a smaller group of other people through an intermediary (center). The image on the right shows the same graph with Louvain clustering to show well-connected small cliques within the larger group. All demographic connections have been collapsed into the white node.
+Graph2: Second Best Match to Template
+This visualization shows connections between people (green) in Q1-Graph2 across multiple channels. This graph represents a near match to the template. Like the template, there is a larger clique (left) that is connected to a smaller group of other people through an intermediary (center). All demographic connections have been collapsed into the white node.
+Graph3: Third Closest Match to Template
+This visualization shows connections between people (green) in Q1-Graph3 across multiple channels. While this graph is a match to the template, it is much smaller and is missing several features. Like the template, there is a larger clique (left) that is connected to a smaller group of other people through an intermediary (center). However, the clusters are smaller. All demographic connections have been collapsed into the white node.
+Graph 4: Not a Match to the Template
+This visualization shows connections between people (green) in Q1-Graph4. One person has a large star pattern which is not present in the template. All demographic connections have been collapsed into the white node.
+Graph 5: Not a Match to the Template
+This visualization shows connections between 10 people in Q1-Graph5. The group forms a clique but does not have any connections to others. This graph is smaller than the template and does not show subgroups. All demographic connections have been collapsed into the white node.
+2. CGCS has a set of “seed” IDs that may be members of other potential networks that could have been involved. Look at the very large graph. Can you determine if those IDs lead to other networks that matches the template? Describe your process and findings in no more than ten images and 500 words.
+Participants were provided with three seed edges. One of this group was selected from a graph that was constructed as a match to the template. The other two were randomly selected from the background and do not represent a match.
+The edge in Seed1 is a publication. This seed can be used to find a group of nodes and edges that match the template. Seed2 is also a publication, but it was randomly selected. This seed should not lead to a significant match to the template. However, some portion of the template may be matched. Seed3 is a procurement edge. The category of the procurement is the same as the template, but this seed should not lead to a significant template match. Participants may choose to show the many alternate graphs that could be built around each seed. They should show how they use visual analytics to grow from the seed and compare to the template. 
+The full set of node IDs that constitute the match that can be found with Seed1:
+Node ID
+Node Type
+Node ID
+Node Type
+Node ID
+Node Type
+Node ID
+Node Type
+570284
+1
+623916
+1
+543247
+1
+644226
+4
+643925
+1
+551599
+1
+622306
+1
+536346
+4
+649553
+1
+657396
+1
+600971
+1
+630626
+4
+568093
+1
+527338
+1
+525535
+1
+503218
+4
+464459
+1
+487722
+1
+595298
+4
+640784
+4
+635665
+1
+509560
+1
+523927
+4
+606730
+4
+629627
+1
+488050
+1
+580426
+4
+463021
+3
+534034
+1
+528375
+1
+459381
+4
+607498
+3
+599441
+1
+524508
+1
+466907
+4
+530665
+3
+585212
+1
+461003
+1
+527449
+4
+579269
+3
+538892
+1
+652781
+1
+595581
+4
+479772
+2
+572391
+1
+595866
+1
+616315
+4
+561157
+5
+542965
+1
+563501
+1
+575030
+4
+657173
+5
+570788
+1
+511080
+1
+503701
+4
+499467
+5
+503067
+1
+582731
+1
+589943
+4
+625756
+5
+558473
+1
+484705
+1
+632961
+4
+509607
+5
+575155
+1
+645199
+1
+571970
+4
+616453
+5
+539028
+1
+574641
+1
+577992
+4
+612397
+1
+466471
+1
+473173
+4
+630439
+1
+516318
+1
+621924
+4
+561635
+1
+587073
+1
+567195
+4
+513006
+1
+598883
+1
+552988
+4
+490646
+1
+604379
+1
+620120
+4
+612711
+1
+623777
+1
+510031
+4
+643411
+1
+651365
+1
+642329
+4
+598006
+1
+464403
+1
+537281
+4
+545816
+1
+572875
+1
+520660
+4
+3. Optional: Look at the very large graph. Can you find other subgraphs that match the template provided? Describe your process and your findings in no more than ten images and 500 words.
+The large graph contains one additional near match to the template. Finding this graph using only the graph structure is a very challenging problem. In computer science this problem is referred to as subgraph isomorphism and is known to be NP-complete. This means that significant computational resources would be needed even when using efficient graph comparison algorithms. Participants may be able to heuristically reduce the computational demand by identifying seed edge types in the template that are relatively rare in the background and then searching graph only around matches to the seeds. This question is optional and was intended to provide a very high challenge to participants.
+The nodes that match are:
+Node ID
+Node Type
+Node ID
+Node Type
+Node ID
+Node Type
+Node ID
+Node Type
+459381
+4
+537281
+4
+593870
+3
+643411
+1
+463126
+1
+538892
+1
+594766
+1
+643925
+1
+464459
+1
+542965
+1
+595104
+1
+644226
+4
+466907
+4
+545850
+1
+595298
+4
+645393
+1
+473173
+4
+546999
+1
+595581
+4
+649553
+1
+476124
+1
+551810
+1
+598006
+1
+655636
+1
+477769
+1
+552988
+4
+598220
+1
+657173
+5
+479204
+1
+558277
+1
+599441
+1
+480268
+1
+561157
+5
+604223
+1
+480375
+1
+561312
+1
+606730
+4
+482264
+2
+562598
+1
+612711
+1
+492937
+1
+567195
+4
+615605
+1
+499467
+5
+568093
+1
+616315
+4
+500192
+1
+570284
+1
+616453
+5
+503218
+4
+570847
+1
+617074
+1
+503701
+4
+571970
+4
+620120
+4
+509607
+5
+572391
+1
+621924
+4
+510031
+4
+572500
+1
+625756
+5
+510483
+1
+573206
+1
+629627
+1
+513182
+1
+575030
+4
+630626
+4
+516694
+1
+577992
+4
+632961
+4
+519424
+1
+580426
+4
+634283
+1
+520660
+4
+581406
+1
+635665
+1
+523927
+4
+584811
+1
+636990
+1
+527449
+4
+585212
+1
+638752
+1
+534034
+1
+589943
+4
+640784
+4
+536346
+4
+593266
+1
+642329
+4
+4. Based on your answers to the question above, identify the group of people that you think is responsible for the outage. What is your rationale? Please limit your response to 5 images and 300 words.
+As mentioned above, the best available match for any of the graphs or seeds provided for this challenge is contained in Q1-graph1. Submitted visualizations should highlight the alignment between the template and their chosen subgraph. Participants could choose to show alignment in multiple ways, including:
+Graph structure (including the structure of subgroups and cliques)
+Quantitative metrics (including temporal patterns or relative frequency of transactions in each channel)
+Demographic characteristics of individuals
+Attribute alignment (procurement categories, travel locations)
+Some participants may have found an additional match to the template in Question 3. If they did, they will have been rewarded with the closest match overall. The additional hidden subgraph is a near identical copy of the template.
+5. What was the greatest challenge you had when working with the large graph data? How did you overcome that difficulty? What could make it easier to work with this kind of data?
+Responses to this question will vary. Of particular interest are responses that address the challenge of working with the large graph data in question 2 and question 3.
