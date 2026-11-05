@@ -1,0 +1,199 @@
+{
+ "analysis": "B1 saturation check, norm_channel_multi, draw 0, label-free",
+ "weights": {
+  "scheme": "norm_channel_multi",
+  "channel_prior": {
+   "phone": 0.5,
+   "email": 0.5,
+   "sell": 0.7,
+   "buy": 0.7,
+   "author_of": 0.9,
+   "financial": 0.8,
+   "travel_to": 0.8
+  },
+  "repeat_k": 3.0,
+  "multi_channel_bonus": 0.3,
+  "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+ },
+ "mean_normalised_weight": 0.00022165914027969582,
+ "max_normalised_weight": 0.006420854355579725,
+ "mean_weighted_degree_persons": 0.1244314548195809,
+ "max_weighted_degree": 3.392267784992481,
+ "rows": [
+  {
+   "median": 0.5000284004591895,
+   "q90": 0.5000468802669553,
+   "max": 0.5003930953595023,
+   "min": 0.500012326356192,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.19728159116792074,
+   "h_max": 0.1,
+   "converged": true,
+   "iterations": 10,
+   "seconds": 11.6,
+   "bound_ratio": 0.024841686989284465,
+   "distinct_values_6dp": 105
+  },
+  {
+   "median": 0.5000587488002226,
+   "q90": 0.5000956435756987,
+   "max": 0.5007891925074371,
+   "min": 0.5000298186112074,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.23749073171784324,
+   "h_max": 0.2,
+   "converged": true,
+   "iterations": 11,
+   "seconds": 12.3,
+   "bound_ratio": 0.04968337397856893,
+   "distinct_values_6dp": 171
+  },
+  {
+   "median": 0.5000913323208618,
+   "q90": 0.5001468168350806,
+   "max": 0.501187936707489,
+   "min": 0.5000530233365319,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.27902562729962954,
+   "h_max": 0.3,
+   "converged": true,
+   "iterations": 11,
+   "seconds": 17.2,
+   "bound_ratio": 0.07452506096785338,
+   "distinct_values_6dp": 239
+  },
+  {
+   "median": 0.5001262944635763,
+   "q90": 0.5002004874334831,
+   "max": 0.5015902771056404,
+   "min": 0.5000750686567338,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.32144620413714464,
+   "h_max": 0.4,
+   "converged": true,
+   "iterations": 12,
+   "seconds": 11.3,
+   "bound_ratio": 0.09936674795713786,
+   "distinct_values_6dp": 304
+  },
+  {
+   "median": 0.5001447675374939,
+   "q90": 0.5002283970214327,
+   "max": 0.5017925550001603,
+   "min": 0.5000864989172638,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.3420257503926841,
+   "h_max": 0.45,
+   "converged": true,
+   "iterations": 12,
+   "seconds": 12.4,
+   "bound_ratio": 0.11178759145178009,
+   "distinct_values_6dp": 338
+  }
+ ],
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ }
+}

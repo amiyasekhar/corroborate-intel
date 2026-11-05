@@ -182,3 +182,18 @@ def test_extract_neighborhood_and_cap():
     assert nb.hop[nb.nodes == 111][0] == 2 and nb.hop[nb.nodes == 100][0] == 1
     capped = extract_neighborhood(adj, [101], hops=2, max_nodes=5, rng=np.random.default_rng(0))
     assert len(capped) == 5 and capped.dropped["count"] == 7 and capped.dropped["at_hop"] == 2
+
+
+def test_variant_weight_schemes():
+    from corroborate.testbeds.vast2020 import collapse, weight_channel_multi, weight_evidence_k, weight_norm_channel_multi
+    # node 1 has degree 2, node 2 degree 2, node 3 degree 2
+    src = [1, 2, 1, 2, 2, 1]; dst = [2, 1, 2, 3, 3, 3]; et = [0, 0, 1, 6, 6, 5]; tm = [10, 50, 30, 5, 7, 0]; w = [1, 1, 1, 2, 2, 0.25]
+    ce = collapse(src, dst, et, tm, w)
+    w0, _ = weight_channel_multi(ce)
+    wn, c = weight_norm_channel_multi(ce)
+    assert wn.tolist() == pytest.approx((w0 / 2.0).tolist())  # all degrees 2 -> sqrt(4)
+    assert c["scheme"] == "norm_channel_multi"
+    we, c2 = weight_evidence_k(ce, k_min=3)
+    # pair (1,2): 3 records, 2 channels -> kept; (1,3): 1 record 1 channel -> 0; (2,3): 2 records 1 channel -> 0
+    assert we[0] == pytest.approx(w0[0]) and we[1] == 0.0 and we[2] == 0.0
+    assert c2["edges_kept"] == 1 and c2["k_min"] == 3

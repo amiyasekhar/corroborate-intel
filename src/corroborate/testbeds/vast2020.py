@@ -135,17 +135,25 @@ class Adjacency:
         i = node - self.node_min
         return self.indices[self.indptr[i] : self.indptr[i + 1]] + self.node_min
 
-    def neighbors_of_many(self, ids) -> np.ndarray:
-        """Concatenated neighbour ids of all `ids` (with repeats across sources)."""
+    def neighbors_of_many(self, ids, with_counts: bool = False):
+        """Concatenated neighbour ids of all `ids` (with repeats across sources).
+
+        With with_counts=True also returns the record multiplicity of each
+        (source, neighbour) pair, aligned with the ids.
+        """
         i = np.asarray(ids, dtype=np.int64) - self.node_min
         starts, ends = self.indptr[i], self.indptr[i + 1]
         lengths = ends - starts
         total = int(lengths.sum())
         if total == 0:
-            return np.empty(0, dtype=np.int64)
+            empty = np.empty(0, dtype=np.int64)
+            return (empty, empty) if with_counts else empty
         offsets = np.repeat(starts - np.concatenate([[0], np.cumsum(lengths)[:-1]]), lengths)
         pos = np.arange(total) + offsets
-        return self.indices[pos].astype(np.int64) + self.node_min
+        out = self.indices[pos].astype(np.int64) + self.node_min
+        if with_counts:
+            return out, self.counts[pos].astype(np.int64)
+        return out
 
 
 def build_adjacency(edges: EdgeTable, etypes=None, cache: bool = True) -> Adjacency:
@@ -266,16 +274,24 @@ def extract_neighborhood(
     hops: int = 2,
     max_nodes: int | None = None,
     rng: np.random.Generator | None = None,
+    no_expand: np.ndarray | None = None,
 ) -> Neighborhood:
     """Induced subgraph within `hops` of the seeds, capped at `max_nodes`.
 
     Breadth-first by hop. If adding a hop's new nodes would exceed
-    max_nodes, the new nodes are ranked by (number of distinct links into
-    the nodes already included, descending; global degree, ascending;
-    random) and only the top ones are kept. The rule keeps nodes that are
-    connected to the neighbourhood by several links over nodes that are
-    merely adjacent to one hub, and prefers low-degree nodes among equals.
-    What was dropped is recorded in `dropped`.
+    max_nodes, the new nodes are ranked by (number of raw records linking
+    them to the nodes already included, descending; number of distinct
+    included neighbours, descending; global degree, ascending; random) and
+    only the top ones are kept. Repeated contact with the neighbourhood
+    counts for more than a single record, the same assumption the weight
+    schemes make, and low-degree nodes win ties. What was dropped is
+    recorded in `dropped`.
+
+    no_expand : boolean mask over the offset id space. Nodes flagged here are
+        added when reached (so their edges to included nodes stay in the
+        working graph) but are never expanded: their other neighbours are
+        not pulled in. Used for the category and country hubs (decision D2
+        in docs/notes.md).
     """
     rng = rng if rng is not None else np.random.default_rng(0)
     seeds = np.unique(np.asarray(list(seed_ids), dtype=np.int64))
@@ -287,17 +303,22 @@ def extract_neighborhood(
     dropped = {"count": 0, "at_hop": None, "kept_at_capped_hop": None, "candidates_at_capped_hop": None}
     deg_all = adj.degree_all()
     for h in range(1, hops + 1):
+        if no_expand is not None:
+            frontier = frontier[~no_expand[frontier - adj.node_min]]
         if len(frontier) == 0:
             break
-        nb = adj.neighbors_of_many(frontier) - adj.node_min
-        nb = nb[~included[nb]]
+        nb, nb_cnt = adj.neighbors_of_many(frontier, with_counts=True)
+        nb = nb - adj.node_min
+        keep_m = ~included[nb]
+        nb, nb_cnt = nb[keep_m], nb_cnt[keep_m]
         if len(nb) == 0:
             break
-        new, links_in = np.unique(nb, return_counts=True)
+        new, inv, links_in = np.unique(nb, return_inverse=True, return_counts=True)
+        records_in = np.bincount(inv, weights=nb_cnt, minlength=len(new))
         n_have = int(included.sum())
         if max_nodes is not None and n_have + len(new) > max_nodes:
             room = max(max_nodes - n_have, 0)
-            order = np.lexsort((rng.random(len(new)), deg_all[new], -links_in))
+            order = np.lexsort((rng.random(len(new)), deg_all[new], -links_in, -records_in))
             keep = new[order[:room]]
             drop = new[order[room:]]
             dropped.update(
@@ -309,6 +330,8 @@ def extract_neighborhood(
                 dropped_degree_median=float(np.median(deg_all[drop])) if len(drop) else None,
                 kept_links_in_median=float(np.median(links_in[order[:room]])) if len(keep) else None,
                 dropped_links_in_median=float(np.median(links_in[order[room:]])) if len(drop) else None,
+                kept_records_in_median=float(np.median(records_in[order[:room]])) if len(keep) else None,
+                dropped_records_in_median=float(np.median(records_in[order[room:]])) if len(drop) else None,
             )
             new = keep
         included[new] = True
@@ -353,6 +376,7 @@ class CollapsedEdges:
     t_min: np.ndarray
     t_max: np.ndarray
     weight_sum: np.ndarray
+    self_loops_dropped: int = 0  # raw records with Source == Target, discarded
 
     @property
     def span(self) -> np.ndarray:
@@ -380,9 +404,12 @@ def collapse(src, dst, etype, time, weight) -> CollapsedEdges:
     """
     src = np.asarray(src, dtype=np.int64)
     dst = np.asarray(dst, dtype=np.int64)
+    keep = src != dst  # the raw data has records with Source == Target; a pairwise MRF has no self loops
+    n_self = int((~keep).sum())
+    src, dst = src[keep], dst[keep]
     lo, hi = np.minimum(src, dst), np.maximum(src, dst)
-    df = pd.DataFrame({"lo": lo, "hi": hi, "etype": np.asarray(etype, dtype=np.int64),
-                       "time": np.asarray(time, dtype=np.int64), "weight": np.asarray(weight, dtype=np.float64)})
+    df = pd.DataFrame({"lo": lo, "hi": hi, "etype": np.asarray(etype, dtype=np.int64)[keep],
+                       "time": np.asarray(time, dtype=np.int64)[keep], "weight": np.asarray(weight, dtype=np.float64)[keep]})
     g = df.groupby(["lo", "hi"], sort=True)
     agg = g.agg(count=("etype", "size"), t_min=("time", "min"), t_max=("time", "max"), weight_sum=("weight", "sum"))
     chan = (df.groupby(["lo", "hi", "etype"]).size().unstack(fill_value=0)
@@ -397,6 +424,7 @@ def collapse(src, dst, etype, time, weight) -> CollapsedEdges:
         t_min=agg["t_min"].to_numpy(),
         t_max=agg["t_max"].to_numpy(),
         weight_sum=agg["weight_sum"].to_numpy(),
+        self_loops_dropped=n_self,
     )
 
 
@@ -534,3 +562,121 @@ def make_split(
     }
     return Split(seeds=seeds, heldout=heldout, candidates=candidates, heldout_in_candidates=inside,
                  heldout_outside=outside, meta=meta)
+
+
+# ---------------------------------------------------------------------------
+# Variant weight schemes (section 4a of docs/notes.md). Designed after the
+# raw-LBP failure on E1, from label-free saturation diagnostics and from
+# seed-to-seed statistics on development draws only.
+# ---------------------------------------------------------------------------
+
+def local_degree(ce: CollapsedEdges) -> tuple[np.ndarray, np.ndarray]:
+    """Distinct-neighbour degree of each endpoint of each collapsed edge."""
+    ids, inv = np.unique(ce.pairs, return_inverse=True)
+    deg = np.bincount(inv.ravel(), minlength=len(ids))
+    inv = inv.reshape(-1, 2)
+    return deg[inv[:, 0]], deg[inv[:, 1]]
+
+
+def weight_norm_channel_multi(ce: CollapsedEdges, prior: dict | None = None, k: float = REPEAT_K,
+                              bonus: float = MULTI_CHANNEL_BONUS) -> tuple[np.ndarray, dict]:
+    """Degree-normalised coupling: w_ij = w_channel_multi(ij) / sqrt(d_i * d_j).
+
+    d is the distinct-neighbour degree inside the working graph. The potential
+    stays symmetric, so the model is still a valid pairwise MRF and run_lbp is
+    unchanged; only the effective coupling h_ij = h_max * w_ij changes. This
+    is the MRF counterpart of the symmetric normalisation in label propagation
+    (Zhou et al. 2004) and of the degree scaling in FaBP (Koutra et al. 2011):
+    the sum over a node's neighbours of h_ij is then bounded by about h_max
+    regardless of degree, so the mean-field stability condition no longer
+    depends on degree and h_max of order 0.1 to 0.4 becomes usable. In the
+    linear expansion the degree term is divided out.
+    """
+    w0, c = weight_channel_multi(ce, prior, k, bonus)
+    da, db = local_degree(ce)
+    w = w0 / np.sqrt(da.astype(np.float64) * db.astype(np.float64))
+    c.update(scheme="norm_channel_multi", normalisation="w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph")
+    return w, c
+
+
+def weight_evidence_k(ce: CollapsedEdges, k_min: int = 3, prior: dict | None = None, k: float = REPEAT_K,
+                      bonus: float = MULTI_CHANNEL_BONUS) -> tuple[np.ndarray, dict]:
+    """Evidence threshold: w = 0 for single-channel pairs with fewer than k_min
+    records; channel_multi weight otherwise. A w = 0 edge is uniform and
+    carries nothing, so this sparsifies the graph to pairs with repeated or
+    multi-channel contact. k_min is chosen from the seed-to-seed versus
+    seed-to-random histograms on development draws (B0 in docs/notes.md)."""
+    w0, c = weight_channel_multi(ce, prior, k, bonus)
+    keep = (ce.count >= k_min) | (ce.n_channels >= 2)
+    w = np.where(keep, w0, 0.0)
+    c.update(scheme="evidence_k", k_min=k_min, edges_kept=int(keep.sum()), edges_total=int(len(ce)))
+    return w, c
+
+
+WEIGHT_SCHEMES.update({"norm_channel_multi": weight_norm_channel_multi, "evidence_k": weight_evidence_k})
+
+
+def weight_evidence_norm(ce: CollapsedEdges, k_min: int = 3, prior: dict | None = None, k: float = REPEAT_K,
+                         bonus: float = MULTI_CHANNEL_BONUS) -> tuple[np.ndarray, dict]:
+    """evidence_k sparsification followed by degree normalisation, where the
+    degree counts only the kept (evidence) edges: w_ij = w_ev(ij) / sqrt(d_i d_j)."""
+    w0, c = weight_evidence_k(ce, k_min, prior, k, bonus)
+    keep = w0 > 0
+    ids, inv = np.unique(ce.pairs, return_inverse=True)
+    inv = inv.reshape(-1, 2)
+    deg = np.bincount(inv[keep].ravel(), minlength=len(ids))
+    da, db = deg[inv[:, 0]], deg[inv[:, 1]]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        w = np.where(keep, w0 / np.sqrt(da.astype(np.float64) * db.astype(np.float64)), 0.0)
+    c.update(scheme="evidence_norm", normalisation="w / sqrt(d_i d_j), d = evidence-edge degree")
+    return w, c
+
+
+WEIGHT_SCHEMES["evidence_norm"] = weight_evidence_norm
+
+
+def build_evidence_adjacency(edges: EdgeTable, k_min: int = 3, cache: bool = True) -> Adjacency:
+    """Undirected CSR over 'evidence' pairs only: pairs with at least k_min raw
+    records in either direction, or records on two or more distinct channels.
+    Used for sparsify-then-expand working graphs (B2 in docs/notes.md).
+    counts[k] is the total record count of the pair."""
+    tag = f"evidence_k{k_min}"
+    cdir = edges.interim_dir / f"csr_{tag}"
+    node_min, node_max = edges.node_range()
+    n_ids = node_max - node_min + 1
+    if cache and (cdir / "indices.npy").exists():
+        return Adjacency(node_min=node_min, indptr=np.load(cdir / "indptr.npy"), indices=np.load(cdir / "indices.npy"),
+                         counts=np.load(cdir / "counts.npy"), etypes=None)
+    keys = []
+    for s in range(0, len(edges), 20_000_000):
+        a = edges.src[s : s + 20_000_000].astype(np.int64) - node_min
+        b = edges.dst[s : s + 20_000_000].astype(np.int64) - node_min
+        e = edges.etype[s : s + 20_000_000].astype(np.int64)
+        m = a != b
+        lo, hi = np.minimum(a[m], b[m]), np.maximum(a[m], b[m])
+        keys.append((lo * n_ids + hi) * 8 + e[m])
+    key = np.concatenate(keys)
+    del keys
+    ukey, cnt = np.unique(key, return_counts=True)
+    del key
+    pair = ukey // 8
+    del ukey
+    upair, first = np.unique(pair, return_index=True)
+    total = np.add.reduceat(cnt, first)
+    nchan = np.diff(np.append(first, len(pair)))
+    keep = (total >= k_min) | (nchan >= 2)
+    lo = (upair[keep] // n_ids).astype(np.int64)
+    hi = (upair[keep] % n_ids).astype(np.int64)
+    tot = total[keep].astype(np.int32)
+    rows = np.concatenate([lo, hi]); cols = np.concatenate([hi, lo]).astype(np.int32); cts = np.concatenate([tot, tot])
+    order = np.lexsort((cols, rows))
+    rows, cols, cts = rows[order], cols[order], cts[order]
+    indptr = np.zeros(n_ids + 1, dtype=np.int64)
+    np.cumsum(np.bincount(rows, minlength=n_ids), out=indptr[1:])
+    adj = Adjacency(node_min=node_min, indptr=indptr, indices=cols, counts=cts, etypes=None)
+    if cache:
+        cdir.mkdir(parents=True, exist_ok=True)
+        np.save(cdir / "indptr.npy", indptr); np.save(cdir / "indices.npy", cols); np.save(cdir / "counts.npy", cts)
+        (cdir / "meta.json").write_text(json.dumps({"k_min": k_min, "pairs_total": int(len(upair)), "pairs_kept": int(keep.sum()),
+                                                      "kept_by_count": int((total >= k_min).sum()), "kept_by_multichannel": int((nchan >= 2).sum())}))
+    return adj

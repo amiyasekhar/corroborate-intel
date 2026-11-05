@@ -1,0 +1,321 @@
+{
+ "analysis": "A1 phase diagram",
+ "draw": 0,
+ "n_nodes": 15000,
+ "n_edges": 4351823,
+ "mean_degree_persons": 561.4510224606101,
+ "mean_weighted_degree_persons": 94.5902895815273,
+ "stability_bound_h": 0.005285954850249722,
+ "rows": [
+  {
+   "median": 0.2886931209165208,
+   "q90": 0.29205792494846206,
+   "max": 0.29397577908920436,
+   "min": 0.024469799372555254,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": -0.9882767075256087,
+   "prior": 0.3,
+   "h_max": 0.0005,
+   "converged": true,
+   "iterations": 12,
+   "seconds": 13.2,
+   "bound_ratio": 0.0945902895815273
+  },
+  {
+   "median": 0.2743057963432187,
+   "q90": 0.28186351736233933,
+   "max": 0.28614309505950863,
+   "min": 0.0006395331566782933,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0001342642320085929,
+   "spearman_degree": -0.98975687998612,
+   "prior": 0.3,
+   "h_max": 0.001,
+   "converged": true,
+   "iterations": 14,
+   "seconds": 17.0,
+   "bound_ratio": 0.1891805791630546
+  },
+  {
+   "median": 0.2408207952651321,
+   "q90": 0.25786825649076567,
+   "max": 0.26754720798893855,
+   "min": 4.172287407037786e-08,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.003289473684210526,
+   "spearman_degree": -0.9928321121679298,
+   "prior": 0.3,
+   "h_max": 0.002,
+   "converged": true,
+   "iterations": 16,
+   "seconds": 19.3,
+   "bound_ratio": 0.3783611583261092
+  },
+  {
+   "median": 0.1453755145998264,
+   "q90": 0.18449777036288323,
+   "max": 0.2091367797413716,
+   "min": 3.1479876134301976e-24,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.07303974221267455,
+   "spearman_degree": -0.9956773118349441,
+   "prior": 0.3,
+   "h_max": 0.005,
+   "converged": true,
+   "iterations": 21,
+   "seconds": 18.5,
+   "bound_ratio": 0.945902895815273
+  },
+  {
+   "median": 0.05495927182885847,
+   "q90": 0.09780821820153465,
+   "max": 0.132698226537601,
+   "min": 1.2170473943320824e-52,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.2881981740064447,
+   "spearman_degree": -0.996710867247177,
+   "prior": 0.3,
+   "h_max": 0.01,
+   "converged": true,
+   "iterations": 22,
+   "seconds": 14.4,
+   "bound_ratio": 1.891805791630546
+  },
+  {
+   "median": 0.007000889479313891,
+   "q90": 0.0249484585905356,
+   "max": 0.04949673305217246,
+   "min": 4.3763019984718e-108,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.5881444683136412,
+   "spearman_degree": -0.9970881321947599,
+   "prior": 0.3,
+   "h_max": 0.02,
+   "converged": true,
+   "iterations": 21,
+   "seconds": 13.4,
+   "bound_ratio": 3.783611583261092
+  },
+  {
+   "median": 1.4070664550052153e-05,
+   "q90": 0.00036302499911190333,
+   "max": 0.002172527663688192,
+   "min": 1.5852520102750792e-270,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 1.0,
+   "spearman_degree": -0.9971399307705257,
+   "prior": 0.3,
+   "h_max": 0.05,
+   "converged": true,
+   "iterations": 19,
+   "seconds": 11.7,
+   "bound_ratio": 9.45902895815273
+  },
+  {
+   "median": 0.5001564750283332,
+   "q90": 0.5002476274308816,
+   "max": 0.5021722462347872,
+   "min": 0.5000831439183442,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.844686259789664,
+   "prior": 0.5,
+   "h_max": 0.0005,
+   "converged": true,
+   "iterations": 9,
+   "seconds": 5.4,
+   "bound_ratio": 0.0945902895815273
+  },
+  {
+   "median": 0.5003857023774841,
+   "q90": 0.5006633317561631,
+   "max": 0.5064517528274893,
+   "min": 0.5002087276626632,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.8707845107768158,
+   "prior": 0.5,
+   "h_max": 0.001,
+   "converged": true,
+   "iterations": 10,
+   "seconds": 5.8,
+   "bound_ratio": 0.1891805791630546
+  },
+  {
+   "median": 0.5036254755861841,
+   "q90": 0.5083160379791938,
+   "max": 0.5901551120790952,
+   "min": 0.5018974204608827,
+   "frac_above_0.99": 0.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.9174994604920091,
+   "prior": 0.5,
+   "h_max": 0.002,
+   "converged": true,
+   "iterations": 58,
+   "seconds": 33.8,
+   "bound_ratio": 0.3783611583261092
+  },
+  {
+   "median": 0.6844260639464289,
+   "q90": 0.927742901171491,
+   "max": 1.0,
+   "min": 0.6016778941649862,
+   "frac_above_0.99": 0.026450053705692804,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.9914359622071023,
+   "prior": 0.5,
+   "h_max": 0.005,
+   "converged": true,
+   "iterations": 33,
+   "seconds": 21.2,
+   "bound_ratio": 0.945902895815273
+  },
+  {
+   "median": 0.872109086793454,
+   "q90": 0.998794746361304,
+   "max": 1.0,
+   "min": 0.7322931483534164,
+   "frac_above_0.99": 0.19562298603651987,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.9959202717903232,
+   "prior": 0.5,
+   "h_max": 0.01,
+   "converged": true,
+   "iterations": 25,
+   "seconds": 17.1,
+   "bound_ratio": 1.891805791630546
+  },
+  {
+   "median": 0.9834287653964219,
+   "q90": 0.999999615737937,
+   "max": 1.0,
+   "min": 0.8911754361080907,
+   "frac_above_0.99": 0.4548872180451128,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.996992339846327,
+   "prior": 0.5,
+   "h_max": 0.02,
+   "converged": true,
+   "iterations": 22,
+   "seconds": 15.8,
+   "bound_ratio": 3.783611583261092
+  },
+  {
+   "median": 0.9999671495075577,
+   "q90": 1.0,
+   "max": 1.0,
+   "min": 0.9949448040924399,
+   "frac_above_0.99": 1.0,
+   "frac_below_0.01": 0.0,
+   "spearman_degree": 0.9955951332908647,
+   "prior": 0.5,
+   "h_max": 0.05,
+   "converged": true,
+   "iterations": 21,
+   "seconds": 15.2,
+   "bound_ratio": 9.45902895815273
+  }
+ ],
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ }
+}

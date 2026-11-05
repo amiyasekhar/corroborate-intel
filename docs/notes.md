@@ -328,3 +328,249 @@ Recall at 2 hops is 1.0 on every draw, so hops = 3 is not needed. The problem is
 - Weights have no ground truth. The channel priors and the saturation constant are guesses written to sound reasonable. The uniform scheme is the control; if it matches the channel schemes, the weights add nothing and that is the finding.
 - Repeated-record inflation. 1,503 travel records between a few dozen people and 6 countries means the collapse step sees counts in the hundreds; with k = 3 those saturate immediately and the weight is just the channel prior. The repeat count only matters for pairs with 1 to 5 records.
 - The random-person degree comparison counts nodes that only appear as authors. A fairer baseline comparison restricts to persons with at least one call or email.
+
+## 4. VAST 2020 results
+
+Code: `experiments/run_vast2020.py`, config `experiments/configs/vast2020.json`. Results under `results/vast2020/E*/results.json`, figures under `docs/figures/`.
+
+### Decisions fixed before E1
+
+Written down before any held-out metric was computed. Not revisited afterwards.
+
+**D1. Primary metric over person positives.** 93 of the 135 labelled nodes are persons; the other 42 are 29 spending categories, 6 countries, 5 documents and 2 products. The categories and countries have degree 27,000 to 100,000 and every person touches them, so a ranking that puts "Groceries" at the top has found nothing. Primary metrics: candidates are the non-seed person nodes of the working graph, positives are the held-out person positives. Secondary, reported alongside and labelled as such: candidates are all non-seed nodes, positives are all held-out positives.
+
+**D2. No expansion through category or country nodes.** `extract_neighborhood` takes a `no_expand` mask. Category and country nodes are added to the working graph when a person reaches them, so their financial and travel edges to included persons keep contributing weights, but their other 27,000 to 100,000 neighbours are never pulled in. A hop through a node everyone touches is not evidence.
+
+**D3. Working graph size, speed and cap.** Measured on draw 0 (rng seed 0, 20% of person positives as seeds = 19 seeds), before any experiment:
+
+- Uncapped: hop 1 alone is 31,164 nodes; hop 2 is 104,521. The hop-1 frontier already exceeds any affordable cap, so with a cap the working graph is the seeds plus the best-ranked hop-1 nodes and hop 2 is never reached.
+- Cap 10,000: 3,044,360 collapsed edges (3.67M records, 187 self loops dropped). Cap 15,000: 4,351,823 edges. Cap 20,000: 6,432,704 edges. Mean degree inside the working graph is about 580.
+- The edge count is far above 1 million, so the LBP sweep was rewritten. Replacing `np.add.at` with `np.bincount` changed little: at 10,000 nodes 1.82 s/sweep to 1.64 s. The cost was the `logsumexp` over a (2E, 2, 2) array; replacing it with two `np.logaddexp` calls per state (identical math for binary variables) gave 0.49 s/sweep at 10,000 nodes and 0.67 s at 15,000. Both aggregation methods are kept behind a flag and a test checks they agree to 1e-12. Before/after for one sweep at 15,000 nodes: 3.11 s (add.at, logsumexp), 2.58 s (bincount, logsumexp), 0.67 s (bincount, logaddexp).
+- Cap chosen: 15,000 nodes. 200 sweeps take 2.2 minutes, under the 5-minute rule with headroom for the E3 and E6 grids (about 300 LBP runs). 20,000 nodes would take 3 minutes per run and gains 2 points of retention.
+- Positives dropped by the cap, mean over the 10 draws: cap 10,000 retains 41.9% of held-out person positives (min 36.5%, max 45.9%); 15,000 retains 45.7% (41.9% to 50.0%); 20,000 retains 47.8%. The uncapped hop-1 neighbourhood retains 66.2% (55.4% to 78.4%); uncapped hop 2 retains 100% but is 104,000 nodes and tens of millions of edges. So the cap drops more than half of the held-out person positives. Every recall number below is therefore reported twice: against the positives retained in the working graph (what the ranking could have found) and against the full held-out set (what an analyst would actually get from this pipeline).
+- Cap ranking rule. The first rule ranked hop-1 candidates by distinct links into the included set; its retention at cap 10,000 was 39% on draw 0 (29 of 74). It was changed, before any experiment, to rank by raw record count into the included set first, then distinct links, then lowest global degree, then random. The reason is the same assumption the weight schemes make, that repeated contact is stronger evidence than one contact. The change was made after seeing the retention number, which is label information; it was not made after seeing any held-out ranking metric. The new rule gives 41.9% at the same cap. Kept and dropped nodes have median records-in of 2 and 1, so the separation is weak: in this synthetic graph everyone calls everyone.
+
+### Fixed inference config, with reasons
+
+Set from the toy experiment (section 2) and from convergence behaviour on the draw-0 working graph with no labels used. Fixed before E1.
+
+- **damping 0.5, max_iter 200, tol 1e-6.** Every toy run converged at damping 0.5; the 4-node and 12-node checks in section 1 converged within 60 sweeps. tol 1e-6 on message entries in probability space is far below any difference that changes a ranking.
+- **prior 0.5.** The toy (section 2) showed prior 0.05 turns degree into a penalty, because unlabelled neighbours at a confident negative prior pull their contacts down, and prior 0.5 lets corroboration win. There is also a structural argument: a node whose cavity belief is exactly 0.5 sends a uniform message, so at prior 0.5 only the seeds inject information and everything else is propagation. The scan below confirms the toy at this scale: at prior 0.3 the belief of unlabelled persons is negatively correlated with degree (-0.95 at h_max 0.002), at prior 0.5 it is positive.
+- **h_max 0.002.** The toy value 0.3 does not transfer. On the working graph the mean degree is 580 and the mean weighted degree (sum of w over a node's edges) is 97.7. A homophily MRF with that many neighbours all sharing one prior behaves like a ferromagnet: above a coupling threshold the whole graph magnetises. Measured on draw 0, prior 0.5, median belief of unlabelled persons: h_max 0.3 gives 1.000 (every unlabelled node saturated, 1 distinct value); 0.05 gives 1.000; 0.01 gives 0.872 with 20% of nodes above 0.99; 0.005 gives 0.684 with 2.6% above 0.99; 0.002 gives 0.504 with a maximum of 0.590 and no node above 0.99; 0.001 gives 0.5004. At prior 0.3 or 0.1 the same h_max values collapse everything to 0 instead. A rough stability condition, 2 h times the weighted degree below 1, gives h below 0.005 for the mean node, consistent with where saturation starts. The largest h_max with no saturation is 0.002, and that is the fixed value. Scaled by degree it matches the toy: 0.3 x 4 / 580 is about 0.002.
+- **Risk to watch in E3.** At h_max 0.002 the unlabelled beliefs are all within 0.5 to 0.59 and their correlation with local degree is 0.98. In this weak-coupling regime LBP is close to a linear propagation, and on a graph where everyone talks to everyone the sum of many small positive messages is dominated by how many neighbours a node has. The hypothesis going into E1 is therefore that weighted LBP will track degree closely, and the weights (channel, multi-channel) are what might separate it. E3 sweeps h_max from 0.001 to 0.3 and the prior over 0.1, 0.3, 0.5 to show both the saturation above 0.005 and the collapse below prior 0.5. The user-specified grid of h_max 0.1 to 0.45 is all inside the saturated regime; it is kept in the sweep so that this is shown, not asserted.
+
+### Working graphs actually used (E1, 10 draws)
+
+15,000 nodes each (about 14,900 persons plus the categories, countries, documents and products their edges reach). Collapsed edges 4.35M to 7.20M, mean 5.9M. The cap hit at hop 1 on every draw. Held-out person positives retained in the graph: 31 to 37 of 74, mean 45.7% retained, 54.3% dropped. All 30 LBP runs converged, in 58 to 141 sweeps for channel_multi, 32 to 141 for channel, 20 to 21 for uniform.
+
+### E1. Main comparison
+
+Seeds: 20% of person positives (19). Mean and standard deviation over 10 draws. Candidate set for the primary metric: about 14,870 non-seed persons, of which about 34 are held-out positives (base rate 0.23%, so random ranking gives AP about 0.002). R@k is against positives retained in the graph; R@k_full against all 74 held-out persons.
+
+Primary (person positives):
+
+      method              AP            P@25          P@50          P@100         R@50          R@100         R@50_full     R@100_full
+      LBP channel_multi   0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      LBP channel         0.004±0.002   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      LBP uniform         0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      shortest path       0.068±0.039   0.104±0.045   0.056±0.022   0.031±0.012   0.083±0.032   0.092±0.037   0.038±0.015   0.042±0.016
+      2-hop count         0.003±0.001   0.004±0.012   0.004±0.008   0.003±0.005   0.006±0.011   0.009±0.013   0.003±0.005   0.004±0.006
+      degree              0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+
+Restricted to persons with at least one call or email: identical to the table above to three decimals (every candidate in the working graph has at least one call or email, since that is how the hop-1 frontier was reached), so the restriction changes nothing here.
+
+Secondary (all positives, all non-seed nodes as candidates; about 14,980 candidates, 68 positives of which 35 are the category and country hubs):
+
+      method              AP            P@25          P@50          P@100         R@50          R@100
+      LBP channel_multi   0.359±0.023   0.788±0.044   0.600±0.000   0.318±0.004   0.441±0.020   0.468±0.022
+      LBP channel         0.441±0.028   0.936±0.020   0.626±0.013   0.323±0.005   0.461±0.024   0.475±0.020
+      LBP uniform         0.164±0.043   0.288±0.107   0.310±0.101   0.279±0.054   0.227±0.072   0.410±0.080
+      shortest path       0.124±0.020   0.360±0.040   0.184±0.020   0.094±0.011   0.136±0.017   0.139±0.020
+      2-hop count         0.004±0.001   0.004±0.012   0.002±0.006   0.002±0.004   0.001±0.004   0.003±0.006
+      degree              0.464±0.017   0.960±0.000   0.646±0.009   0.325±0.007   0.475±0.020   0.478±0.018
+
+**What E1 says.** On the metric that matters, weighted LBP does not find the held-out persons. Its AP of 0.003 is the base rate; its P@100 is zero on every draw; it is indistinguishable from degree and from uniform-weight LBP. Shortest path is the only method above chance: AP 0.068, about 30 times the base rate, P@25 of 0.10, and the precision-recall figure (`docs/figures/E1_pr.png`) shows its mean interpolated precision at 5% recall is 0.60 and at 10% recall 0.11, after which it also falls to the base rate. So shortest path recovers a handful of positives at the top of the list and nothing after; LBP recovers none.
+
+The secondary table is not a success for LBP. The 35 hub positives (categories and countries) touch every seed, so any method that rewards connection to many seeds puts them at the top: degree does it best (P@25 0.96, AP 0.46), LBP channel next (0.44), and the per-draw rank lists confirm that the top 25 under LBP are hubs and documents, not persons. This is exactly why D1 made the person metric primary. The one real content in the secondary table is that uniform-weight LBP (0.16) is worse than the weighted variants (0.36, 0.44), so the channel weights do move hubs with financial and travel edges above hubs without; that is all they move.
+
+**Why LBP matches degree here.** Section 4's config note predicted it. At h_max 0.002 every message carries at most a few thousandths of evidence, a node has about 580 neighbours, and belief is the sum of those small messages: on draw 0 the correlation between unlabelled belief and local degree was 0.98 before any label was looked at. The planted group's signature is a few strong, repeated, multi-channel links to a few seeds; the sum of 580 weak messages buries that. Shortest path keeps exactly the signal LBP loses, the single strongest link to any seed. It does not add evidence across links, which is why it stops after the handful of positives with a strong direct link.
+
+**Why the stronger couplings that would let LBP amplify a strong link are not available.** Above h_max 0.005 the whole graph saturates (section 4 config note; E3 below measures it over the grid). The regime where LBP would behave like the toy, amplifying corroborated links and ignoring single weak ones, does not exist on a graph with mean degree 580 and one shared prior. The density of the synthetic background is the problem: 48.6M phone and 70.6M email records among 100,000 persons means everyone has hundreds of contacts, and the planted group's extra contacts among themselves are a small fraction of each member's total.
+
+**Where the main method wins:** nowhere on the person metric. It ties degree, uniform LBP and 2-hop count at the base rate.
+**Where it loses:** to shortest path, on every one of the 10 draws (per-draw AP for shortest path 0.009 to 0.142; for LBP 0.002 to 0.006).
+
+### E4. Convergence
+
+One E1 graph (draw 0, 15,000 nodes, 4.35M edges), channel_multi weights, fixed prior and h_max, tol 1e-10, up to 200 sweeps (`docs/figures/E4_convergence.png`):
+
+      damping   sweeps to 1e-10   residual at sweep 10 / 50 / 100   increases in residual
+      0.0       136               1.1e-5 / 2.8e-7 / 2.8e-9          0
+      0.3       191               1.0e-5 / 8.0e-7 / 3.3e-8          0
+      0.5       not within 200    8.5e-6 / 1.4e-6 / 1.5e-7          0 (final 1.6e-9)
+      0.7       not within 200    1.9e-5 / 2.1e-6 / 5.4e-7          0 (final 3.7e-8)
+
+No oscillation at any damping: the residual fell monotonically in all four runs. Undamped is fastest. Damping only slows the geometric decay, as expected when the fixed point is already stable: at h_max 0.002 the update is a contraction and damping has nothing to fix. At the production tol of 1e-6 all four reach it in under 60 sweeps. The choice of damping 0.5 was made for safety on cyclic graphs; on this graph it cost about a factor 1.5 in sweeps and bought nothing. Each curve took about two minutes.
+
+### E5. Approximation error on small subgraphs
+
+30 connected subgraphs of 12 to 16 nodes, sampled by random walk from a seed inside the draw-0 working graph (induced subgraphs of random nodes would be disconnected at this density). 15 to 41 edges, 3 to 32 independent cycles, variable-elimination induced width 3 to 5, so none were refused at the width-12 limit; each subgraph contains exactly one seed. Variable elimination and brute force agree to 4e-15 on every subgraph. (`docs/figures/E5_approximation.png`)
+
+Two couplings on the same 30 subgraphs:
+
+- **E1 potentials, h_max 0.002:** max |LBP - exact| over all subgraphs 8.9e-9, mean 7.8e-9. LBP converged in at most 17 sweeps. At this coupling the loopy approximation is exact for every purpose: double counting around a loop is a second-order effect in h, and h here is at most 0.0016.
+- **Toy-scale coupling, h_max 0.3 (not the E1 config, included to show where the error lives):** max error up to 0.074, mean over subgraphs 0.0059; LBP needed up to 95 sweeps. The max error correlates with the cycle count at 0.75 and with induced width at 0.49. The subgraphs with the most cycles are where LBP is worst, the double-counting story in numbers.
+
+Runtime: brute force 0.002 to 0.04 s at n 12 to 16 (2^n states); variable elimination 0.005 to 0.013 s and flat in n because the width stays at 3 to 5. On these subgraphs VE is the cheaper exact method.
+
+So the approximation error of LBP is not why E1 fails; at the fixed coupling LBP is computing the model's marginals correctly. The model is what fails to separate the planted group from the background.
+
+### E7. Evidence paths
+
+Top 10 non-seed persons by LBP channel_multi on draw 0, with the cheapest path from the nearest seed under the section 2 objective (-log w per edge, -log belief per intermediate node; category and country nodes excluded as intermediates, decision D2). All ten are unlabelled, which E1 predicts. Saved in `results/vast2020/E7/results.json`; the first is drawn in `docs/figures/E7_path.png`.
+
+      target   belief   path (seed -> ... -> target)        links
+      554368   0.590    570847 -> 554368                    phone x2, email x2, w 0.47
+      561428   0.562    584811 -> 561428                    phone x2, w 0.24
+      570191   0.556    629627 -> 570191                    phone x1, email x2, w 0.47
+      462691   0.552    600971 -> 462691                    phone x1, email x1, w 0.40
+      564950   0.545    645199 -> 564950                    phone x2, w 0.24
+      462278   0.544    629627 -> 462278                    phone x1, email x1, w 0.40
+      483619   0.544    570847 -> 631478 -> 483619          buy x5 (w 0.57), buy x8 (w 0.65)
+      457203   0.541    629627 -> 457203                    phone x1, email x1, w 0.40
+      501829   0.539    558277 -> 501829                    email x3, w 0.32
+      617770   0.537    570847 -> 631478 -> 617770          buy x5 (w 0.57), buy x6 (w 0.61)
+
+Eight of ten are one hop from a seed by one to four calls or emails, the ordinary contact pattern of this graph; two go through a product node (631478) that a seed and the target both bought. The paths are legible and the search is cheap (a few thousand nodes expanded each), but they explain a ranking that E1 shows is not finding the planted group: what they show is that these ten people have the most, not the strongest, contact with seeds. Before the D2 exclusion was applied to the path search, three of the ten paths ran through a country node by travel edges (w 0.8), which is a path through a node that 27,000 people touch; the exclusion is the right call for paths too.
+
+## 4a. When the model fails
+
+Code: `experiments/analyze_vast2020.py` (A1 to A4, B0 to B2). Results under `results/vast2020/A*/` and `results/vast2020/B*/`, figures `docs/figures/A1_phase_diagram.png`, `A4_toy_transition.png`, `B0_seed_pair_evidence.png`. The raw-LBP E1 and E7 results are preserved under `results/vast2020/E1_raw/` and `E7_raw/` (figures `E1_raw_pr.png`, `E7_raw_path.png`).
+
+Order of events, for the record. Raw weighted LBP was run first on all 10 draws (section 4, E1) and failed: AP 0.003, the base rate, on every draw. That failure motivated everything in this section. The analyses A1 to A4 use no labels or only the toy. The variant designs B1 to B3 use label-free saturation diagnostics on the draw-0 working graph, seed-to-seed statistics (training labels only) on development draws 0 to 2, and development-draw metrics. Draws 3 to 9 are test draws; no held-out metric from them was computed until every variant was written into `experiments/configs/vast2020.json` and committed.
+
+### A1. Phase diagram
+
+Draw-0 working graph (15,000 nodes, 4.35M edges, mean person degree 561, mean weighted degree 94.6 with channel_multi weights), seeds clamped, no other labels. Statistics over unlabelled persons (all non-seed persons):
+
+      prior  h_max    median   frac>0.99  frac<0.01  rho(belief, degree)  sweeps  2 h <w-deg>
+      0.5    0.0005   0.5002   0.000      0.000      0.84                  9       0.09
+      0.5    0.001    0.5004   0.000      0.000      0.87                 10       0.19
+      0.5    0.002    0.5036   0.000      0.000      0.92                 58       0.38
+      0.5    0.005    0.6844   0.026      0.000      0.99                 33       0.95
+      0.5    0.01     0.8721   0.196      0.000      1.00                 25       1.89
+      0.5    0.02     0.9834   0.455      0.000      1.00                 22       3.78
+      0.5    0.05     1.0000   1.000      0.000      1.00                 21       9.46
+      0.3    0.0005   0.2887   0.000      0.000     -0.99                 12       0.09
+      0.3    0.002    0.2408   0.000      0.003     -0.99                 16       0.38
+      0.3    0.005    0.1454   0.000      0.073     -1.00                 21       0.95
+      0.3    0.01     0.0550   0.000      0.288     -1.00                 22       1.89
+      0.3    0.05     0.0000   0.000      1.000     -1.00                 19       9.46
+
+The mean-field stability bound 2 h <weighted degree> = 1 falls at h = 0.0053 and is marked on the figure. Saturation starts just below it (2.6% of nodes above 0.99 at h = 0.005, where the ratio is 0.95) and is complete by three times it.
+
+Mechanism, in plain words. Every unlabelled node has the same prior, so there is no external field pulling nodes apart; the only external information is a handful of positive clamps. The homophily potential makes each node want to agree with its neighbours. That is a zero-field ferromagnet with a few pinned spins. Below the critical coupling the pins decay away over a few hops and every node sits near its prior, ordered by how much of the pins' influence reaches it, which on this graph is mostly how many neighbours it has. Above the critical coupling the agreement force wins everywhere: with prior 0.5 and positive pins the whole graph goes to 1; with prior 0.3 the shared negative lean wins over the pins and the whole graph goes to 0 (belief anti-correlated with degree, -0.99, because more neighbours means more negative lean). There is no coupling at which a node with two strong links to seeds stands out from a node with 580 ordinary ones.
+
+### A2. The linear regime is degree
+
+Draw 0 at the E1 config (prior 0.5, h_max 0.002), Spearman correlation of unlabelled belief with:
+
+      degree in the working graph                 0.917
+      sum of weights of direct edges to seeds     0.795
+      max weight of any direct edge to a seed     0.280
+
+and sum-of-direct-seed-edges itself correlates with degree at 0.771 (max-direct-edge at 0.258). Every unlabelled node in the hop-1 working graph has at least one direct seed edge, by construction.
+
+Linearised BP (Koutra et al. 2011, FaBP; Gatterbauer et al. 2015, LinBP) writes the belief deviation from the prior as a power series in the coupling: b_i - 1/2 = c1 * h * sum_{j in N(i)} w_ij (b_j - 1/2) + O(h^2). Iterating from the seeds, the first-order term at an unlabelled node is h times its direct seed exposure (sum of w over edges to seeds), the signal. The second-order term collects two-hop paths seed -> k -> i over all neighbours k, and because nearly every neighbour has some seed exposure it is proportional to i's degree, the noise. Their ratio is about 2 h <degree>, which at the E1 config is 2 x 0.002 x 561 = 2.24: the degree term is already larger than the signal term, and h cannot be lowered further without the signal vanishing into the convergence tolerance. (Bibliographic details for the two papers are left for the write-up; nothing here depends on a page number.)
+
+### A3. It is the model, not the inference
+
+Five of the E5 subgraphs (12 to 16 nodes, 21 to 27 edges, one seed each), exact marginals by brute force at the E1 config, Spearman correlation with subgraph degree over the non-seed nodes:
+
+      n   edges   rho(exact, degree)   rho(LBP, degree)   exact belief range
+      16  24      0.25                 0.38               0.5000 to 0.5003
+      14  27      0.70                 0.70               0.5000 to 0.5005
+      12  21      0.90                 0.91               0.5000 to 0.5003
+      15  27      0.85                 0.85               0.5000 to 0.5005
+      15  22      0.47                 0.46               0.5000 to 0.5003
+
+Means 0.63 (exact) and 0.66 (LBP). The exact marginals of the model track degree as much as LBP's do, and E5 already showed LBP's error at this coupling is 1e-8. The failure is in the model specification (one shared prior, homophily potentials, coupling pinned by stability), not in the approximate inference.
+
+### A4. Why the toy worked and the real graph did not
+
+The 12-node toy (section 2) at prior 0.5, h_max 0.3, with m random background edges per node added at weight 0.3 (to a pool of background nodes that also link among themselves at the same rate), 20 repetitions per m:
+
+      m     b (2 x 0.5) outranks c (1 x 0.6)   same, both beliefs < 0.99   mean b    mean c    background saturated   2 h <w-deg>
+      0     1.00                               1.00                        0.724     0.680     0.00                   0.33
+      2     1.00                               1.00                        0.743     0.697     0.00                   0.78
+      5     0.90                               0.90                        0.911     0.873     0.00                   1.42
+      10    1.00                               0.10                        0.991     0.985     0.37                   2.43
+      20    1.00                               0.00                        1.000     1.000     0.99                   4.06
+      50    1.00                               0.00                        1.000     1.000     1.00                   8.31
+      100   0.00                               0.00                        1.000     1.000     1.00                   15.40
+
+Corroboration genuinely wins while the stability ratio is near or below 1 (m up to 5). From m = 10 the beliefs saturate and the "win" is a difference in the sixth decimal of two numbers equal to 1.000; at m = 100 even that flips. The toy sits at a ratio of 0.33 with degree 3; the working graph sits at degree 561, where keeping the ratio below 1 forces h below 0.005 and A1 and A2 take over. This is the whole story: the method's corroboration mechanism needs an effective degree of a few units, not hundreds.
+
+### B0. Is there pairwise evidence beyond degree? (development draws, training labels only)
+
+Development draws 0, 1, 2; pairs inside each working graph with both endpoints seeds versus pairs with one seed endpoint and one other person. Only 6, 16 and 8 of the 171 possible seed pairs have any records at all (30 pairs in total against 93,347 seed-to-other pairs), so the seed-seed sample is tiny and the numbers below are coarse.
+
+      records per pair      seed-seed   seed-other     cumulative enrichment (seed-seed / seed-other with >= k records)
+      1                     0.500       0.894          k=2:  4.7x
+      2                     0.167       0.095          k=3: 30.9x
+      3                     0.100       0.008          k=4: 82.8x
+      4                     0.067       0.001          k=5: 120.6x
+      5+                    0.167       0.002
+      two or more channels  0.200       0.029          6.9x
+
+Repeated contact is a real signal on this testbed: a pair with three or more records is 31 times more likely to be a seed-seed pair than a seed-other pair, and multi-channel pairs 7 times. Half of seed-seed pairs are single records, so the signal covers only part of the planted group's links. B2 is therefore justified, with k_min = 3: the smallest count at which seed-seed pairs are clearly enriched (4.7x at k = 2 is weak, 31x at k = 3 is clear). Chosen and written down before any variant was run.
+
+### B1. Degree-normalised coupling (label-free check, draw 0)
+
+Scheme norm_channel_multi: w_ij = w_channel_multi / sqrt(d_i d_j), d the distinct-neighbour degree in the working graph. The potential stays symmetric, so the model is still a pairwise MRF and `run_lbp` is untouched. It is the MRF counterpart of the symmetric normalisation in label propagation (Zhou et al. 2004) and of the degree scaling in FaBP (Koutra et al. 2011). The weighted degree sum_j w_ij is then about <w> (mean normalised weight 0.00022, mean weighted degree 0.124, max 3.39), so the stability ratio no longer depends on degree and h_max of order 0.1 to 0.45 is usable. Measured on draw 0, prior 0.5:
+
+      h_max   median   max      frac>0.99   rho(belief, degree)   sweeps   2 h <w-deg>
+      0.1     0.5000   0.5004   0.000       0.20                  10       0.025
+      0.2     0.5001   0.5008   0.000       0.24                  11       0.050
+      0.3     0.5001   0.5012   0.000       0.28                  11       0.075
+      0.4     0.5001   0.5016   0.000       0.32                  12       0.099
+      0.45    0.5001   0.5018   0.000       0.34                  12       0.112
+
+No saturation at any value; the belief-degree correlation falls from 0.92 (raw, A2) to 0.2 to 0.34. Fixed h_max = 0.3: the toy value, in the middle of the stable range, eleven sweeps to converge, and a belief spread (0.0012) that is a thousand times the message tolerance. Every value is still in the linear regime (ratio at most 0.11), which B5 returns to.
+
+### B2. Evidence-threshold sparsification (label-free check, draw 0)
+
+Scheme evidence_k with k_min = 3: w = 0 for single-channel pairs with fewer than 3 records, channel_multi weight otherwise. On the draw-0 hop-1 graph it keeps 4.85% of the edges; mean evidence degree of persons 26.5 (median 8), 1.7% of persons left with no evidence edge. Mean weighted degree 12.3, so the stability bound gives h below 0.04, and saturation measurements agree:
+
+      h_max   median   max      frac>0.99   rho(belief, degree)   rho(belief, evidence degree)   sweeps   2 h <w-deg>
+      0.005   0.5044   0.7308   0.000       0.55                  0.78                           142      0.12
+      0.01    0.5311   1.0000   0.002       0.76                  0.95                           39       0.25
+      0.02    0.5710   1.0000   0.023       0.79                  0.97                           28       0.49
+      0.05    0.6848   1.0000   0.090       0.81                  0.98                           26       1.23
+      0.2     0.9631   1.0000   0.362       0.82                  0.99                           25       4.93
+      0.3     0.9936   1.0000   0.542       0.81                  0.99                           26       7.39
+
+The effective mean degree (26.5) is below 50, where the plan said to run at h_max 0.2. At 0.2, 36% of unlabelled nodes are above 0.99 and tied; that is the raw-LBP failure again on a thinner graph. The plan is overridden by the measurement: evidence_k runs at h_max 0.005, the largest value with no saturation. Belief now correlates with evidence degree (0.78) rather than raw degree (0.55), which is the intended change but still a degree.
+
+Combined scheme evidence_norm (evidence_k, then divide by sqrt of the evidence degrees): no saturation up to 0.45 (max belief 0.554), belief-degree correlation 0.32 to 0.38, 14 to 17 sweeps. Run at h_max 0.3 as for B1.
+
+Sparsify-then-expand working graph: the evidence adjacency over the full graph keeps 2,032,447 of 114,566,648 pairs (1.8%; 637,557 by count, 1,662,924 by multi-channel), 99,943 of 164,614 persons have an evidence edge, mean evidence degree 38.7 among them. Working graphs are built by 2-hop breadth-first search in that graph, capped at 15,000 nodes, with the same no-expand rule for hubs; all records among the chosen nodes are then collapsed as usual and evidence_k weights applied. Retention is reported next to the hop-1 construction in B4.
+
+### B3. Pseudo-negatives
+
+Per draw, 19 non-seed persons (the seed count) are clamped to 0.001, chosen with the draw's rng. The base rate of positives among persons is about 0.2%, so the expected number of held-out positives clamped by accident is 0.04 per draw; the actual count is reported per draw. Run on the raw channel_multi weights at h_max 0.002 and on the B1 weights at 0.3. Third variant, not the headline: it breaks the shared-prior symmetry by brute force rather than by fixing the coupling.
+
+### Fixed variant configs (committed before any test-draw metric)
+
+      method                         scheme               h_max   graph      note
+      lbp_channel_multi              channel_multi        0.002   hop-1      raw E1 method (A1)
+      lbp_uniform                    uniform              0.002   hop-1      ablation
+      lbp_norm                       norm_channel_multi   0.3     hop-1      B1
+      lbp_evidence_k                 evidence_k, k=3      0.005   hop-1      B2
+      lbp_evidence_norm              evidence_norm, k=3   0.3     hop-1      B2 + B1
+      lbp_evidence_expand            evidence_k, k=3      0.005   evidence   B2 sparsify-then-expand, 2 hops, cap 15,000
+      lbp_pseudoneg_channel_multi    channel_multi        0.002   hop-1      B3
+      lbp_pseudoneg_norm             norm_channel_multi   0.3     hop-1      B3 + B1
+      shortest_path, max_direct_edge, sum_direct_edges    (channel_multi weights), two_hop_count, degree
+
+Prior 0.5, damping 0.5, max_iter 200, tol 1e-6 throughout. Seeds 20% of person positives. Candidates and metrics as in D1; recall additionally against all held-out person positives (A6).

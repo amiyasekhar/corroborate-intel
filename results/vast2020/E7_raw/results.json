@@ -1,0 +1,467 @@
+{
+ "experiment": "E7",
+ "testbed": "vast2020",
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ },
+ "run_at": "2026-11-05 10:06:40",
+ "labels_meta": {
+  "source": "VAST 2020 MC1 Reviewer Guide (VAST_Challenge_2020_Solution_Guides.zip), Q2 Seed1 match and Q3 hidden match tables",
+  "n_seed1_match": 98,
+  "n_q3_hidden_match": 88,
+  "n_shared": 51,
+  "n_union": 135,
+  "positives_by_type": {
+   "person": 93,
+   "product": 2,
+   "document": 5,
+   "financial_category": 29,
+   "country": 6
+  },
+  "negatives": "every other node in the neighbourhood is unlabelled and is scored as a negative for ranking metrics"
+ },
+ "graph": {
+  "draw": 0,
+  "seed_fraction": 0.2,
+  "n_seeds": 19,
+  "seeds": [
+   463126,
+   464459,
+   477769,
+   492937,
+   513182,
+   519424,
+   558277,
+   562598,
+   570847,
+   572500,
+   573206,
+   574641,
+   581406,
+   584811,
+   595866,
+   598220,
+   600971,
+   629627,
+   645199
+  ],
+  "n_nodes": 15000,
+  "n_edges": 4351823,
+  "n_persons": 14915,
+  "n_uncapped_hop1": 31183,
+  "dropped_by_cap": {
+   "count": 16183,
+   "at_hop": 1,
+   "kept_at_capped_hop": 14981,
+   "candidates_at_capped_hop": 31164,
+   "kept_degree_median": 1506.0,
+   "dropped_degree_median": 2703.0,
+   "kept_links_in_median": 1.0,
+   "dropped_links_in_median": 1.0,
+   "kept_records_in_median": 2.0,
+   "dropped_records_in_median": 1.0
+  },
+  "heldout_person_total": 74,
+  "heldout_person_in_graph": 37,
+  "heldout_person_dropped": 37,
+  "heldout_all_total": 116,
+  "heldout_all_in_graph": 75,
+  "self_loops_dropped": 198
+ },
+ "paths": [
+  {
+   "target": 554368,
+   "target_label": "unlabelled",
+   "belief": 0.5901551120790952,
+   "nearest_seed": 570847,
+   "cost": 0.755342924218085,
+   "nodes_expanded": 21,
+   "path": [
+    570847,
+    554368
+   ],
+   "path_beliefs": [
+    0.999033510261918,
+    0.5901551120790952
+   ],
+   "steps": [
+    {
+     "from": 570847,
+     "to": 554368,
+     "weight": 0.47030400833859287,
+     "records": 4,
+     "channels": {
+      "phone": 2,
+      "email": 2
+     }
+    }
+   ]
+  },
+  {
+   "target": 561428,
+   "target_label": "unlabelled",
+   "belief": 0.5624169583297938,
+   "nearest_seed": 584811,
+   "cost": 1.4144651128135934,
+   "nodes_expanded": 63,
+   "path": [
+    584811,
+    561428
+   ],
+   "path_beliefs": [
+    0.9990305681146013,
+    0.5624169583297938
+   ],
+   "steps": [
+    {
+     "from": 584811,
+     "to": 561428,
+     "weight": 0.243291440483704,
+     "records": 2,
+     "channels": {
+      "phone": 2
+     }
+    }
+   ]
+  },
+  {
+   "target": 570191,
+   "target_label": "unlabelled",
+   "belief": 0.5564332502498844,
+   "nearest_seed": 629627,
+   "cost": 0.7553444666597083,
+   "nodes_expanded": 21,
+   "path": [
+    629627,
+    570191
+   ],
+   "path_beliefs": [
+    0.999031969312237,
+    0.5564332502498844
+   ],
+   "steps": [
+    {
+     "from": 629627,
+     "to": 570191,
+     "weight": 0.47030400833859287,
+     "records": 3,
+     "channels": {
+      "phone": 1,
+      "email": 2
+     }
+    }
+   ]
+  },
+  {
+   "target": 462691,
+   "target_label": "unlabelled",
+   "belief": 0.5516906066897574,
+   "nearest_seed": 600971,
+   "cost": 0.9192226260602727,
+   "nodes_expanded": 21,
+   "path": [
+    600971,
+    462691
+   ],
+   "path_beliefs": [
+    0.9990354010329779,
+    0.5516906066897574
+   ],
+   "steps": [
+    {
+     "from": 600971,
+     "to": 462691,
+     "weight": 0.3992140412991738,
+     "records": 2,
+     "channels": {
+      "phone": 1,
+      "email": 1
+     }
+    }
+   ]
+  },
+  {
+   "target": 564950,
+   "target_label": "unlabelled",
+   "belief": 0.5446961840396131,
+   "nearest_seed": 645199,
+   "cost": 1.414472038656561,
+   "nodes_expanded": 63,
+   "path": [
+    645199,
+    564950
+   ],
+   "path_beliefs": [
+    0.9990236490097271,
+    0.5446961840396131
+   ],
+   "steps": [
+    {
+     "from": 645199,
+     "to": 564950,
+     "weight": 0.243291440483704,
+     "records": 2,
+     "channels": {
+      "phone": 2
+     }
+    }
+   ]
+  },
+  {
+   "target": 462278,
+   "target_label": "unlabelled",
+   "belief": 0.5441073306927405,
+   "nearest_seed": 629627,
+   "cost": 0.9192260611003438,
+   "nodes_expanded": 21,
+   "path": [
+    629627,
+    462278
+   ],
+   "path_beliefs": [
+    0.999031969312237,
+    0.5441073306927405
+   ],
+   "steps": [
+    {
+     "from": 629627,
+     "to": 462278,
+     "weight": 0.3992140412991738,
+     "records": 2,
+     "channels": {
+      "phone": 1,
+      "email": 1
+     }
+    }
+   ]
+  },
+  {
+   "target": 483619,
+   "target_label": "unlabelled",
+   "belief": 0.5436138690446098,
+   "nearest_seed": 570847,
+   "cost": 1.663332657391054,
+   "nodes_expanded": 434,
+   "path": [
+    570847,
+    631478,
+    483619
+   ],
+   "path_beliefs": [
+    0.999033510261918,
+    0.5129040209733436,
+    0.5436138690446098
+   ],
+   "steps": [
+    {
+     "from": 570847,
+     "to": 631478,
+     "weight": 0.5677870780137068,
+     "records": 5,
+     "channels": {
+      "buy": 5
+     }
+    },
+    {
+     "from": 631478,
+     "to": 483619,
+     "weight": 0.6513615841440389,
+     "records": 8,
+     "channels": {
+      "buy": 8
+     }
+    }
+   ]
+  },
+  {
+   "target": 457203,
+   "target_label": "unlabelled",
+   "belief": 0.5413761452543121,
+   "nearest_seed": 629627,
+   "cost": 0.9192260611003438,
+   "nodes_expanded": 21,
+   "path": [
+    629627,
+    457203
+   ],
+   "path_beliefs": [
+    0.999031969312237,
+    0.5413761452543121
+   ],
+   "steps": [
+    {
+     "from": 629627,
+     "to": 457203,
+     "weight": 0.3992140412991738,
+     "records": 2,
+     "channels": {
+      "phone": 1,
+      "email": 1
+     }
+    }
+   ]
+  },
+  {
+   "target": 501829,
+   "target_label": "unlabelled",
+   "belief": 0.5391762534258671,
+   "nearest_seed": 558277,
+   "cost": 1.1528020927439724,
+   "nodes_expanded": 38,
+   "path": [
+    558277,
+    501829
+   ],
+   "path_beliefs": [
+    0.9990207130178281,
+    0.5391762534258671
+   ],
+   "steps": [
+    {
+     "from": 558277,
+     "to": 501829,
+     "weight": 0.31606027941427883,
+     "records": 3,
+     "channels": {
+      "email": 3
+     }
+    }
+   ]
+  },
+  {
+   "target": 617770,
+   "target_label": "unlabelled",
+   "belief": 0.5370343840108092,
+   "nearest_seed": 570847,
+   "cost": 1.7367306970242855,
+   "nodes_expanded": 441,
+   "path": [
+    570847,
+    631478,
+    617770
+   ],
+   "path_beliefs": [
+    0.999033510261918,
+    0.5129040209733436,
+    0.5370343840108092
+   ],
+   "steps": [
+    {
+     "from": 570847,
+     "to": 631478,
+     "weight": 0.5677870780137068,
+     "records": 5,
+     "channels": {
+      "buy": 5
+     }
+    },
+    {
+     "from": 631478,
+     "to": 617770,
+     "weight": 0.6052653017343711,
+     "records": 6,
+     "channels": {
+      "buy": 6
+     }
+    }
+   ]
+  }
+ ]
+}

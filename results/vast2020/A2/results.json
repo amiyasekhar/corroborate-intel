@@ -1,0 +1,120 @@
+{
+ "analysis": "A2 linear regime",
+ "draw": 0,
+ "h_max": 0.002,
+ "prior": 0.5,
+ "spearman_belief_degree": 0.9174994604920091,
+ "spearman_belief_sum_direct_seed_edges": 0.794653293337457,
+ "spearman_belief_max_direct_seed_edge": 0.27968858071315233,
+ "spearman_sum_direct_degree": 0.7711741906309874,
+ "spearman_max_direct_degree": 0.2580701117574011,
+ "frac_unlabelled_with_direct_seed_edge": 1.0,
+ "mean_degree": 560.5191997851772,
+ "mean_w": 0.16840284504991465,
+ "ratio_2h_mean_degree": 2.2420767991407087,
+ "ratio_2h_mean_weighted_degree": 0.37774216600010413,
+ "lbp": {
+  "converged": true,
+  "iterations": 58
+ },
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ }
+}

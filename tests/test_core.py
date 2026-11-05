@@ -96,3 +96,16 @@ def test_same_inputs_give_identical_output():
     assert np.array_equal(a.beliefs, b.beliefs)
     assert a.iterations == b.iterations
     assert a.residuals == b.residuals
+
+
+def test_bincount_and_add_at_aggregation_agree():
+    rng = np.random.default_rng(4)
+    n = 15
+    edges = cycle_with_chords(n, n_chords=10, rng=rng)
+    weights = rng.uniform(0.0, 1.0, size=len(edges))
+    prior = rng.uniform(0.05, 0.3, size=n)
+    mrf = build_mrf(n, edges, weights, prior, seeds_pos=[1], h_max=0.3)
+    a = run_lbp(mrf, damping=0.3, aggregate="bincount")
+    b = run_lbp(mrf, damping=0.3, aggregate="add_at")
+    assert np.max(np.abs(a.beliefs - b.beliefs)) < 1e-12
+    assert a.iterations == b.iterations

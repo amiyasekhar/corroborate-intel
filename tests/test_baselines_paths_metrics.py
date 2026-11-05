@@ -120,3 +120,14 @@ def test_weighted_shortest_path_unreachable_and_zero_weight():
 
 def test_degree():
     assert list(degree(4, np.array([(0, 1), (0, 2), (0, 3)]))) == [3, 1, 1, 1]
+
+
+def test_direct_edge_baselines():
+    from corroborate.baselines import max_direct_edge, sum_direct_edges
+    # seeds 0 and 1; node 2 linked to both (0.3, 0.5); node 3 linked to seed 0 (0.9); node 4 to node 3 only
+    edges = np.array([(0, 2), (1, 2), (0, 3), (3, 4), (0, 1)])
+    weights = np.array([0.3, 0.5, 0.9, 0.9, 0.9])
+    mx = max_direct_edge(5, edges, weights, seeds=[0, 1])
+    sm = sum_direct_edges(5, edges, weights, seeds=[0, 1])
+    assert mx.tolist() == pytest.approx([0.9, 0.9, 0.5, 0.9, 0.0])
+    assert sm.tolist() == pytest.approx([0.9, 0.9, 0.8, 0.9, 0.0])

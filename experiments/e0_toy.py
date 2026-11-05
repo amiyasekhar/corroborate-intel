@@ -39,45 +39,56 @@ w = np.array([x for *_, x in E])
 seed = [ix["a1"]]
 truth = {"a2", "a3", "a4", "b"}
 
-PRIOR = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
-H_MAX = float(sys.argv[2]) if len(sys.argv) > 2 else 0.2
-print(f"prior on unknown nodes = {PRIOR}, h_max = {H_MAX}, seed = a1")
 
-mrf_w = build_mrf(n, edges, w, prior=PRIOR, seeds_pos=seed, h_max=H_MAX)
-mrf_u = build_mrf(n, edges, np.ones(len(w)), prior=PRIOR, seeds_pos=seed, h_max=H_MAX)
-lbp_w = run_lbp(mrf_w, damping=0.5, max_iter=500, tol=1e-10)
-lbp_u = run_lbp(mrf_u, damping=0.5, max_iter=500, tol=1e-10)
-exact = brute_force_marginals(mrf_w)[:, 1]
-ve, width = variable_elimination_marginals(mrf_w)
-nc = neighborhood_count(n, edges, seed, hops=2)
-sp = weighted_shortest_path(n, edges, w, seed)
-dg = degree(n, edges)
+def toy_graph():
+    """The 12-node toy: names, edges (E,2), weights (E,), seed list, truth set."""
+    return names, edges, w, seed, truth
 
-print(f"weighted LBP converged={lbp_w.converged} in {lbp_w.iterations} sweeps; "
-      f"uniform LBP converged={lbp_u.converged} in {lbp_u.iterations}; "
-      f"VE induced width={width}; max |VE - brute force| = {np.abs(ve[:, 1] - exact).max():.1e}")
-print(f"max |LBP-w - exact| = {np.abs(lbp_w.p1 - exact).max():.4f}  (graph has cycles)")
-print()
-print(f"{'node':5}{'truth':>6}{'exact':>8}{'LBP-w':>8}{'LBP-u':>8}{'SP':>8}{'2hop':>6}{'deg':>5}")
-for i, s in enumerate(names):
-    if i in seed:
-        continue
-    print(f"{s:5}{('yes' if s in truth else ''):>6}{exact[i]:8.3f}{lbp_w.p1[i]:8.3f}{lbp_u.p1[i]:8.3f}"
-          f"{sp[i]:8.2f}{nc[i]:6.0f}{dg[i]:5.0f}")
 
-cand = np.array([i for i in range(n) if i not in seed])
-labels = np.array([names[i] in truth for i in cand])
-print()
-print(f"{'method':14}{'top-4':40}{'AP':>7}{'P@4':>7}")
-for label, sc in [("exact", exact), ("LBP weighted", lbp_w.p1), ("LBP uniform", lbp_u.p1),
-                  ("shortest path", sp), ("2-hop count", nc), ("degree", dg)]:
-    order = sorted(cand, key=lambda i: -sc[i])
-    top4 = ", ".join(names[i] for i in order[:4])
-    ap = average_precision(sc[cand], labels, seed=0)
-    p4 = precision_at_k(sc[cand], labels, 4, seed=0)
-    print(f"{label:14}{top4:40}{ap:7.3f}{p4:7.3f}")
+def main():
+    PRIOR = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
+    H_MAX = float(sys.argv[2]) if len(sys.argv) > 2 else 0.2
+    print(f"prior on unknown nodes = {PRIOR}, h_max = {H_MAX}, seed = a1")
 
-print()
-path, cost, expanded = evidence_path(n, edges, w, lbp_w.p1, ix["a1"], ix["b"])
-print("evidence path a1 -> b:", " -> ".join(names[p] for p in path),
-      f"(cost {cost:.3f}, {expanded} nodes expanded)")
+    mrf_w = build_mrf(n, edges, w, prior=PRIOR, seeds_pos=seed, h_max=H_MAX)
+    mrf_u = build_mrf(n, edges, np.ones(len(w)), prior=PRIOR, seeds_pos=seed, h_max=H_MAX)
+    lbp_w = run_lbp(mrf_w, damping=0.5, max_iter=500, tol=1e-10)
+    lbp_u = run_lbp(mrf_u, damping=0.5, max_iter=500, tol=1e-10)
+    exact = brute_force_marginals(mrf_w)[:, 1]
+    ve, width = variable_elimination_marginals(mrf_w)
+    nc = neighborhood_count(n, edges, seed, hops=2)
+    sp = weighted_shortest_path(n, edges, w, seed)
+    dg = degree(n, edges)
+
+    print(f"weighted LBP converged={lbp_w.converged} in {lbp_w.iterations} sweeps; "
+          f"uniform LBP converged={lbp_u.converged} in {lbp_u.iterations}; "
+          f"VE induced width={width}; max |VE - brute force| = {np.abs(ve[:, 1] - exact).max():.1e}")
+    print(f"max |LBP-w - exact| = {np.abs(lbp_w.p1 - exact).max():.4f}  (graph has cycles)")
+    print()
+    print(f"{'node':5}{'truth':>6}{'exact':>8}{'LBP-w':>8}{'LBP-u':>8}{'SP':>8}{'2hop':>6}{'deg':>5}")
+    for i, s in enumerate(names):
+        if i in seed:
+            continue
+        print(f"{s:5}{('yes' if s in truth else ''):>6}{exact[i]:8.3f}{lbp_w.p1[i]:8.3f}{lbp_u.p1[i]:8.3f}"
+              f"{sp[i]:8.2f}{nc[i]:6.0f}{dg[i]:5.0f}")
+
+    cand = np.array([i for i in range(n) if i not in seed])
+    labels = np.array([names[i] in truth for i in cand])
+    print()
+    print(f"{'method':14}{'top-4':40}{'AP':>7}{'P@4':>7}")
+    for label, sc in [("exact", exact), ("LBP weighted", lbp_w.p1), ("LBP uniform", lbp_u.p1),
+                      ("shortest path", sp), ("2-hop count", nc), ("degree", dg)]:
+        order = sorted(cand, key=lambda i: -sc[i])
+        top4 = ", ".join(names[i] for i in order[:4])
+        ap = average_precision(sc[cand], labels, seed=0)
+        p4 = precision_at_k(sc[cand], labels, 4, seed=0)
+        print(f"{label:14}{top4:40}{ap:7.3f}{p4:7.3f}")
+
+    print()
+    path, cost, expanded = evidence_path(n, edges, w, lbp_w.p1, ix["a1"], ix["b"])
+    print("evidence path a1 -> b:", " -> ".join(names[p] for p in path),
+          f"(cost {cost:.3f}, {expanded} nodes expanded)")
+
+
+if __name__ == "__main__":
+    main()

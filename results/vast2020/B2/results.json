@@ -1,0 +1,324 @@
+{
+ "analysis": "B2 saturation check, evidence schemes on the hop-1 graph, draw 0, label-free",
+ "k_min": 3,
+ "evidence_k": {
+  "weights": {
+   "scheme": "evidence_k",
+   "channel_prior": {
+    "phone": 0.5,
+    "email": 0.5,
+    "sell": 0.7,
+    "buy": 0.7,
+    "author_of": 0.9,
+    "financial": 0.8,
+    "travel_to": 0.8
+   },
+   "repeat_k": 3.0,
+   "multi_channel_bonus": 0.3,
+   "k_min": 3,
+   "edges_kept": 211095,
+   "edges_total": 4351823
+  },
+  "edges_kept_fraction": 0.04850725776301104,
+  "mean_evidence_degree_persons": 26.49534026148173,
+  "median_evidence_degree_persons": 8.0,
+  "frac_persons_with_no_evidence_edge": 0.01709688233322159,
+  "mean_weighted_degree_persons": 12.331878986494631,
+  "max_weighted_degree": 1046.537336468724,
+  "rows": [
+   {
+    "median": 0.5044433193909115,
+    "q90": 0.5124064875144981,
+    "max": 0.7308482733942709,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.546951156745586,
+    "h_max": 0.005,
+    "converged": true,
+    "iterations": 142,
+    "bound_ratio": 0.12317905582391488,
+    "spearman_evidence_degree": 0.7841153597382859,
+    "frac_unlabelled_moved": 0.9828141783029001
+   },
+   {
+    "median": 0.5310881166143515,
+    "q90": 0.6324856757454311,
+    "max": 0.9999999998490239,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0021482277121374865,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.7563231944083598,
+    "h_max": 0.01,
+    "converged": true,
+    "iterations": 39,
+    "bound_ratio": 0.24635811164782975,
+    "spearman_evidence_degree": 0.9453632841087379,
+    "frac_unlabelled_moved": 0.9828813104189044
+   },
+   {
+    "median": 0.5710313591719511,
+    "q90": 0.8064375834580568,
+    "max": 1.0,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.022556390977443608,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.7907920888999329,
+    "h_max": 0.02,
+    "converged": true,
+    "iterations": 28,
+    "bound_ratio": 0.4927162232956595,
+    "spearman_evidence_degree": 0.9705185546745548,
+    "frac_unlabelled_moved": 0.9828813104189044
+   },
+   {
+    "median": 0.6847908373690414,
+    "q90": 0.9853446111918057,
+    "max": 1.0,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.08988990332975295,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.8086679992387746,
+    "h_max": 0.05,
+    "converged": true,
+    "iterations": 26,
+    "bound_ratio": 1.2317905582391488,
+    "spearman_evidence_degree": 0.9823949942809432,
+    "frac_unlabelled_moved": 0.9828813104189044
+   },
+   {
+    "median": 0.8307638472144909,
+    "q90": 0.9998742416459994,
+    "max": 1.0,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.19542158968850698,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.8143229550545189,
+    "h_max": 0.1,
+    "converged": true,
+    "iterations": 25,
+    "bound_ratio": 2.4635811164782977,
+    "spearman_evidence_degree": 0.9855533816857648,
+    "frac_unlabelled_moved": 0.9828813104189044
+   },
+   {
+    "median": 0.9630950759071049,
+    "q90": 0.9999999924306167,
+    "max": 1.0,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.36244629430719655,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.8159713970245637,
+    "h_max": 0.2,
+    "converged": true,
+    "iterations": 25,
+    "bound_ratio": 4.927162232956595,
+    "spearman_evidence_degree": 0.986245725501075,
+    "frac_unlabelled_moved": 0.9828813104189044
+   },
+   {
+    "median": 0.9936044697461599,
+    "q90": 0.9999999999996589,
+    "max": 1.0,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.5418233082706767,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.814165584351495,
+    "h_max": 0.3,
+    "converged": true,
+    "iterations": 26,
+    "bound_ratio": 7.390743349434892,
+    "spearman_evidence_degree": 0.9850468493174399,
+    "frac_unlabelled_moved": 0.9828813104189044
+   }
+  ]
+ },
+ "evidence_norm": {
+  "weights": {
+   "scheme": "evidence_norm",
+   "channel_prior": {
+    "phone": 0.5,
+    "email": 0.5,
+    "sell": 0.7,
+    "buy": 0.7,
+    "author_of": 0.9,
+    "financial": 0.8,
+    "travel_to": 0.8
+   },
+   "repeat_k": 3.0,
+   "multi_channel_bonus": 0.3,
+   "k_min": 3,
+   "edges_kept": 211095,
+   "edges_total": 4351823,
+   "normalisation": "w / sqrt(d_i d_j), d = evidence-edge degree"
+  },
+  "edges_kept_fraction": 0.04850725776301104,
+  "mean_evidence_degree_persons": 26.49534026148173,
+  "median_evidence_degree_persons": 8.0,
+  "frac_persons_with_no_evidence_edge": 0.01709688233322159,
+  "mean_weighted_degree_persons": 0.17247840332444048,
+  "max_weighted_degree": 5.239595839966364,
+  "rows": [
+   {
+    "median": 0.5000032515967935,
+    "q90": 0.500008671695326,
+    "max": 0.5110618995775021,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.31866516149434126,
+    "h_max": 0.1,
+    "converged": true,
+    "iterations": 14,
+    "bound_ratio": 0.034440439122949223,
+    "spearman_evidence_degree": 0.546949938387671,
+    "frac_unlabelled_moved": 0.7134801288936627
+   },
+   {
+    "median": 0.5000148818357406,
+    "q90": 0.5000375115075751,
+    "max": 0.5226446144127521,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.3361504169598215,
+    "h_max": 0.2,
+    "converged": true,
+    "iterations": 15,
+    "bound_ratio": 0.06888087824589845,
+    "spearman_evidence_degree": 0.5663273577030266,
+    "frac_unlabelled_moved": 0.8735902255639098
+   },
+   {
+    "median": 0.5000386265578523,
+    "q90": 0.5000921319795382,
+    "max": 0.5347794784746579,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.3534207175150707,
+    "h_max": 0.3,
+    "converged": true,
+    "iterations": 15,
+    "bound_ratio": 0.10332131736884767,
+    "spearman_evidence_degree": 0.5855669538746419,
+    "frac_unlabelled_moved": 0.9793233082706767
+   },
+   {
+    "median": 0.5001121073505919,
+    "q90": 0.5002477171065269,
+    "max": 0.554106731031137,
+    "min": 0.49999999999999906,
+    "frac_above_0.99": 0.0,
+    "frac_below_0.01": 0.0,
+    "spearman_degree": 0.37963698186760525,
+    "h_max": 0.45,
+    "converged": true,
+    "iterations": 17,
+    "bound_ratio": 0.15498197605327152,
+    "spearman_evidence_degree": 0.6151459498474869,
+    "frac_unlabelled_moved": 0.9828813104189044
+   }
+  ]
+ },
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ }
+}

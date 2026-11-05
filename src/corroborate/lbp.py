@@ -77,11 +77,27 @@ def _directed_edges(mrf: PairwiseMRF):
     return src, dst, log_psi_dir, rev
 
 
+def _incoming_sum(dst: np.ndarray, log_m: np.ndarray, n: int, method: str) -> np.ndarray:
+    """S[i, x] = sum of log_m[d, x] over directed edges d with target i.
+
+    'bincount' and 'add_at' compute the same sums; bincount is much faster
+    on large graphs because np.add.at is not buffered.
+    """
+    if method == "bincount":
+        return np.stack([np.bincount(dst, weights=log_m[:, x], minlength=n) for x in (0, 1)], axis=1)
+    if method == "add_at":
+        S = np.zeros((n, 2))
+        np.add.at(S, dst, log_m)
+        return S
+    raise ValueError(f"unknown aggregation method {method!r}")
+
+
 def run_lbp(
     mrf: PairwiseMRF,
     damping: float = 0.5,
     max_iter: int = 200,
     tol: float = 1e-6,
+    aggregate: str = "bincount",
 ) -> LBPResult:
     """Run damped sum-product LBP with a synchronous (flooding) schedule.
 
@@ -92,6 +108,8 @@ def run_lbp(
     max_iter : maximum number of synchronous sweeps over all directed edges.
     tol : stop when the largest change of any message entry (in probability
         space) over one sweep is below tol.
+    aggregate : 'bincount' (default) or 'add_at'; how incoming messages are
+        summed per node. Same result, different speed.
 
     Returns
     -------
@@ -114,29 +132,32 @@ def run_lbp(
     for it in range(1, max_iter + 1):
         iterations = it
         # S[i, x_i] = sum over directed edges d with dst == i of log_m[d, x_i]
-        S = np.zeros((n, 2))
-        np.add.at(S, dst, log_m)
+        S = _incoming_sum(dst, log_m, n, aggregate)
         # cavity for each directed edge d = i -> j: all messages into i except j -> i
         cav = mrf.log_phi[src] + S[src] - log_m[rev]  # (D, 2) over x_src
-        # new log message: logsumexp over x_src of cav + log psi[d, x_src, x_dst]
-        cand = logsumexp(cav[:, :, None] + log_psi_dir, axis=1)  # (D, 2) over x_dst
-        cand -= logsumexp(cand, axis=1, keepdims=True)  # normalise to sum 1
+        # new log message: logsumexp over x_src of cav + log psi[d, x_src, x_dst].
+        # Binary states, so the logsumexp over x_src is one logaddexp per x_dst.
+        cand = np.empty_like(cav)
+        cand[:, 0] = np.logaddexp(cav[:, 0] + log_psi_dir[:, 0, 0], cav[:, 1] + log_psi_dir[:, 1, 0])
+        cand[:, 1] = np.logaddexp(cav[:, 0] + log_psi_dir[:, 0, 1], cav[:, 1] + log_psi_dir[:, 1, 1])
+        cand -= np.logaddexp(cand[:, 0], cand[:, 1])[:, None]  # normalise to sum 1
 
+        old_p = np.exp(log_m)
         if damping > 0.0:
-            mixed = (1.0 - damping) * np.exp(cand) + damping * np.exp(log_m)
-            new_log_m = np.log(mixed)
+            new_p = (1.0 - damping) * np.exp(cand) + damping * old_p
+            new_log_m = np.log(new_p)
         else:
             new_log_m = cand
+            new_p = np.exp(cand)
 
-        resid = float(np.max(np.abs(np.exp(new_log_m) - np.exp(log_m)))) if D else 0.0
+        resid = float(np.max(np.abs(new_p - old_p))) if D else 0.0
         residuals.append(resid)
         log_m = new_log_m
         if resid < tol:
             converged = True
             break
 
-    S = np.zeros((n, 2))
-    np.add.at(S, dst, log_m)
+    S = _incoming_sum(dst, log_m, n, aggregate)
     log_b = mrf.log_phi + S
     log_b -= logsumexp(log_b, axis=1, keepdims=True)
     beliefs = np.exp(log_b)

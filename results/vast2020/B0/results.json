@@ -1,0 +1,222 @@
+{
+ "analysis": "B0 seed-pair evidence (development draws 0,1,2; training labels only)",
+ "per_draw": [
+  {
+   "draw": 0,
+   "n_seeds": 19,
+   "seed_seed_pairs": 6,
+   "possible_seed_pairs": 171,
+   "seed_person_pairs": 24083,
+   "seed_seed_count_median": 1.0,
+   "seed_person_count_median": 1.0
+  },
+  {
+   "draw": 1,
+   "n_seeds": 19,
+   "seed_seed_pairs": 16,
+   "possible_seed_pairs": 171,
+   "seed_person_pairs": 36153,
+   "seed_seed_count_median": 1.0,
+   "seed_person_count_median": 1.0
+  },
+  {
+   "draw": 2,
+   "n_seeds": 19,
+   "seed_seed_pairs": 8,
+   "possible_seed_pairs": 171,
+   "seed_person_pairs": 33111,
+   "seed_seed_count_median": 2.5,
+   "seed_person_count_median": 1.0
+  }
+ ],
+ "n_seed_seed_pairs": 30,
+ "n_seed_person_pairs": 93347,
+ "count_hist_labels": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6-10",
+  "11-20",
+  "21+"
+ ],
+ "count_hist_seed_seed": [
+  0.5,
+  0.16666666666666666,
+  0.1,
+  0.06666666666666667,
+  0.03333333333333333,
+  0.06666666666666667,
+  0.06666666666666667,
+  0.0
+ ],
+ "count_hist_seed_person": [
+  0.8939226756082145,
+  0.0952789055888245,
+  0.007980974214490021,
+  0.0014355040869015608,
+  0.00036423238025860496,
+  0.0005463485703879075,
+  0.0002785306437271685,
+  0.00019282890719573206
+ ],
+ "channels_hist_labels": [
+  "1",
+  "2",
+  "3+"
+ ],
+ "channels_hist_seed_seed": [
+  0.8,
+  0.2,
+  0.0
+ ],
+ "channels_hist_seed_person": [
+  0.9709899621841087,
+  0.029010037815891246,
+  0.0
+ ],
+ "cumulative_enrichment_by_min_count": {
+  "1": {
+   "frac_seed_seed_at_least_k": 1.0,
+   "frac_seed_person_at_least_k": 1.0,
+   "enrichment": 1.0
+  },
+  "2": {
+   "frac_seed_seed_at_least_k": 0.5,
+   "frac_seed_person_at_least_k": 0.1060773243917855,
+   "enrichment": 4.713542718642699
+  },
+  "3": {
+   "frac_seed_seed_at_least_k": 0.3333333333333333,
+   "frac_seed_person_at_least_k": 0.010798418802960995,
+   "enrichment": 30.86871693121693
+  },
+  "4": {
+   "frac_seed_seed_at_least_k": 0.23333333333333334,
+   "frac_seed_person_at_least_k": 0.002817444588470974,
+   "enrichment": 82.81736375158428
+  },
+  "5": {
+   "frac_seed_seed_at_least_k": 0.16666666666666666,
+   "frac_seed_person_at_least_k": 0.001381940501569413,
+   "enrichment": 120.6033591731266
+  },
+  "6": {
+   "frac_seed_seed_at_least_k": 0.13333333333333333,
+   "frac_seed_person_at_least_k": 0.0010177081213108082,
+   "enrichment": 131.01333333333332
+  },
+  "11": {
+   "frac_seed_seed_at_least_k": 0.06666666666666667,
+   "frac_seed_person_at_least_k": 0.0004713595509229006,
+   "enrichment": 141.4348484848485
+  }
+ },
+ "multichannel": {
+  "frac_seed_seed_multichannel": 0.2,
+  "frac_seed_person_multichannel": 0.029010037815891246
+ },
+ "mean_count_seed_seed": 3.033333333333333,
+ "mean_count_seed_person": 1.129109666084609,
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "main_scheme": "channel_multi",
+  "lbp_schemes": [
+   "channel_multi",
+   "channel",
+   "uniform"
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "E3": {
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.3
+   ],
+   "prior": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ]
+  },
+  "E7": {
+   "draw": 0,
+   "top_k": 10
+  },
+  "_note": "prior, h_max, damping, max_iter, tol fixed before E1 from the toy experiment and convergence behaviour only; see docs/notes.md section 4"
+ }
+}
