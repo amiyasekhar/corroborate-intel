@@ -149,3 +149,113 @@ On a tree it equals the marginal probability P(x_i = 1) under the model. On a cy
 - Clamping to 0.999 rather than 1. A seed can in principle be argued down by enough negative neighbours. With these potentials that takes a very large amount of counter-evidence, but it is possible and it is a choice.
 - Weights are not reliabilities. None of the datasets ships a confidence per edge; w is derived. If the derivation is wrong, the ranking is wrong, and no amount of exact inference fixes that. The derivation must be documented per testbed.
 - Variable elimination blows up on dense subgraphs. Cost is exponential in the induced width; the function reports the width so a run that would not finish can be refused up front.
+
+## 2. Baselines and toy results
+
+Code: `src/corroborate/baselines.py`, `src/corroborate/paths.py`, `src/corroborate/metrics.py`, `experiments/e0_toy.py`. Tests: `tests/test_baselines_paths_metrics.py`.
+
+### What was built
+
+- `baselines.neighborhood_count(n, edges, seeds, hops=2)`: number of distinct seeds within `hops` hops. Unweighted BFS distances from every seed via scipy, then count seeds with distance <= hops. A seed reached by three routes counts once.
+- `baselines.weighted_shortest_path(n, edges, weights, seeds)`: score = -(cheapest path cost to any seed) with edge cost -log(w). Dijkstra from all seeds at once (`min_only=True`). w = 0 edges are dropped; unreachable nodes get -inf.
+- `baselines.degree(n, edges)`: unweighted degree. Ignores the seeds. Included so the methods can be checked against "just rank the busy nodes".
+- `paths.evidence_path(n, edges, weights, beliefs, s, t, heuristic=None)`: cheapest path from a seed to a node under the objective
+
+      cost = sum over path edges of -log(w_ij) + sum over intermediate nodes of -log(b_j)
+
+  Uniform-cost search with a binary heap: pop the cheapest frontier node, expand it, push neighbours, stop when t is popped. Every cost is non-negative, so the first pop of t is optimal. An optional heuristic turns it into A*; with none it is plain UCS. No admissible informative heuristic for this objective is known to me, so none is supplied and the docstring says so.
+- `metrics.precision_at_k`, `recall_at_k`, `average_precision`: computed directly from the ranked label list. Ties are broken by a seeded random permutation before a stable sort, so a baseline that gives many nodes the same score (2-hop count) does not get credit for the loader's input order.
+
+Every baseline sees the same graph, weights and seeds as LBP. Seeds are removed from the candidate set before scoring, because a seed scored by its own clamp is a free hit.
+
+### The toy graph
+
+12 nodes, 18 edges, one seed a1. Hand-built, illustrative, not evidence.
+
+- a1..a4: a cell, pairwise edges at 0.9 (a1-a2, a1-a3, a2-a3, a2-a4, a3-a4)
+- b: edges to a3 and a4 at 0.5 each (corroborated twice, by two different cell members)
+- c: one edge to a1 at 0.6 (a single uncorroborated tip)
+- H: a hub, edges at 0.3 to a1, a2, n1, n2, n3
+- n1..n5: a ring at 0.8 (n1-n2, n2-n3, n3-n4, n4-n5, n5-n1), an ordinary group that happens to deal with H
+
+Truth: {a2, a3, a4, b}. The question the toy asks is whether b (two moderate links) outranks c (one slightly stronger link), and whether the ring stays low.
+
+Exact marginals come from brute force; variable elimination agrees to 1e-15 with induced width 3.
+
+### Three runs
+
+Columns: exact marginal, weighted LBP, uniform-weight LBP (all w = 1), shortest path score, 2-hop seed count. AP and P@4 over the 11 non-seed candidates. Numbers are copied from `python experiments/e0_toy.py <prior> <h_max>`.
+
+**Run A: prior 0.05, h_max 0.45.** LBP converged in 40 sweeps. max |LBP - exact| = 0.0012.
+
+      node  truth  exact  LBP-w  LBP-u     SP  2hop
+      a2    yes    0.004  0.003  0.000  -0.11     1
+      a3    yes    0.003  0.002  0.000  -0.11     1
+      a4    yes    0.001  0.000  0.000  -0.21     1
+      H            0.008  0.008  0.000  -1.20     1
+      n1..n3       0.001  0.001  0.000  -2.41     1
+      n4, n5       0.002  0.002  0.000  -2.63     0
+      b     yes    0.008  0.008  0.000  -0.80     1
+      c            0.108  0.108  0.010  -0.51     1
+
+      exact / LBP weighted  top-4: c, H, b, a2      AP 0.483 / 0.449
+      LBP uniform           top-4: c, n4, n5, b     AP 0.317
+      shortest path         top-4: a2, a3, a4, c    AP 0.950
+      2-hop count           top-4: a2, a3, a4, H    AP 0.413
+      degree                top-4: H, a2, a3, a4    AP 0.528
+
+**Run B: prior 0.5, h_max 0.45.** LBP converged in 159 sweeps. max |LBP - exact| = 0.1378.
+
+      node  truth  exact  LBP-w  LBP-u     SP  2hop
+      a2    yes    0.988  0.998  1.000  -0.11     1
+      a3    yes    0.988  0.999  1.000  -0.11     1
+      a4    yes    0.981  0.991  1.000  -0.21     1
+      H            0.748  0.861  1.000  -1.20     1
+      n1..n3       0.650  0.784  1.000  -2.41     1
+      n4, n5       0.636  0.756  0.994  -2.63     0
+      b     yes    0.862  0.870  0.997  -0.80     1
+      c            0.769  0.770  0.950  -0.51     1
+
+      exact / LBP weighted  top-4: a2, a3, a4, b    AP 1.000 / 1.000
+      LBP uniform           top-4: H, a2, a3, n2    AP 0.567
+      shortest path         top-4: a2, a3, a4, c    AP 0.950
+      2-hop count, degree   unchanged from run A (they do not see the prior)
+
+**Run C: prior 0.5, h_max 0.2.** LBP converged in 60 sweeps. max |LBP - exact| = 0.0231.
+
+      node  truth  exact  LBP-w  LBP-u     SP  2hop
+      a2    yes    0.755  0.776  0.889  -0.11     1
+      a3    yes    0.752  0.775  0.866  -0.11     1
+      a4    yes    0.668  0.683  0.793  -0.21     1
+      H            0.589  0.594  0.867  -1.20     1
+      n1..n3       0.516  0.516  0.72   -2.41     1
+      n4, n5       0.506  0.507  0.615  -2.63     0
+      b     yes    0.581  0.588  0.727  -0.80     1
+      c            0.620  0.620  0.700  -0.51     1
+
+      exact / LBP weighted  top-4: a2, a3, a4, c    AP 0.917 / 0.917
+      LBP uniform           top-4: a2, H, a3, a4    AP 0.771
+      shortest path         top-4: a2, a3, a4, c    AP 0.950
+
+Evidence path a1 -> b is a1 -> a3 -> b in all three runs (cost 7.08, 0.80, 1.05; 6 nodes expanded). The route is the same because the weights are; the cost differs because -log(b_a3) differs.
+
+### What changed and why
+
+**A low prior makes a single link outrank corroboration, and worse.** The expectation was that c (one 0.6 link) would outrank b (two 0.5 links) at prior 0.05. It does: c 0.108, b 0.008. What was not expected is that c also outranks the cell members a2, a3, a4 (0.004, 0.003, 0.001), which have 0.9 edges to the seed. The reason is that the homophily potential carries "not connected" as strongly as "connected". At prior 0.05 every unknown node is a confident negative, and a2's four strong edges go to the seed and to three other confident negatives (a3, a4, H). Three negative pulls at 0.9 beat one positive pull at 0.9. c has only the one edge, to the seed, so nothing pulls it down. Under a low prior, degree is a penalty, which is backwards for this problem. Shortest path, which does not see the prior at all, gets AP 0.950 here and is the best method in run A.
+
+**A neutral prior fixes the ranking, at strong coupling.** Run B puts a2, a3, a4, b at the top for both exact and weighted LBP, AP 1.000. b (0.862) is above c (0.769): two moderate links beat one slightly stronger one, which is the behaviour the method is meant to have. Shortest path cannot do this: its score for b is the single cheapest route (-log 0.9 - log 0.5 = 0.80) and it never adds the second route, so c stays above b in every run and its AP is capped at 0.950.
+
+**At weak coupling the neutral prior is not enough.** Run C, prior 0.5 and h_max 0.2, puts c (0.620) back above b (0.581) and AP drops to 0.917. With h = 0.1 per 0.5 edge, each of b's links passes an odds multiplier of only 0.6/0.4 = 1.5, through intermediate nodes that are themselves at 0.75 and 0.67; c's one 0.6 link at h = 0.12 goes straight to the clamped seed. Corroboration wins only when the couplings are strong enough for two hops of moderate evidence to beat one hop of slightly stronger evidence. This contradicts the simple story "neutral prior fixes ranking" and has to be stated: the ranking depends on h_max, and h_max is a modelling choice with no data behind it on this toy.
+
+**Strong coupling increases the approximation error on the loops.** Run C to run B, same prior, h_max 0.2 to 0.45: max |LBP - exact| goes 0.0231 to 0.1378, and the sweeps to converge 60 to 159. The error is on the hub and the ring (H 0.861 vs 0.748, n1 0.784 vs 0.650), where the graph has cycles H-n1-n2, H-n2-n3 and the 5-ring, not on the cell. LBP is over-confident there, the double-counting effect. The ranking is unaffected in this case because the errors push nodes that are already below the positives. Run A shows the other side: h_max 0.45 but error only 0.0012, because with everything near 0 there is nothing to double count. Coupling strength raises the error only when beliefs are in the uncertain middle.
+
+**Uniform weights are consistently worse.** LBP-u ranks H in the top 4 in runs B and C and the ring nodes n4, n5 in run A. With every edge at weight 1 the hub's five edges and the ring's 0.8 edges carry the same force as the cell's 0.9 edges, so the ordinary group is pulled up. This is the ablation that shows the weights matter, on a toy where the weights were written to make it so; it proves nothing about real data.
+
+**The baselines.** 2-hop count gives 1 to nine of the eleven candidates and 0 to two, so its AP (0.413) is mostly the seeded tie-break. Degree ranks H first in every run. Neither is competitive here; both are kept because on the real graphs they are the honest floor.
+
+### What could go wrong
+
+- The toy was built to show corroboration winning, and in two of three runs it does not. On the real graphs the priors and h_max will have to be chosen before looking at the held-out labels and reported with the result, or the ranking can be tuned into existence.
+- The evidence path objective adds -log(b_j) for intermediate nodes, so a path through a node the model is unsure about looks expensive even when the links are strong. That is intended (the path should go through corroborated nodes), but it means path cost is not comparable across runs with different priors, as the 7.08 vs 0.80 for the same route shows.
+- Shortest path is prior-free and did well on the toy. If it matches LBP on the real data, that is a negative result for the method and must be reported as one.
+- AP over 11 candidates with 4 positives moves in steps of about 0.05 per swapped pair. Differences smaller than that on the toy mean nothing.
