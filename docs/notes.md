@@ -574,3 +574,85 @@ Per draw, 19 non-seed persons (the seed count) are clamped to 0.001, chosen with
       shortest_path, max_direct_edge, sum_direct_edges    (channel_multi weights), two_hop_count, degree
 
 Prior 0.5, damping 0.5, max_iter 200, tol 1e-6 throughout. Seeds 20% of person positives. Candidates and metrics as in D1; recall additionally against all held-out person positives (A6).
+
+## 4b. Results with the variants
+
+Code: `experiments/run_vast2020.py` (method list in `experiments/configs/vast2020.json`), tables printed by `experiments/tables_vast2020.py`. Dev draws 0 to 2 were run first (committed as results/vast2020/E1 at that point); the test draws 3 to 9 were run once afterwards and are the numbers for the paper.
+
+### B4 on the development draws (0, 1, 2), for the record
+
+Used to confirm the variants behave before the test draws; not evidence.
+
+      method                         AP (person positives)   P@25    R@100_full
+      lbp_channel_multi (raw)        0.004±0.002             0.000   0.000
+      lbp_uniform                    0.003±0.001             0.000   0.000
+      lbp_norm (B1)                  0.254±0.031             0.373   0.167
+      lbp_evidence_k (B2)            0.004±0.001             0.000   0.000
+      lbp_evidence_norm (B2+B1)      0.217±0.064             0.293   0.171
+      lbp_evidence_expand (B2)       0.003±0.000             0.000   0.000
+      lbp_pseudoneg_channel_multi    0.004±0.003             0.000   0.000
+      lbp_pseudoneg_norm (B3+B1)     0.240±0.023             0.347   0.149
+      shortest_path                  0.056±0.034             0.107   0.036
+      max_direct_edge                0.243±0.103             0.467   0.203
+      sum_direct_edges               0.063±0.013             0.213   0.104
+      two_hop_count                  0.003±0.000             0.000   0.005
+      degree                         0.003±0.001             0.000   0.000
+
+What the development draws showed, and what was decided from them: nothing was changed. The degree-normalised coupling (B1) lifts LBP from the base rate to AP about 0.25, in the same range as the strongest single-link baseline, max_direct_edge (0.24, with a much larger spread: 0.15 to 0.39 across the three draws against 0.21 to 0.29 for B1). Sparsification without normalisation (evidence_k, on either graph construction) stays at the base rate: with a mean evidence degree of 38 and h pinned at 0.005 by saturation it is still the degree regime, now in the evidence degree (belief-evidence-degree correlation 0.78 in B2). The expanded evidence graph retains more held-out persons (45, 37, 41 of 74 against 37, 32, 34 for the hop-1 construction) but the ranking on it does not find them. Pseudo-negatives change nothing for the raw weights and slightly hurt the normalised ones; one of the 19 pseudo-negatives on draw 1 was a held-out positive (expected 0.04 per draw). The B1 variant converges in 11 to 12 sweeps against 58 to 94 for the raw weights.
+
+### B4. E1 on the test draws (3 to 9): the table for the paper
+
+Seven test draws, run once after the configs were committed. Working graphs: hop-1 construction 15,000 nodes, 4.90M to 6.95M edges (mean 5.84M), held-out person positives retained 31 to 36 of 74 per draw (mean 45.4%); evidence-expanded construction 15,000 nodes, 10.97M to 11.68M edges, retained 36 to 42 of 74 (mean 54.6%). Primary metric: about 14,700 non-seed person candidates, of which 40.4 on average are held-out positives (base rate 0.27%, random AP about 0.003). R@k against positives retained in the graph; R@k_full against all 74 held-out persons (A6: the cap's losses charged to the method). Mean ± sd over the seven draws.
+
+      method                         AP            P@25          P@50          P@100         R@50          R@100         R@50_full     R@100_full
+      lbp_channel_multi (raw)        0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      lbp_uniform                    0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      lbp_norm (B1)                  0.363±0.077   0.480±0.103   0.303±0.046   0.163±0.024   0.450±0.060   0.484±0.066   0.205±0.031   0.220±0.033
+      lbp_evidence_k (B2)            0.004±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      lbp_evidence_norm (B2+B1)      0.285±0.082   0.417±0.107   0.257±0.046   0.147±0.020   0.382±0.061   0.438±0.049   0.174±0.031   0.199±0.027
+      lbp_evidence_expand (B2)       0.003±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      lbp_pseudoneg_channel_multi    0.004±0.002   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+      lbp_pseudoneg_norm (B3+B1)     0.326±0.068   0.446±0.101   0.251±0.044   0.139±0.025   0.373±0.057   0.411±0.064   0.170±0.030   0.187±0.033
+      shortest_path                  0.073±0.040   0.103±0.052   0.057±0.025   0.033±0.014   0.086±0.037   0.098±0.042   0.039±0.017   0.044±0.019
+      max_direct_edge                0.325±0.075   0.497±0.070   0.300±0.045   0.161±0.028   0.446±0.055   0.480±0.072   0.203±0.031   0.218±0.038
+      sum_direct_edges               0.090±0.059   0.177±0.088   0.137±0.048   0.101±0.028   0.206±0.079   0.303±0.087   0.093±0.033   0.137±0.038
+      two_hop_count                  0.003±0.001   0.006±0.014   0.006±0.009   0.003±0.005   0.008±0.013   0.008±0.013   0.004±0.006   0.004±0.006
+      degree                         0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
+
+Per-draw AP, person positives:
+
+      draw   lbp_norm   max_direct_edge   lbp_evidence_norm   lbp_pseudoneg_norm   shortest_path   raw LBP
+      3      0.195      0.266             0.103               0.181                0.041           0.002
+      4      0.431      0.300             0.320               0.392                0.058           0.004
+      5      0.383      0.356             0.307               0.350                0.142           0.004
+      6      0.384      0.388             0.303               0.335                0.064           0.003
+      7      0.359      0.313             0.337               0.286                0.093           0.003
+      8      0.450      0.449             0.372               0.388                0.102           0.005
+      9      0.342      0.205             0.252               0.350                0.009           0.003
+
+Secondary metric (all positives, all non-seed candidates; dominated by the 35 category and country hubs): sum_direct_edges 0.537, lbp_norm 0.523, degree 0.469, raw LBP 0.360, max_direct_edge 0.248. Hub ranking is a degree exercise and this table is reported only because D1 said it would be.
+
+Convergence and regime on the test draws (coupling ratio = 2 h_max x mean weighted degree over persons; a value well below 1 means the linear regime):
+
+      method                         coupling ratio   sweeps (per draw)                   median unlabelled belief
+      lbp_channel_multi (raw)        0.51             87, 125, 139, 94, 99, 119, 82       0.535
+      lbp_uniform                    3.05             20 to 21                            0.985 (saturated)
+      lbp_norm                       0.080            9 to 12                             0.5001
+      lbp_evidence_k                 0.17             82 to 129                           0.511
+      lbp_evidence_norm              0.12             15                                  0.5000
+      lbp_evidence_expand            0.39             56 to 61                            0.541
+      lbp_pseudoneg_norm             0.080            9 to 12                             0.5001
+
+All runs converged. No pseudo-negative was a held-out positive on any test draw.
+
+**Where the main method wins.** lbp_norm is the best LBP variant and the best method overall on the primary metric: AP 0.363 against 0.325 for max_direct_edge, the strongest baseline, ahead on 5 of 7 draws (behind on draws 3 and 6, by 0.07 and 0.004). It is 120 times the raw method and 5 times shortest path. It also has the best R@100_full, 0.220: of the 74 held-out persons, 22% are found in the top 100 of a 14,700-candidate list, with the working-graph cap already having removed 55% of them before ranking. P@25 is 0.48: half the top 25 are planted-group members.
+
+**Where it ties.** The difference to max_direct_edge (0.038 in AP, sd 0.075 across draws) is within one standard deviation; P@25, P@50, R@50 and R@100 are equal to within 0.02. On this testbed the usable signal is a single strong link to a seed, and a method that reads off that one number does nearly as well as propagation. What lbp_norm adds is consistency: its worst draw is 0.195 against 0.205 for max_direct_edge, but its spread is the same (0.077 vs 0.075), so the consistency claim is weak and should not be oversold.
+
+**Where it loses.** Nowhere on the primary metric. On the secondary (hub) metric sum_direct_edges and degree are better, which means nothing.
+
+**What did not work.** Sparsification alone (evidence_k, either graph construction) stays at the base rate, 0.004, even though B0 showed the record-count signal is real: at the only stable coupling (0.005) belief is still the sum of many small messages, now over an evidence degree of 38 instead of 762, and that sum is still a degree. Normalisation is what breaks the degree dependence; sparsification on top of it (evidence_norm, 0.285) is worse than normalisation alone (0.363), because dropping 95% of the edges also drops half the single-record seed links that B0 showed make up 50% of seed-seed pairs. The expanded evidence graph retains more positives (54.6% vs 45.4%) but the ranking on it does not find them. Pseudo-negatives do nothing for the raw weights and cost 0.04 AP on the normalised ones; they are not needed once the coupling is normalised.
+
+**Why normalisation works here, in two lines.** With w_ij / sqrt(d_i d_j), the sum of couplings into a node is about the mean weight (0.00018 x 762 = 0.14) regardless of its degree, so the stability ratio is 0.08 at h_max 0.3 and the whole stable range of h becomes usable without saturation. The first-order term of the linear expansion is then each node's seed exposure divided by the square root of its degree, which is the normalised label-propagation score; the second-order degree term is divided out. The ranking rewards nodes whose seed links are a large fraction of their links, not nodes with many links.
+
+**Coupling regime (B5).** For lbp_norm, 2 x h_max x mean weighted degree = 0.080, well below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation, and the multiplicative corroboration mechanism of the toy (where two moderate links beat one strong one through the product of messages) did not engage on this testbed. No variant with a nonlinear stable coupling was found; every scheme with a ratio near or above 1 saturated (A1, B2). The evidence paths in E7 should be read in that light: they show the strongest link, not a product of corroborating links.
