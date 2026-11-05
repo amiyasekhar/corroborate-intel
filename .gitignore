@@ -8,9 +8,9 @@ dist/
 data/raw/
 
 # raw datasets, large, never committed
-icij/
-opensanctions/
-vast2014/
-vast2020/
+/icij/
+/opensanctions/
+/vast2014/
+/vast2020/
 *.zip
 data/interim/

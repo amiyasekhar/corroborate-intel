@@ -1,0 +1,262 @@
+{
+  "config": {
+    "seeds_per_draw": 5,
+    "draws": 10,
+    "rng_seed": 0,
+    "hops": [
+      1,
+      2,
+      3
+    ],
+    "adjacency_variants": {
+      "all": "all edge types",
+      "nofin": "all but financial (type 5)"
+    }
+  },
+  "graph": {
+    "rows": 123860214,
+    "node_id_min": 0,
+    "node_id_max": 659127,
+    "dropped_malformed_rows": 153904,
+    "records_by_etype": {
+      "phone": 48650338,
+      "email": 70638456,
+      "sell": 389139,
+      "buy": 389132,
+      "author_of": 259307,
+      "financial": 2041842,
+      "travel_to": 1492000
+    },
+    "nodes_with_any_record": 200944,
+    "inferred_node_types": {
+      "counts_by_type": {
+        "person": 164614,
+        "product": 2722,
+        "document": 33571,
+        "financial_category": 29,
+        "country": 8
+      },
+      "untyped": 458184,
+      "nodes_with_conflicting_type_votes": 4
+    }
+  },
+  "check1_existence": {
+    "n_positives": 135,
+    "n_in_graph": 135,
+    "missing_ids": [],
+    "reviewer_guide_type_matches_inferred_type": 135,
+    "mismatches": [],
+    "positives_by_type": {
+      "person": 93,
+      "product": 2,
+      "document": 5,
+      "financial_category": 29,
+      "country": 6
+    }
+  },
+  "check2_planted_group_edges": {
+    "template_mirror_counts": {
+      "phone": 314,
+      "email": 249,
+      "sell": 9,
+      "buy": 9,
+      "author_of": 1,
+      "financial": 691,
+      "travel_to": 52
+    },
+    "records_within_union": {
+      "phone": 627,
+      "email": 544,
+      "sell": 13,
+      "buy": 13,
+      "author_of": 5,
+      "financial": 1775,
+      "travel_to": 2003
+    },
+    "records_within_seed1_match": {
+      "phone": 280,
+      "email": 238,
+      "sell": 4,
+      "buy": 4,
+      "author_of": 4,
+      "financial": 1095,
+      "travel_to": 1503
+    },
+    "records_within_q3_hidden_match": {
+      "phone": 363,
+      "email": 306,
+      "sell": 9,
+      "buy": 9,
+      "author_of": 1,
+      "financial": 961,
+      "travel_to": 1363
+    },
+    "n_records_union": 4980,
+    "note": "template mirror is from a public team submission, not the official archive"
+  },
+  "check3_degree": {
+    "all": {
+      "positives_by_type": {
+        "person": {
+          "min": 399.0,
+          "q25": 1453.0,
+          "median": 2440.0,
+          "q75": 3726.0,
+          "max": 16657.0,
+          "n": 93
+        },
+        "product": {
+          "min": 6.0,
+          "q25": 6.75,
+          "median": 7.5,
+          "q75": 8.25,
+          "max": 9.0,
+          "n": 2
+        },
+        "document": {
+          "min": 3.0,
+          "q25": 4.0,
+          "median": 4.0,
+          "q75": 6.0,
+          "max": 11.0,
+          "n": 5
+        },
+        "financial_category": {
+          "min": 16049.0,
+          "q25": 62317.0,
+          "median": 70904.0,
+          "q75": 86142.0,
+          "max": 100000.0,
+          "n": 29
+        },
+        "country": {
+          "min": 26998.0,
+          "q25": 27082.5,
+          "median": 27222.0,
+          "q75": 28625.25,
+          "max": 33000.0,
+          "n": 6
+        }
+      },
+      "random_persons": {
+        "min": 1.0,
+        "q25": 2.0,
+        "median": 1083.0,
+        "q75": 2005.0,
+        "max": 34509.0,
+        "n": 5000
+      },
+      "fraction_of_person_positives_above_random_median": 0.9247311827956989,
+      "fraction_of_person_positives_above_random_q75": 0.6129032258064516
+    },
+    "nofin": {
+      "positives_by_type": {
+        "person": {
+          "min": 379.0,
+          "q25": 1431.0,
+          "median": 2422.0,
+          "q75": 3707.0,
+          "max": 16637.0,
+          "n": 93
+        },
+        "product": {
+          "min": 6.0,
+          "q25": 6.75,
+          "median": 7.5,
+          "q75": 8.25,
+          "max": 9.0,
+          "n": 2
+        },
+        "document": {
+          "min": 3.0,
+          "q25": 4.0,
+          "median": 4.0,
+          "q75": 6.0,
+          "max": 11.0,
+          "n": 5
+        },
+        "financial_category": {
+          "min": 0.0,
+          "q25": 0.0,
+          "median": 0.0,
+          "q75": 0.0,
+          "max": 0.0,
+          "n": 29
+        },
+        "country": {
+          "min": 26998.0,
+          "q25": 27082.5,
+          "median": 27222.0,
+          "q75": 28625.25,
+          "max": 33000.0,
+          "n": 6
+        }
+      },
+      "random_persons": {
+        "min": 1.0,
+        "q25": 2.0,
+        "median": 1062.5,
+        "q75": 1983.0,
+        "max": 34488.0,
+        "n": 5000
+      },
+      "fraction_of_person_positives_above_random_median": 0.9247311827956989,
+      "fraction_of_person_positives_above_random_q75": 0.6129032258064516
+    }
+  },
+  "check4_recall": {
+    "all": {
+      "1": {
+        "recall_person_mean": 0.32954545454545453,
+        "recall_person_min": 0.125,
+        "recall_all_mean": 0.48538461538461536,
+        "size_mean": 13893.3,
+        "size_min": 9298,
+        "size_max": 22632
+      },
+      "2": {
+        "recall_person_mean": 1.0,
+        "recall_person_min": 1.0,
+        "recall_all_mean": 0.9807692307692308,
+        "size_mean": 103799.4,
+        "size_min": 102961,
+        "size_max": 107898
+      },
+      "3": {
+        "recall_person_mean": 1.0,
+        "recall_person_min": 1.0,
+        "recall_all_mean": 1.0,
+        "size_mean": 113403.0,
+        "size_min": 111333,
+        "size_max": 127130
+      }
+    },
+    "nofin": {
+      "1": {
+        "recall_person_mean": 0.32954545454545453,
+        "recall_person_min": 0.125,
+        "recall_all_mean": 0.27615384615384614,
+        "size_mean": 13866.1,
+        "size_min": 9270,
+        "size_max": 22605
+      },
+      "2": {
+        "recall_person_mean": 1.0,
+        "recall_person_min": 1.0,
+        "recall_all_mean": 0.7576923076923077,
+        "size_mean": 103770.4,
+        "size_min": 102932,
+        "size_max": 107869
+      },
+      "3": {
+        "recall_person_mean": 1.0,
+        "recall_person_min": 1.0,
+        "recall_all_mean": 0.7769230769230769,
+        "size_mean": 113374.0,
+        "size_min": 111304,
+        "size_max": 127101
+      }
+    }
+  },
+  "elapsed_s": 102.5
+}

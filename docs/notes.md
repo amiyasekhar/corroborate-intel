@@ -259,3 +259,72 @@ Evidence path a1 -> b is a1 -> a3 -> b in all three runs (cost 7.08, 0.80, 1.05;
 - The evidence path objective adds -log(b_j) for intermediate nodes, so a path through a node the model is unsure about looks expensive even when the links are strong. That is intended (the path should go through corroborated nodes), but it means path cost is not comparable across runs with different priors, as the 7.08 vs 0.80 for the same route shows.
 - Shortest path is prior-free and did well on the toy. If it matches LBP on the real data, that is a negative result for the method and must be reported as one.
 - AP over 11 candidates with 4 positives moves in steps of about 0.05 per swapped pair. Differences smaller than that on the toy mean nothing.
+
+## 3. VAST 2020 data
+
+Code: `src/corroborate/testbeds/mc1zip.py` (archive reader and converter), `src/corroborate/testbeds/vast2020.py` (loader, neighbourhood, collapse, weight schemes, labels, split), `scripts/convert_vast2020.py`, `scripts/check_vast2020.py`. Tests: `tests/test_vast2020.py`. Results: `results/vast2020/checks.json`.
+
+### What was built
+
+- Archive reader. MC1.zip (1.59 GB) has no central directory, so `zipfile` and `unzip` reject it. `iter_entries` walks local file headers from the start and inflates each entry with `zlib` in 4 MB chunks. The first entry, CGCS-GraphData.csv, carries a zip64 extra field with the real sizes (6.35 GB uncompressed) and no data descriptor; the reader also handles entries that do have one. The 12 other entries are VAST 2019 files packaged upstream by mistake; they are listed in meta.json and skipped.
+- Converter. Reads the CSV in 64 MB blocks, parses each block with the pandas C engine, and writes Source (int32), eType (int8), Target (int32), Time (int64), Weight (float32), SourceLocation and TargetLocation (int16, -1 for missing) as flat binary files under `data/interim/vast2020/`. Lat/lon are dropped. 40 seconds for the whole file, memory bounded by the block size.
+- Loader. `load_edges` memory-maps the columns. `build_adjacency` makes an undirected CSR over distinct neighbour pairs with record multiplicities, cached on disk; variants by edge-type subset get their own cache. `extract_neighborhood` is breadth-first by hop with a cap. `subgraph_records` pulls every raw record with both endpoints in a node set. `collapse` turns records into one undirected edge per pair with count, count per channel, number of channels, first and last time, and weight sum.
+- Weight schemes (our assumptions, no reliability field exists): `uniform` (1.0), `channel` (per-channel prior times `1 - exp(-count / 3)`, max over channels; priors phone 0.5, email 0.5, sell 0.7, buy 0.7, author-of 0.9, financial 0.8, travel-to 0.8), `channel_multi` (channel scheme, then a bonus closing 30% of the gap to 1 when two or more channels link the pair). Each returns its constants so they land in the result JSON.
+- Labels and split. Positives are the union of the two reviewer-guide lists: 135 nodes (98 and 88, sharing 51). Seeds are drawn from person-type positives; everything else positive is held out; candidates are the non-seed nodes of the neighbourhood. Unlabelled nodes are scored as negatives for ranking metrics, which is stated in the label metadata.
+
+### Cleaning the raw file
+
+The file has 124,014,118 data lines. 145,944 have the wrong number of fields or a missing required value. A further 7,960 parse as numbers but are fragments of two records run together: an eType like 24429238, a Target above 2^31, or a Time of 2.7e15. Those were only caught after the first conversion produced node ids up to 2.1e9. The bounds used to reject them were read off the data: node ids are dense up to 659,127 and then 501 distinct source ids appear in 641 scattered rows; |Time| is continuous up to about 5e9 and the next values start at 1e10. Rows are kept only if eType is an integer in 0..6, both ids are integers in [0, 660000] and |Time| < 1e10. Every reason is counted in meta.json (field count or missing 145,944; eType 4,313; id 6,353; time 4,131; a row can fail more than one). Kept: 123,860,214 rows.
+
+Records by type: phone 48,650,338; email 70,638,456; sell 389,139; buy 389,132; author-of 259,307; financial 2,041,842; travel-to 1,492,000. 200,944 distinct node ids have at least one record.
+
+### Node types
+
+The reviewer guide gives a numeric type per labelled node. Matching against the public JSON mirror and the template node file: 1 person, 2 product, 3 document, 4 financial category (the 29 spending categories in template_nodes.csv), 5 country (the travel destinations). Inferred for every node from edge semantics: phone and email endpoints, author-of sources and travel-to sources are persons; author-of targets are documents; travel-to targets are countries; for sell, buy and financial, which run in both directions, the endpoint that is not a person is the product or category. Result: 164,614 persons, 2,722 products, 33,571 documents, 29 categories, 8 countries, 4 nodes with conflicting votes. All 135 labelled nodes get the type the reviewer guide gives them. The first version of the rule assumed financial records always run person to category; it produced 100,005 conflicts and only 27 categories, and was wrong.
+
+### Checks
+
+Config: 5 person seeds per draw, 10 draws, rng seed 0, hops 1 to 3, two adjacency variants (all edge types; all but financial).
+
+**1. Existence.** All 135 labelled node ids are in the graph with at least one record. Positives by type: 93 persons, 2 products, 5 documents, 29 categories, 6 countries.
+
+**2. Edge types inside the planted groups** (records with both endpoints in the set), against the template mirror:
+
+      type        mirror   seed1 match   q3 hidden match
+      phone         314       280           363
+      email         249       238           306
+      sell            9         4             9
+      buy             9         4             9
+      author-of       1         4             1
+      financial     691      1095           961
+      travel-to      52      1503          1363
+
+Calls, emails, purchases and the publication line up with the mirror to within what two different planted groups would give. Financial and travel are far higher in the big graph than in the mirror: the mirror counts 52 travel records, the big graph has 1,503 records between the Seed1 group's persons and its 6 countries. The mirror is a public team submission, not the official archive, and appears to have collapsed repeated records. The big graph is what we work with.
+
+**3. Degree.** Distinct-neighbour degree, all edge types:
+
+      person positives (n=93):   min 399,  q25 1453,  median 2440,  q75 3726,  max 16657
+      random persons (n=5000):   min 1,    q25 2,     median 1083,  q75 2005,  max 34509
+      financial categories (29): median 70904, max 100000
+      countries (6):             median 27222, max 33000
+
+92.5% of person positives sit above the random-person median and 61.3% above its 75th percentile. Positives are high-degree nodes. Degree is therefore a real baseline here, not a sanity check, and any method has to beat it to claim anything. Two cautions: the random sample includes the 47,959 persons with degree 2 or less, who are mostly people seen only as authors, so the comparison flatters the positives somewhat; and the category and country nodes have degree 27,000 to 100,000, so a hop through one of them reaches the whole population.
+
+**4 and 5. Reach and neighbourhood size from 5 person seeds** (mean over 10 draws; recall over held-out positives, excluding the seeds):
+
+      hops   nodes (all types)      recall persons   recall all positives
+      1      13,893 (9,298-22,632)   0.33 (min 0.13)  0.49
+      2     103,799                  1.00             0.98
+      3     113,403                  1.00             1.00
+
+Without financial edges the sizes are within 30 nodes of these and person recall is identical; recall over all positives drops to 0.76 at 2 hops because the 29 category nodes become unreachable.
+
+Recall at 2 hops is 1.0 on every draw, so hops = 3 is not needed. The problem is the other way round: 2 hops from 5 persons already covers 103,800 of the 200,944 nodes, half the graph, and it is the phone and email density that does it, not the hub nodes. Person positives have median degree 2,440, so one hop from 5 seeds is already 9,000 to 23,000 nodes. The working graph will have to be capped; `extract_neighborhood` does that by keeping, at the hop where the cap is hit, the nodes with the most links into the nodes already included (then lowest degree, then random) and recording what was dropped. Whether the cap loses positives is something each experiment must report.
+
+### What could go wrong
+
+- The cap is a modelling choice that touches recall. A positive dropped at hop 2 can never be ranked. Every result JSON must carry the neighbourhood size, the cap, the number of positives dropped, and the hop where the cap applied.
+- Category and country positives. 35 of the 135 labels are the 29 spending categories and 6 countries, which every person in the graph touches. Ranking them is meaningless, and a seed among them would expand to the whole graph. Seeds are persons only. Whether to score the 35 as held-out positives at all is open; the default keeps them and the metadata says so, but the person-only numbers should be reported alongside.
+- Weights have no ground truth. The channel priors and the saturation constant are guesses written to sound reasonable. The uniform scheme is the control; if it matches the channel schemes, the weights add nothing and that is the finding.
+- Repeated-record inflation. 1,503 travel records between a few dozen people and 6 countries means the collapse step sees counts in the hundreds; with k = 3 those saturate immediately and the weight is just the channel prior. The repeat count only matters for pairs with 1 to 5 records.
+- The random-person degree comparison counts nodes that only appear as authors. A fairer baseline comparison restricts to persons with at least one call or email.
