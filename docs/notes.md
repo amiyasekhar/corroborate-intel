@@ -137,7 +137,15 @@ On a tree it equals the marginal probability P(x_i = 1) under the model. On a cy
 
 - No convergence on cyclic graphs. The residual can oscillate forever. Mitigation: damping, a max iteration cap, and reporting the converged flag and residual history with every result.
 - Over-confidence from double counting. On a cycle, evidence that i sent out comes back to i through the other side of the loop and is treated as independent. Beliefs drift toward 0 or 1. The exact-inference comparison on small subgraphs measures how bad this is.
-- Strong couplings make it worse. h_max close to 0.5 gives near-deterministic edges and more oscillation. The test suite uses h_max = 0.2 on a 12-node cyclic graph and checks the LBP error stays below 0.05; the same graph with h_max = 0.45 would not pass.
+- Strong couplings can make it worse, but not always, and not on the test graph. The 12-node cyclic test graph (seed 2, h_max = 0.2, damping 0.5) converges in 31 sweeps with max |LBP - exact| = 0.00045; the same graph at h_max = 0.45 still converges, in 39 sweeps, with error 0.00058. An earlier draft of this note claimed it would fail the 0.05 threshold. It does not. The effect is visible on a smaller, frustrated graph: 4 nodes, edges 0-1, 1-2, 0-2, 1-3, 2-3 (two triangles sharing edge 1-2), all weights 1, prior 0.5, node 0 a positive seed and node 3 a negative seed, damping 0.5. Measured with `run_lbp` against `brute_force_marginals`:
+
+      h_max   converged   sweeps   max |LBP - exact|
+      0.2     yes         28       0.00036
+      0.3     yes         29       0.0021
+      0.4     yes         26       0.0145
+      0.45    yes         28       0.0559
+
+  At h_max = 0.45 the error sits on the two seeds: LBP gives node 0 a belief of 0.928 where the exact marginal is 0.872 (node 3: 0.072 vs 0.128). The two seeds disagree, every path between them runs through the shared middle, and LBP counts each seed's evidence more than once as it goes around the two triangles, so it is more sure of each seed than the model actually is. Nodes 1 and 2 are exactly 0.5 in both, by symmetry. In none of the dozen small graphs tried (complete graph on 8 nodes, 4x4 grid, dense 12-node random graphs with and without damping) did raising h_max break convergence, and on some of them the error went down as h_max went up. So at n <= 16: strong coupling plus conflicting evidence on a loop raises the error measurably; strong coupling alone does not; oscillation was not observed. Whether that holds on the real graphs is a hypothesis for experiment E5, not a fact.
 - Clamping to 0.999 rather than 1. A seed can in principle be argued down by enough negative neighbours. With these potentials that takes a very large amount of counter-evidence, but it is possible and it is a choice.
 - Weights are not reliabilities. None of the datasets ships a confidence per edge; w is derived. If the derivation is wrong, the ranking is wrong, and no amount of exact inference fixes that. The derivation must be documented per testbed.
 - Variable elimination blows up on dense subgraphs. Cost is exponential in the induced width; the function reports the width so a run that would not finish can be refused up front.
