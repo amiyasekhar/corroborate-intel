@@ -696,3 +696,19 @@ Best LBP variant by test-draw AP is lbp_norm; its best test draw is 8 (AP 0.450)
 Nine of the ten are held-out members of the planted group (the raw method's top ten, section 4 E7, had none). Every path is one hop, and every one of the nine positives is reached by a repeated, two-channel link: 3 to 15 calls plus 1 to 12 emails with a single seed. That is the B0 signal made visible, and it is also the ceiling of what this ranking does: the beliefs sit between 0.5005 and 0.5015, a linear-regime score, and no path combines two moderate links. The one unlabelled entry at rank 9 is reached by a single call. Compared with max_direct_edge, which would rank by the same strongest link, lbp_norm's advantage on this draw is that its score divides by the target's degree, so a person with 15 calls to a seed out of 400 contacts outranks one with 15 calls to a seed out of 3,000.
 
 Viewer export (B6): `results/vast2020/E1/viewer.json`, 1.17 MB, draw 8, lbp_norm as the main score: the top 2,000 ranked nodes plus all seeds and held-out positives with every method's score and label status, the union of the ten path subgraphs with beliefs, channel counts and weights, and the residual curve of every LBP variant on that draw.
+
+### E2. Seed budget
+
+Seven-method set, test draws 3 to 7, seed fractions 5%, 10%, 20%, 40% of the 93 person positives (5, 9, 19, 37 seeds); the working graph is rebuilt per fraction. AP on held-out person positives, mean ± sd over the five draws (`docs/figures/E2_seed_budget.png`):
+
+      method                 5% (5 seeds)    10% (9)         20% (19)        40% (37)
+      lbp_channel_multi      0.005±0.003     0.009±0.004     0.003±0.001     0.002±0.001
+      lbp_norm               0.108±0.146     0.257±0.198     0.350±0.081     0.409±0.111
+      lbp_evidence_k         0.011±0.011     0.020±0.012     0.004±0.001     0.003±0.001
+      lbp_evidence_norm      0.098±0.126     0.203±0.160     0.274±0.086     0.423±0.121
+      shortest_path          0.056±0.068     0.058±0.055     0.079±0.035     0.128±0.062
+      max_direct_edge        0.174±0.163     0.252±0.185     0.325±0.043     0.418±0.073
+      degree                 0.003±0.000     0.003±0.001     0.003±0.000     0.002±0.001
+      held-out retained      0.364           0.333           0.454           0.482
+
+Every method that works at all improves with more seeds, and lbp_norm and max_direct_edge track each other at every budget: 0.11 vs 0.17 at five seeds, 0.26 vs 0.25 at nine, 0.35 vs 0.33 at nineteen, 0.41 vs 0.42 at thirty-seven. At five seeds the standard deviations (0.15, 0.16) exceed the means: on some draws the five seeds happen to have strong repeated links to several held-out members and on others to none, and with only 36% of the held-out set surviving the cap there is little to find. evidence_norm is the best single number at 40% (0.423) and the worst of the three at 20%; the differences among lbp_norm, evidence_norm and max_direct_edge are inside the draw-to-draw spread at every budget. The raw method stays at the base rate at every budget, which rules out "it only needed more seeds". Shortest path rises slowly (0.06 to 0.13) and never approaches the strongest-link methods.
