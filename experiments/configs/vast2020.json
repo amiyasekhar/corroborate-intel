@@ -1,11 +1,37 @@
 {
   "testbed": "vast2020",
-  "draws": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  "dev_draws": [0, 1, 2],
-  "test_draws": [3, 4, 5, 6, 7, 8, 9],
+  "draws": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "dev_draws": [
+    0,
+    1,
+    2
+  ],
+  "test_draws": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
   "hops": 2,
   "max_nodes": 15000,
-  "no_expand_types": [4, 5],
+  "no_expand_types": [
+    4,
+    5
+  ],
   "seed_fraction": 0.2,
   "prior": 0.5,
   "h_max": 0.002,
@@ -14,27 +40,191 @@
   "tol": 1e-06,
   "evidence_k_min": 3,
   "methods": [
-    {"name": "lbp_channel_multi", "kind": "lbp", "scheme": "channel_multi", "h_max": 0.002, "note": "raw E1 method; h fixed label-free (A1)"},
-    {"name": "lbp_uniform", "kind": "lbp", "scheme": "uniform", "h_max": 0.002, "note": "ablation"},
-    {"name": "lbp_norm", "kind": "lbp", "scheme": "norm_channel_multi", "h_max": 0.3, "note": "B1; h fixed from the B1 saturation check on draw 0"},
-    {"name": "lbp_evidence_k", "kind": "lbp", "scheme": "evidence_k", "h_max": 0.005, "note": "B2 on the hop-1 graph; k_min 3 from B0; h 0.005 is the largest with no saturation in the B2 check (0.2 saturates 36% of unlabelled nodes)"},
-    {"name": "lbp_evidence_norm", "kind": "lbp", "scheme": "evidence_norm", "h_max": 0.3, "note": "B2 sparsification combined with B1 normalisation"},
-    {"name": "lbp_evidence_expand", "kind": "lbp", "scheme": "evidence_k", "h_max": 0.005, "graph": "evidence", "note": "B2 sparsify-then-expand: 2 hops in the evidence graph, cap 15000"},
-    {"name": "lbp_pseudoneg_channel_multi", "kind": "lbp", "scheme": "channel_multi", "h_max": 0.002, "pseudo_neg": true, "note": "B3 on raw weights"},
-    {"name": "lbp_pseudoneg_norm", "kind": "lbp", "scheme": "norm_channel_multi", "h_max": 0.3, "pseudo_neg": true, "note": "B3 on B1 weights"},
-    {"name": "shortest_path", "kind": "shortest_path", "scheme": "channel_multi"},
-    {"name": "max_direct_edge", "kind": "max_direct_edge", "scheme": "channel_multi"},
-    {"name": "sum_direct_edges", "kind": "sum_direct_edges", "scheme": "channel_multi"},
-    {"name": "two_hop_count", "kind": "two_hop_count"},
-    {"name": "degree", "kind": "degree"}
+    {
+      "name": "lbp_channel_multi",
+      "kind": "lbp",
+      "scheme": "channel_multi",
+      "h_max": 0.002,
+      "note": "raw E1 method; h fixed label-free (A1)"
+    },
+    {
+      "name": "lbp_uniform",
+      "kind": "lbp",
+      "scheme": "uniform",
+      "h_max": 0.002,
+      "note": "ablation"
+    },
+    {
+      "name": "lbp_norm",
+      "kind": "lbp",
+      "scheme": "norm_channel_multi",
+      "h_max": 0.3,
+      "note": "B1; h fixed from the B1 saturation check on draw 0"
+    },
+    {
+      "name": "lbp_evidence_k",
+      "kind": "lbp",
+      "scheme": "evidence_k",
+      "h_max": 0.005,
+      "note": "B2 on the hop-1 graph; k_min 3 from B0; h 0.005 is the largest with no saturation in the B2 check (0.2 saturates 36% of unlabelled nodes)"
+    },
+    {
+      "name": "lbp_evidence_norm",
+      "kind": "lbp",
+      "scheme": "evidence_norm",
+      "h_max": 0.3,
+      "note": "B2 sparsification combined with B1 normalisation"
+    },
+    {
+      "name": "lbp_evidence_expand",
+      "kind": "lbp",
+      "scheme": "evidence_k",
+      "h_max": 0.005,
+      "graph": "evidence",
+      "note": "B2 sparsify-then-expand: 2 hops in the evidence graph, cap 15000"
+    },
+    {
+      "name": "lbp_pseudoneg_channel_multi",
+      "kind": "lbp",
+      "scheme": "channel_multi",
+      "h_max": 0.002,
+      "pseudo_neg": true,
+      "note": "B3 on raw weights"
+    },
+    {
+      "name": "lbp_pseudoneg_norm",
+      "kind": "lbp",
+      "scheme": "norm_channel_multi",
+      "h_max": 0.3,
+      "pseudo_neg": true,
+      "note": "B3 on B1 weights"
+    },
+    {
+      "name": "shortest_path",
+      "kind": "shortest_path",
+      "scheme": "channel_multi"
+    },
+    {
+      "name": "max_direct_edge",
+      "kind": "max_direct_edge",
+      "scheme": "channel_multi"
+    },
+    {
+      "name": "sum_direct_edges",
+      "kind": "sum_direct_edges",
+      "scheme": "channel_multi"
+    },
+    {
+      "name": "two_hop_count",
+      "kind": "two_hop_count"
+    },
+    {
+      "name": "degree",
+      "kind": "degree"
+    }
   ],
-  "precision_at": [25, 50, 100],
-  "recall_at": [50, 100],
-  "E2": {"seed_fractions": [0.05, 0.1, 0.2, 0.4], "draws": [3, 4, 5, 6, 7]},
-  "E3": {"scheme": "channel_multi", "h_max": [0.001, 0.002, 0.005, 0.01, 0.05, 0.1], "prior": [0.3, 0.5], "draws": [3, 4, 5, 6, 7]},
-  "E4": {"draw": 0, "scheme": "channel_multi", "h_max": 0.002, "damping": [0.0, 0.3, 0.5, 0.7], "max_iter": 200, "tol": 1e-10},
-  "E5": {"draw": 0, "scheme": "channel_multi", "h_max": 0.002, "n_subgraphs": 30, "size_min": 12, "size_max": 16, "max_width": 12, "rng_seed": 0},
-  "E6": {"noise_levels": [0.0, 0.25, 0.5, 1.0, 2.0]},
-  "E7": {"draw": null, "method": null, "top_k": 10, "note": "draw null: best test draw of the best LBP variant by E1 test AP"},
+  "precision_at": [
+    25,
+    50,
+    100
+  ],
+  "recall_at": [
+    50,
+    100
+  ],
+  "E2": {
+    "seed_fractions": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "draws": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "methods": [
+      "lbp_channel_multi",
+      "lbp_norm",
+      "lbp_evidence_k",
+      "lbp_evidence_norm",
+      "shortest_path",
+      "max_direct_edge",
+      "degree"
+    ]
+  },
+  "E3": {
+    "scheme": "channel_multi",
+    "h_max": [
+      0.001,
+      0.002,
+      0.005,
+      0.01,
+      0.05,
+      0.1
+    ],
+    "prior": [
+      0.3,
+      0.5
+    ],
+    "draws": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "E4": {
+    "draw": 0,
+    "scheme": "channel_multi",
+    "h_max": 0.002,
+    "damping": [
+      0.0,
+      0.3,
+      0.5,
+      0.7
+    ],
+    "max_iter": 200,
+    "tol": 1e-10
+  },
+  "E5": {
+    "draw": 0,
+    "scheme": "channel_multi",
+    "h_max": 0.002,
+    "n_subgraphs": 30,
+    "size_min": 12,
+    "size_max": 16,
+    "max_width": 12,
+    "rng_seed": 0
+  },
+  "E6": {
+    "noise_levels": [
+      0.0,
+      0.25,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "methods": [
+      "lbp_channel_multi",
+      "lbp_norm",
+      "lbp_evidence_k",
+      "lbp_evidence_norm",
+      "shortest_path",
+      "max_direct_edge",
+      "degree"
+    ],
+    "note": "seven-method set; if a pseudo-negative or expanded-graph variant is the best LBP variant on the E1 test draws it is added as one extra run"
+  },
+  "E7": {
+    "draw": null,
+    "method": null,
+    "top_k": 10,
+    "note": "draw null: best test draw of the best LBP variant by E1 test AP"
+  },
   "_protocol": "Draws 0-2 are development draws; 3-9 are test draws. The variant methods above were designed from label-free saturation diagnostics (A1, B1, B2), seed-to-seed statistics on development draws (B0), and development-draw metrics only, and were committed before any test-draw metric was computed. See docs/notes.md section 4a."
 }

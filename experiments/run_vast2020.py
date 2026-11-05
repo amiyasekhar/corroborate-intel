@@ -212,7 +212,7 @@ def run_lbp_on(ctx: Context, wg: WorkingGraph, scheme: str, prior=None, h_max=No
     return res.p1, info, w
 
 
-def score_methods(ctx: Context, graphs: dict, noise=None) -> tuple[dict, dict, dict]:
+def score_methods(ctx: Context, graphs: dict, noise=None, method_names=None) -> tuple[dict, dict, dict]:
     """Run every method in cfg['methods'] on its graph ('hop1' or 'evidence').
     graphs: mode -> WorkingGraph. noise: optional (level, rng) applied to each graph.
     Returns scores[name], info[name], and the (ce, local_edges) per mode used."""
@@ -227,6 +227,8 @@ def score_methods(ctx: Context, graphs: dict, noise=None) -> tuple[dict, dict, d
     scores, info = {}, {}
     cache_w = {}
     for m in cfg["methods"]:
+        if method_names is not None and m["name"] not in method_names:
+            continue
         mode = m.get("graph", "hop1")
         wg = graphs[mode]
         ce, le, _ = data[mode]
@@ -363,8 +365,8 @@ def base_payload(ctx: Context, exp: str) -> dict:
 # E1
 # ---------------------------------------------------------------------------
 
-def graphs_for(ctx: Context, d: int, frac: float) -> dict:
-    modes = {m.get("graph", "hop1") for m in ctx.cfg["methods"]}
+def graphs_for(ctx: Context, d: int, frac: float, method_names=None) -> dict:
+    modes = {m.get("graph", "hop1") for m in ctx.cfg["methods"] if method_names is None or m["name"] in method_names}
     return {mode: working_graph(ctx, d, frac, mode=mode) for mode in sorted(modes)}
 
 
@@ -390,6 +392,12 @@ def E1(ctx: Context, draws):
             f" | retained hop1 {graphs['hop1'].n and runs[-1]['graphs']['hop1']['heldout_person_in_graph']}/{len(graphs['hop1'].heldout_person)}" +
             (f", evidence {runs[-1]['graphs']['evidence']['heldout_person_in_graph']}" if "evidence" in graphs else ""))
     payload = base_payload(ctx, "E1")
+    finalize_E1(payload, runs, grid)
+    write("E1", payload)
+    fig_E1(payload)
+
+
+def finalize_E1(payload: dict, runs: list, grid: list):
     payload["runs"] = runs
     for split in ("dev", "test"):
         rs = [r for r in runs if r["split"] == split]
@@ -400,8 +408,6 @@ def E1(ctx: Context, draws):
             payload[f"coupling_{split}"] = {k: float(np.mean([r["lbp"][k]["coupling_ratio_2h_mean_weighted_degree"] for r in rs])) for k in rs[0]["lbp"]}
             payload[f"pseudo_neg_hits_{split}"] = {k: [r["lbp"][k].get("pseudo_negatives_that_are_heldout_positives") for r in rs] for k in rs[0]["lbp"] if "n_pseudo_negatives" in rs[0]["lbp"][k]}
     payload["pr_grid"] = grid
-    write("E1", payload)
-    fig_E1(payload)
 
 
 # ---------------------------------------------------------------------------
@@ -411,12 +417,13 @@ def E1(ctx: Context, draws):
 def E2(ctx: Context, draws):
     cfg = ctx.cfg
     draws = cfg["E2"].get("draws", draws)
+    names = cfg["E2"].get("methods")
     out = {}
     for f in cfg["E2"]["seed_fractions"]:
         per = []
         for d in draws:
-            graphs = graphs_for(ctx, d, f)
-            scores, info, _ = score_methods(ctx, graphs)
+            graphs = graphs_for(ctx, d, f, names)
+            scores, info, _ = score_methods(ctx, graphs, method_names=names)
             met = evaluate_all(ctx, graphs, scores, tie_seed=d)
             per.append({"draw": d, "graphs": {m: graph_summary(g) for m, g in graphs.items()}, "metrics": met,
                         "lbp": {k: {kk: vv for kk, vv in v.items() if kk != "residuals"} for k, v in info.items()}})
@@ -603,11 +610,12 @@ def add_noise(wg: WorkingGraph, level: float, rng: np.random.Generator) -> tuple
 def E6(ctx: Context, draws):
     cfg = ctx.cfg
     out = {}
+    names = cfg["E6"].get("methods")
     for level in cfg["E6"]["noise_levels"]:
         per = []
         for d in draws:
-            graphs = graphs_for(ctx, d, cfg["seed_fraction"])
-            scores, info, data = score_methods(ctx, graphs, noise=(level, 1000 + d))
+            graphs = graphs_for(ctx, d, cfg["seed_fraction"], names)
+            scores, info, data = score_methods(ctx, graphs, noise=(level, 1000 + d), method_names=names)
             met = evaluate_all(ctx, graphs, scores, tie_seed=d)
             per.append({"draw": d, "noise": {m: data[m][2] for m in data}, "n_edges": {m: int(len(data[m][0])) for m in data}, "metrics": met,
                         "lbp": {k: {kk: vv for kk, vv in v.items() if kk != "residuals"} for k, v in info.items()}})
@@ -855,7 +863,13 @@ def merge(name: str):
     out = dict(payloads[0])
     out["config"] = json.loads(pathlib.Path(ROOT / "experiments" / "configs" / "vast2020.json").read_text())
     out["merged_from"] = parts
-    if name == "E2":
+    if name == "E1":
+        runs = sorted([r for p in payloads for r in p["runs"]], key=lambda r: r["draw"])
+        seen = {}
+        for r in runs:
+            seen[r["draw"]] = r
+        finalize_E1(out, list(seen.values()), payloads[0]["pr_grid"])
+    elif name == "E2":
         out["by_fraction"] = {k: v for p in payloads for k, v in p["by_fraction"].items()}
     elif name == "E6":
         out["by_level"] = {k: v for p in payloads for k, v in p["by_level"].items()}
@@ -866,7 +880,7 @@ def merge(name: str):
     global SUFFIX
     SUFFIX = ""
     write(name, out)
-    {"E2": fig_E2, "E3": fig_E3, "E6": fig_E6}[name](out)
+    {"E1": fig_E1, "E2": fig_E2, "E3": fig_E3, "E6": fig_E6}[name](out)
 
 
 EXPERIMENTS = {"E1": E1, "E2": E2, "E3": E3, "E4": E4, "E5": E5, "E6": E6, "E7": E7}
