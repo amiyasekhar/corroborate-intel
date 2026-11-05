@@ -1,0 +1,1004 @@
+{
+ "experiment": "E3",
+ "testbed": "vast2020",
+ "config": {
+  "testbed": "vast2020",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "dev_draws": [
+   0,
+   1,
+   2
+  ],
+  "test_draws": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "no_expand_types": [
+   4,
+   5
+  ],
+  "seed_fraction": 0.2,
+  "prior": 0.5,
+  "h_max": 0.002,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "evidence_k_min": 3,
+  "methods": [
+   {
+    "name": "lbp_channel_multi",
+    "kind": "lbp",
+    "scheme": "channel_multi",
+    "h_max": 0.002,
+    "note": "raw E1 method; h fixed label-free (A1)"
+   },
+   {
+    "name": "lbp_uniform",
+    "kind": "lbp",
+    "scheme": "uniform",
+    "h_max": 0.002,
+    "note": "ablation"
+   },
+   {
+    "name": "lbp_norm",
+    "kind": "lbp",
+    "scheme": "norm_channel_multi",
+    "h_max": 0.3,
+    "note": "B1; h fixed from the B1 saturation check on draw 0"
+   },
+   {
+    "name": "lbp_evidence_k",
+    "kind": "lbp",
+    "scheme": "evidence_k",
+    "h_max": 0.005,
+    "note": "B2 on the hop-1 graph; k_min 3 from B0; h 0.005 is the largest with no saturation in the B2 check (0.2 saturates 36% of unlabelled nodes)"
+   },
+   {
+    "name": "lbp_evidence_norm",
+    "kind": "lbp",
+    "scheme": "evidence_norm",
+    "h_max": 0.3,
+    "note": "B2 sparsification combined with B1 normalisation"
+   },
+   {
+    "name": "lbp_evidence_expand",
+    "kind": "lbp",
+    "scheme": "evidence_k",
+    "h_max": 0.005,
+    "graph": "evidence",
+    "note": "B2 sparsify-then-expand: 2 hops in the evidence graph, cap 15000"
+   },
+   {
+    "name": "lbp_pseudoneg_channel_multi",
+    "kind": "lbp",
+    "scheme": "channel_multi",
+    "h_max": 0.002,
+    "pseudo_neg": true,
+    "note": "B3 on raw weights"
+   },
+   {
+    "name": "lbp_pseudoneg_norm",
+    "kind": "lbp",
+    "scheme": "norm_channel_multi",
+    "h_max": 0.3,
+    "pseudo_neg": true,
+    "note": "B3 on B1 weights"
+   },
+   {
+    "name": "shortest_path",
+    "kind": "shortest_path",
+    "scheme": "channel_multi"
+   },
+   {
+    "name": "max_direct_edge",
+    "kind": "max_direct_edge",
+    "scheme": "channel_multi"
+   },
+   {
+    "name": "sum_direct_edges",
+    "kind": "sum_direct_edges",
+    "scheme": "channel_multi"
+   },
+   {
+    "name": "two_hop_count",
+    "kind": "two_hop_count"
+   },
+   {
+    "name": "degree",
+    "kind": "degree"
+   }
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "recall_at": [
+   50,
+   100
+  ],
+  "E2": {
+   "seed_fractions": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ],
+   "draws": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "methods": [
+    "lbp_channel_multi",
+    "lbp_norm",
+    "lbp_evidence_k",
+    "lbp_evidence_norm",
+    "shortest_path",
+    "max_direct_edge",
+    "degree"
+   ]
+  },
+  "E3": {
+   "scheme": "channel_multi",
+   "h_max": [
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.05,
+    0.1
+   ],
+   "prior": [
+    0.3,
+    0.5
+   ],
+   "draws": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  "E4": {
+   "draw": 0,
+   "scheme": "channel_multi",
+   "h_max": 0.002,
+   "damping": [
+    0.0,
+    0.3,
+    0.5,
+    0.7
+   ],
+   "max_iter": 200,
+   "tol": 1e-10
+  },
+  "E5": {
+   "draw": 0,
+   "scheme": "channel_multi",
+   "h_max": 0.002,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ],
+   "methods": [
+    "lbp_channel_multi",
+    "lbp_norm",
+    "lbp_evidence_k",
+    "lbp_evidence_norm",
+    "shortest_path",
+    "max_direct_edge",
+    "degree"
+   ],
+   "note": "seven-method set; if a pseudo-negative or expanded-graph variant is the best LBP variant on the E1 test draws it is added as one extra run"
+  },
+  "E7": {
+   "draw": null,
+   "method": null,
+   "top_k": 10,
+   "note": "draw null: best test draw of the best LBP variant by E1 test AP"
+  },
+  "_protocol": "Draws 0-2 are development draws; 3-9 are test draws. The variant methods above were designed from label-free saturation diagnostics (A1, B1, B2), seed-to-seed statistics on development draws (B0), and development-draw metrics only, and were committed before any test-draw metric was computed. See docs/notes.md section 4a."
+ },
+ "run_at": "2026-11-05 12:32:02",
+ "labels_meta": {
+  "source": "VAST 2020 MC1 Reviewer Guide (VAST_Challenge_2020_Solution_Guides.zip), Q2 Seed1 match and Q3 hidden match tables",
+  "n_seed1_match": 98,
+  "n_q3_hidden_match": 88,
+  "n_shared": 51,
+  "n_union": 135,
+  "positives_by_type": {
+   "person": 93,
+   "product": 2,
+   "document": 5,
+   "financial_category": 29,
+   "country": 6
+  },
+  "negatives": "every other node in the neighbourhood is unlabelled and is scored as a negative for ranking metrics"
+ },
+ "draws": [
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "scheme": "channel_multi",
+ "cells": [
+  {
+   "h_max": 0.001,
+   "prior": 0.3,
+   "AP_mean": 0.002118851018477496,
+   "AP_std": 0.00039404965954258645,
+   "frac_converged": 1.0,
+   "iterations_mean": 14.0,
+   "median_belief_unlabelled_mean": 0.2562242004561789,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0020544435137305633,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 14,
+     "median_belief_unlabelled": 0.245711322968525,
+     "q90_belief_unlabelled": 0.2755004612020843,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0016724565165972226,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 14,
+     "median_belief_unlabelled": 0.2656718071917156,
+     "q90_belief_unlabelled": 0.28154129565990843,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.001827051917409383,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 14,
+     "median_belief_unlabelled": 0.2634409386615544,
+     "q90_belief_unlabelled": 0.2807909622443023,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.002232290226769314,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 14,
+     "median_belief_unlabelled": 0.24917448403488027,
+     "q90_belief_unlabelled": 0.2769574026714331,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.0028080129178809994,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 14,
+     "median_belief_unlabelled": 0.25712244942421925,
+     "q90_belief_unlabelled": 0.2745657740499531,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.001,
+   "prior": 0.5,
+   "AP_mean": 0.019029413553568315,
+   "AP_std": 0.008876999956199437,
+   "frac_converged": 1.0,
+   "iterations_mean": 10.0,
+   "median_belief_unlabelled_mean": 0.5005442830254082,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.00984455145556196,
+     "P@50": 0.02,
+     "converged": true,
+     "iterations": 10,
+     "median_belief_unlabelled": 0.5005819037930301,
+     "q90_belief_unlabelled": 0.5009866298193735,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.024567302532382616,
+     "P@50": 0.04,
+     "converged": true,
+     "iterations": 10,
+     "median_belief_unlabelled": 0.5004558381805736,
+     "q90_belief_unlabelled": 0.5007621317373958,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.033480963783385886,
+     "P@50": 0.08,
+     "converged": true,
+     "iterations": 10,
+     "median_belief_unlabelled": 0.5004585102428043,
+     "q90_belief_unlabelled": 0.5007640321473096,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.016051891759831877,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 10,
+     "median_belief_unlabelled": 0.5005602683234761,
+     "q90_belief_unlabelled": 0.5009529902243648,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.011202358236679224,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 10,
+     "median_belief_unlabelled": 0.5006648945871567,
+     "q90_belief_unlabelled": 0.5012120937799762,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.002,
+   "prior": 0.3,
+   "AP_mean": 0.0021047451782626957,
+   "AP_std": 0.00038860433161602194,
+   "frac_converged": 1.0,
+   "iterations_mean": 18.6,
+   "median_belief_unlabelled_mean": 0.2002537193614716,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0020429477078744832,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.1777601400687913,
+     "q90_belief_unlabelled": 0.24223804501844118,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0016710142600527963,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 16,
+     "median_belief_unlabelled": 0.22092228098655414,
+     "q90_belief_unlabelled": 0.25683363265967696,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.0018087529838247448,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 16,
+     "median_belief_unlabelled": 0.21589936076657193,
+     "q90_belief_unlabelled": 0.25498735191206234,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.0022156709562970007,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.18484610054659276,
+     "q90_belief_unlabelled": 0.24580909457807745,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.002785339983264454,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.20184071443884788,
+     "q90_belief_unlabelled": 0.24022979106509945,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.002,
+   "prior": 0.5,
+   "AP_mean": 0.0030764233820990737,
+   "AP_std": 0.0005774479130490325,
+   "frac_converged": 1.0,
+   "iterations_mean": 108.8,
+   "median_belief_unlabelled_mean": 0.5337862902678934,
+   "frac_unlabelled_above_0.99_mean": 2.718038483612859e-05,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.002411469431604869,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 87,
+     "median_belief_unlabelled": 0.558176172181136,
+     "q90_belief_unlabelled": 0.6227755689566307,
+     "frac_unlabelled_above_0.99": 6.799020940984498e-05
+    },
+    {
+     "draw": 4,
+     "AP": 0.003897007092503445,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 125,
+     "median_belief_unlabelled": 0.5106357087488105,
+     "q90_belief_unlabelled": 0.524081127565212,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.0035729258589355033,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 139,
+     "median_belief_unlabelled": 0.5135326655180792,
+     "q90_belief_unlabelled": 0.5301639954554058,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.0029654806501320323,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 94,
+     "median_belief_unlabelled": 0.5498539980655839,
+     "q90_belief_unlabelled": 0.6075922349860915,
+     "frac_unlabelled_above_0.99": 6.791171477079796e-05
+    },
+    {
+     "draw": 7,
+     "AP": 0.0025352338773195183,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 99,
+     "median_belief_unlabelled": 0.5367329068258571,
+     "q90_belief_unlabelled": 0.5874409649019048,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.005,
+   "prior": 0.3,
+   "AP_mean": 0.0020649506976601743,
+   "AP_std": 0.00035633417514099045,
+   "frac_converged": 1.0,
+   "iterations_mean": 21.6,
+   "median_belief_unlabelled_mean": 0.0779360632898221,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0020144065624685377,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.050051700913227345,
+     "q90_belief_unlabelled": 0.1510315730067781,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0016623775747317232,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 0.1066199158982463,
+     "q90_belief_unlabelled": 0.18250385094121094,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.0017777254102105428,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 0.09814453734265637,
+     "q90_belief_unlabelled": 0.1781261101891351,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.0021966911787888754,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 0.05719669735719658,
+     "q90_belief_unlabelled": 0.15823471201743386,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.002673552762101192,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.07766746493778395,
+     "q90_belief_unlabelled": 0.14517710200326092,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.005,
+   "prior": 0.5,
+   "AP_mean": 0.0029129219258243024,
+   "AP_std": 0.0004738867135745721,
+   "frac_converged": 1.0,
+   "iterations_mean": 29.6,
+   "median_belief_unlabelled_mean": 0.8092430819938332,
+   "frac_unlabelled_above_0.99_mean": 0.06391061815576497,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.002359654756222432,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 28,
+     "median_belief_unlabelled": 0.8704373714476119,
+     "q90_belief_unlabelled": 0.9879984412625051,
+     "frac_unlabelled_above_0.99": 0.09035898830568398
+    },
+    {
+     "draw": 4,
+     "AP": 0.0035887703662387128,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 31,
+     "median_belief_unlabelled": 0.7493045605771733,
+     "q90_belief_unlabelled": 0.9559388783698093,
+     "frac_unlabelled_above_0.99": 0.03781681641410755
+    },
+    {
+     "draw": 5,
+     "AP": 0.003245307191498961,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 31,
+     "median_belief_unlabelled": 0.7649068222208497,
+     "q90_belief_unlabelled": 0.9607902355796578,
+     "frac_unlabelled_above_0.99": 0.04177563199892711
+    },
+    {
+     "draw": 6,
+     "AP": 0.002955614685054918,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 29,
+     "median_belief_unlabelled": 0.853340307726574,
+     "q90_belief_unlabelled": 0.9855505166376325,
+     "frac_unlabelled_above_0.99": 0.08183361629881154
+    },
+    {
+     "draw": 7,
+     "AP": 0.0024152626301064887,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 29,
+     "median_belief_unlabelled": 0.8082263479969571,
+     "q90_belief_unlabelled": 0.980688152583905,
+     "frac_unlabelled_above_0.99": 0.06776803776129467
+    }
+   ]
+  },
+  {
+   "h_max": 0.01,
+   "prior": 0.3,
+   "AP_mean": 0.002037149927739685,
+   "AP_std": 0.0003334567787318849,
+   "frac_converged": 1.0,
+   "iterations_mean": 21.4,
+   "median_belief_unlabelled_mean": 0.01470125510521091,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0020025322067692723,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.005161276981969783,
+     "q90_belief_unlabelled": 0.06397803384260485,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.001654418109986433,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 0.026523566373756823,
+     "q90_belief_unlabelled": 0.09655883882120997,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.00175669345908704,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 0.021829522890947174,
+     "q90_belief_unlabelled": 0.0912719613574219,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.002178492527314981,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.006816817982421455,
+     "q90_belief_unlabelled": 0.07086790333444003,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.002593613335540699,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.01317509129695931,
+     "q90_belief_unlabelled": 0.05702306992153214,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.01,
+   "prior": 0.5,
+   "AP_mean": 0.0029199120732606395,
+   "AP_std": 0.00047913591270541445,
+   "frac_converged": 1.0,
+   "iterations_mean": 23.4,
+   "median_belief_unlabelled_mean": 0.9636171555717412,
+   "frac_unlabelled_above_0.99_mean": 0.35266043922476176,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0023554688289488266,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 23,
+     "median_belief_unlabelled": 0.9871838855153725,
+     "q90_belief_unlabelled": 0.9999612564719776,
+     "frac_unlabelled_above_0.99": 0.4652570029915692
+    },
+    {
+     "draw": 4,
+     "AP": 0.0036095471771659454,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 24,
+     "median_belief_unlabelled": 0.9346744299263993,
+     "q90_belief_unlabelled": 0.9995414719216488,
+     "frac_unlabelled_above_0.99": 0.2541236422153681
+    },
+    {
+     "draw": 5,
+     "AP": 0.003246929743213819,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 24,
+     "median_belief_unlabelled": 0.9456529551013413,
+     "q90_belief_unlabelled": 0.9996495495194214,
+     "frac_unlabelled_above_0.99": 0.271977469322068
+    },
+    {
+     "draw": 6,
+     "AP": 0.002962578657280759,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 23,
+     "median_belief_unlabelled": 0.9830667848954752,
+     "q90_belief_unlabelled": 0.9999474413905002,
+     "frac_unlabelled_above_0.99": 0.427911714770798
+    },
+    {
+     "draw": 7,
+     "AP": 0.002425035959693847,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 23,
+     "median_belief_unlabelled": 0.9675077224201181,
+     "q90_belief_unlabelled": 0.9999178805637486,
+     "frac_unlabelled_above_0.99": 0.3440323668240054
+    }
+   ]
+  },
+  {
+   "h_max": 0.05,
+   "prior": 0.3,
+   "AP_mean": 0.0020206010635336353,
+   "AP_std": 0.0003235488389937791,
+   "frac_converged": 1.0,
+   "iterations_mean": 20.2,
+   "median_belief_unlabelled_mean": 8.155216091177734e-08,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.00199774287037037,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 8.313440897022055e-11,
+     "q90_belief_unlabelled": 4.031054137901969e-05,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0016418562845594736,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 19,
+     "median_belief_unlabelled": 2.9139602061850424e-07,
+     "q90_belief_unlabelled": 0.000353385657536383,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.0017491641070749562,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 19,
+     "median_belief_unlabelled": 1.0679623232252114e-07,
+     "q90_belief_unlabelled": 0.00026252833825926114,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.002158023366616948,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 19,
+     "median_belief_unlabelled": 3.2495051951046204e-10,
+     "q90_belief_unlabelled": 6.959667177014864e-05,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.002556218689046429,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 9.160466689380593e-09,
+     "q90_belief_unlabelled": 2.065456386678544e-05,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.05,
+   "prior": 0.5,
+   "AP_mean": 0.0034313959062497444,
+   "AP_std": 0.00016905818185178133,
+   "frac_converged": 1.0,
+   "iterations_mean": 20.6,
+   "median_belief_unlabelled_mean": 0.999999809526851,
+   "frac_unlabelled_above_0.99_mean": 1.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0033175945480509567,
+     "P@50": 0.02,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.999999999805965,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0033957781774929204,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.9999993194557575,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.003579989219085958,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.9999997505092066,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.003662680683060424,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.9999999992415383,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.003200936903558464,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 0.9999999786217872,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.1,
+   "prior": 0.3,
+   "AP_mean": 0.0020199061150330383,
+   "AP_std": 0.0003227523903752194,
+   "frac_converged": 1.0,
+   "iterations_mean": 19.6,
+   "median_belief_unlabelled_mean": 4.450248563686368e-14,
+   "frac_unlabelled_above_0.99_mean": 0.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.001997498652168192,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 1.5831664844440944e-20,
+     "q90_belief_unlabelled": 3.766130757463784e-09,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.0016417157773038565,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 19,
+     "median_belief_unlabelled": 1.9609663617427037e-13,
+     "q90_belief_unlabelled": 2.8958955258809096e-07,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.0017489529213100612,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 19,
+     "median_belief_unlabelled": 2.6223028025971363e-14,
+     "q90_belief_unlabelled": 1.5997900062565203e-07,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.0021576797190843325,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 2.417427140581564e-19,
+     "q90_belief_unlabelled": 1.120842444277199e-08,
+     "frac_unlabelled_above_0.99": 0.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.00255368350529875,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 1.9250640969773673e-16,
+     "q90_belief_unlabelled": 9.904147153646604e-10,
+     "frac_unlabelled_above_0.99": 0.0
+    }
+   ]
+  },
+  {
+   "h_max": 0.1,
+   "prior": 0.5,
+   "AP_mean": 0.003141108568388459,
+   "AP_std": 0.0005168024335024537,
+   "frac_converged": 1.0,
+   "iterations_mean": 21.0,
+   "median_belief_unlabelled_mean": 0.9999999999998976,
+   "frac_unlabelled_above_0.99_mean": 1.0,
+   "runs": [
+    {
+     "draw": 3,
+     "AP": 0.0029867714028814266,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 1.0,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 4,
+     "AP": 0.003881187654293582,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.9999999999995453,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 5,
+     "AP": 0.003488167736181656,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 20,
+     "median_belief_unlabelled": 0.9999999999999432,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 6,
+     "AP": 0.0029974910484008425,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 22,
+     "median_belief_unlabelled": 1.0,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    },
+    {
+     "draw": 7,
+     "AP": 0.0023519250001847853,
+     "P@50": 0.0,
+     "converged": true,
+     "iterations": 21,
+     "median_belief_unlabelled": 1.0,
+     "q90_belief_unlabelled": 1.0,
+     "frac_unlabelled_above_0.99": 1.0
+    }
+   ]
+  }
+ ]
+}

@@ -607,24 +607,53 @@ def add_noise(wg: WorkingGraph, level: float, rng: np.random.Generator) -> tuple
     return new, local_edges, {"added": int(k), "requested": m, "channel_distribution": {ETYPE_NAMES[c]: float(chan_p[c]) for c in range(7)}}
 
 
+E6_RUNS = OUT / "E6_runs"
+
+
 def E6(ctx: Context, draws):
+    """One checkpoint file per (level, draw) under results/vast2020/E6_runs/; draws
+    are the outer loop so a draw completes across all levels before the next
+    starts. E6_assemble builds results.json from whatever checkpoints exist."""
     cfg = ctx.cfg
-    out = {}
     names = cfg["E6"].get("methods")
-    for level in cfg["E6"]["noise_levels"]:
-        per = []
-        for d in draws:
+    E6_RUNS.mkdir(parents=True, exist_ok=True)
+    for d in draws:
+        for level in cfg["E6"]["noise_levels"]:
+            f = E6_RUNS / f"level_{level}_draw_{d}.json"
+            if f.exists():
+                continue
             graphs = graphs_for(ctx, d, cfg["seed_fraction"], names)
             scores, info, data = score_methods(ctx, graphs, noise=(level, 1000 + d), method_names=names)
             met = evaluate_all(ctx, graphs, scores, tie_seed=d)
-            per.append({"draw": d, "noise": {m: data[m][2] for m in data}, "n_edges": {m: int(len(data[m][0])) for m in data}, "metrics": met,
-                        "lbp": {k: {kk: vv for kk, vv in v.items() if kk != "residuals"} for k, v in info.items()}})
+            rec = {"level": level, "draw": d, "noise": {m: data[m][2] for m in data}, "n_edges": {m: int(len(data[m][0])) for m in data}, "metrics": met,
+                   "lbp": {k: {kk: vv for kk, vv in v.items() if kk != "residuals"} for k, v in info.items()}}
+            f.write_text(json.dumps(rec))
             log(f"E6 level={level} draw {d}: " + " ".join(f"{k}={met['primary_person'][k]['AP']:.3f}" for k in scores))
-        out[str(level)] = {"runs": per, "summary": aggregate_metrics([p["metrics"] for p in per])}
+    E6_assemble(ctx)
+
+
+def E6_assemble(ctx: Context):
+    """results.json from the checkpoints: per level, the draws completed at every level."""
+    cfg = ctx.cfg
+    recs = [json.loads(f.read_text()) for f in sorted(E6_RUNS.glob("level_*_draw_*.json"))]
+    levels = cfg["E6"]["noise_levels"]
+    by = {}
+    for r in recs:
+        by.setdefault(str(r["level"]), {})[r["draw"]] = r
+    complete = sorted(set.intersection(*[set(v) for v in by.values()])) if len(by) == len(levels) else []
+    out = {}
+    for level in levels:
+        per = [by.get(str(level), {})[d] for d in complete if d in by.get(str(level), {})]
+        if per:
+            out[str(level)] = {"runs": per, "draws": [p["draw"] for p in per], "summary": aggregate_metrics([p["metrics"] for p in per])}
     payload = base_payload(ctx, "E6")
+    payload["draws_complete_at_all_levels"] = complete
+    payload["checkpoints"] = {k: sorted(v) for k, v in by.items()}
     payload["by_level"] = out
     write("E6", payload)
-    fig_E6(payload)
+    if out and len(out) == len(levels):
+        fig_E6(payload)
+    log(f"E6 assembled: draws complete at all levels {complete}; checkpoints {payload['checkpoints']}")
 
 
 # ---------------------------------------------------------------------------
@@ -648,8 +677,8 @@ def E7(ctx: Context, draws):
     name, draw = (e["method"], e["draw"]) if e.get("draw") is not None else best_test_run(ctx)
     m = next(x for x in cfg["methods"] if x["name"] == name)
     mode = m.get("graph", "hop1")
-    wg = working_graph(ctx, draw, cfg["seed_fraction"], mode=mode)
-    graphs = {mode: wg}
+    graphs = graphs_for(ctx, draw, cfg["seed_fraction"])
+    wg = graphs[mode]
     scores, info, _ = score_methods(ctx, graphs)
     main = scores[name]
     kw = {"k_min": cfg.get("evidence_k_min", 3)} if m["scheme"].startswith("evidence") else {}
@@ -745,6 +774,16 @@ def label(m):
     return LABELS.get(m, m)
 
 
+COLORS = {"lbp_channel_multi": "#1f77b4", "lbp_uniform": "#aec7e8", "lbp_norm": "#2ca02c", "lbp_evidence_k": "#98df8a",
+          "lbp_evidence_norm": "#9467bd", "lbp_evidence_expand": "#c5b0d5", "lbp_pseudoneg_channel_multi": "#ff9896",
+          "lbp_pseudoneg_norm": "#7f7f7f", "shortest_path": "#bcbd22", "max_direct_edge": "#17becf", "sum_direct_edges": "#e377c2",
+          "two_hop_count": "#ff7f0e", "degree": "#d62728"}
+
+
+def color(m):
+    return COLORS.get(m, None)
+
+
 def _plt():
     import matplotlib
     matplotlib.use("Agg")
@@ -759,7 +798,7 @@ def fig_E1(p):
     n = sum(1 for r in p["runs"] if r["split"] == split)
     fig, ax = plt.subplots(figsize=(7, 5))
     for m, pr in p[f"pr_mean_{split}"].items():
-        ax.plot(p["pr_grid"], pr, marker="o", ms=3, label=label(m), ls="--" if not m.startswith("lbp") else "-")
+        ax.plot(p["pr_grid"], pr, marker="o", ms=3, label=label(m), ls="--" if not m.startswith("lbp") else "-", color=color(m))
     ax.set_xlabel("recall (held-out person positives retained in graph)"); ax.set_ylabel("precision (interpolated)")
     ax.set_title(f"E1: precision-recall, mean over {n} {split} draws"); ax.set_ylim(0, 1); ax.legend(fontsize=7); ax.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig(FIG / "E1_pr.png", dpi=150); plt.close(fig)
@@ -773,7 +812,7 @@ def fig_E2(p):
     for m in methods:
         ys = [p["by_fraction"][f]["summary"]["primary_person"][m]["AP"]["mean"] for f in fr]
         es = [p["by_fraction"][f]["summary"]["primary_person"][m]["AP"]["std"] for f in fr]
-        ax.errorbar([float(f) for f in fr], ys, yerr=es, marker="o", capsize=2, label=label(m), ls="--" if not m.startswith("lbp") else "-")
+        ax.errorbar([float(f) for f in fr], ys, yerr=es, marker="o", capsize=2, label=label(m), ls="--" if not m.startswith("lbp") else "-", color=color(m))
     ax.set_xlabel("seed fraction of person positives"); ax.set_ylabel("AP (person positives)"); ax.set_title("E2: seed budget")
     ax.legend(fontsize=6); ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(FIG / "E2_seed_budget.png", dpi=150); plt.close(fig)
 
@@ -828,8 +867,10 @@ def fig_E6(p):
     for m in methods:
         ys = [p["by_level"][l]["summary"]["primary_person"][m]["AP"]["mean"] for l in lv]
         es = [p["by_level"][l]["summary"]["primary_person"][m]["AP"]["std"] for l in lv]
-        ax.errorbar([float(l) for l in lv], ys, yerr=es, marker="o", capsize=2, label=label(m), ls="--" if not m.startswith("lbp") else "-")
-    ax.set_xlabel("random edges added, fraction of working-graph edges"); ax.set_ylabel("AP (person positives)"); ax.set_title("E6: noise injection")
+        ax.errorbar([float(l) for l in lv], ys, yerr=es, marker="o", capsize=2, label=label(m), ls="--" if not m.startswith("lbp") else "-", color=color(m))
+    nd = len(p.get("draws_complete_at_all_levels", []))
+    ax.set_xlabel("random edges added, fraction of working-graph edges"); ax.set_ylabel("AP (person positives)")
+    ax.set_title(f"E6: noise injection, mean over {nd} draws {p.get('draws_complete_at_all_levels', [])}", fontsize=9)
     ax.legend(fontsize=6); ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(FIG / "E6_noise.png", dpi=150); plt.close(fig)
 
 
@@ -905,7 +946,10 @@ if __name__ == "__main__":
     SUFFIX = args.suffix
     if args.merge:
         for name in args.experiments:
-            merge(name)
+            if name == "E6":
+                E6_assemble(load_context(cfg))
+            else:
+                merge(name)
         sys.exit(0)
     draws = cfg["draws"] if args.draws is None else cfg["draws"][: args.draws]
     ctx = load_context(cfg)

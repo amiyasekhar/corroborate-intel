@@ -656,3 +656,43 @@ All runs converged. No pseudo-negative was a held-out positive on any test draw.
 **Why normalisation works here, in two lines.** With w_ij / sqrt(d_i d_j), the sum of couplings into a node is about the mean weight (0.00018 x 762 = 0.14) regardless of its degree, so the stability ratio is 0.08 at h_max 0.3 and the whole stable range of h becomes usable without saturation. The first-order term of the linear expansion is then each node's seed exposure divided by the square root of its degree, which is the normalised label-propagation score; the second-order degree term is divided out. The ranking rewards nodes whose seed links are a large fraction of their links, not nodes with many links.
 
 **Coupling regime (B5).** For lbp_norm, 2 x h_max x mean weighted degree = 0.080, well below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation, and the multiplicative corroboration mechanism of the toy (where two moderate links beat one strong one through the product of messages) did not engage on this testbed. No variant with a nonlinear stable coupling was found; every scheme with a ratio near or above 1 saturated (A1, B2). The evidence paths in E7 should be read in that light: they show the strongest link, not a product of corroborating links.
+
+### E3. Coupling and prior sweep for the raw method (sensitivity, not tuning)
+
+Raw channel_multi weights, test draws 3 to 7, grid trimmed to h_max in {0.001, 0.002, 0.005, 0.01, 0.05, 0.1} x prior in {0.3, 0.5} (0.02 and 0.3 dropped: everything above 0.01 is saturated, as A1 showed; prior 0.1 dropped: it collapses to 0 even faster than 0.3). All 60 runs converged. (`docs/figures/E3_sweep.png`)
+
+      prior   h_max    AP      median unlabelled belief   frac > 0.99   sweeps
+      0.5     0.001    0.019   0.501                      0.000         10
+      0.5     0.002    0.003   0.534                      0.000         109
+      0.5     0.005    0.003   0.809                      0.064         30
+      0.5     0.01     0.003   0.964                      0.353         23
+      0.5     0.05     0.003   1.000                      1.000         21
+      0.5     0.1      0.003   1.000                      1.000         21
+      0.3     0.001    0.002   0.256                      0.000         14
+      0.3     0.002    0.002   0.200                      0.000         19
+      0.3     0.005    0.002   0.078                      0.000         22
+      0.3     0.01     0.002   0.015                      0.000         21
+      0.3     0.05     0.002   0.000                      0.000         20
+      0.3     0.1      0.002   0.000                      0.000         20
+
+No cell of the raw method's grid is above 0.02. The one cell that rises off the base rate, prior 0.5 and h_max 0.001, is the weakest coupling: the first-order (seed exposure) term is largest relative to the degree term there, exactly as the A2 expansion says, and even so AP is 0.019 with P@50 of 0.03. Raising h_max first adds degree (0.002 to 0.005) and then saturates (0.01 and above: 35% to 100% of unlabelled nodes at 1.0, so the top of the list is a tie). Prior 0.3 never saturates upward but collapses downward, and AP is the base rate at every h. The E1 config (0.5, 0.002) was not the best cell of this grid; the best cell is still a failure. There is no setting of the raw model's two knobs that makes it work on this graph, which is what the variants were built to fix.
+
+### E7. Evidence paths for the best test run
+
+Best LBP variant by test-draw AP is lbp_norm; its best test draw is 8 (AP 0.450). Top 10 non-seed persons by lbp_norm on that draw, with the cheapest path from the nearest seed (same objective as before; hubs excluded as intermediates). Saved in `results/vast2020/E7/results.json`, first path drawn in `docs/figures/E7_path.png`. The weight shown is the normalised one the ranking used (w / sqrt(d_i d_j), of order 0.001 at degree 500 to 800); the record counts are the raw evidence.
+
+      target   label               belief    path                 links on the step
+      649553   held-out positive   0.5015    636990 -> 649553     phone x12, email x9
+      638752   held-out positive   0.5011    572500 -> 638752     phone x10, email x12
+      581406   held-out positive   0.5009    636990 -> 581406     phone x10, email x3
+      643411   held-out positive   0.5008    543247 -> 643411     phone x15, email x5
+      604223   held-out positive   0.5007    519424 -> 604223     phone x4,  email x3
+      546999   held-out positive   0.5006    519424 -> 546999     phone x9,  email x2
+      612397   held-out positive   0.5006    543247 -> 612397     phone x3,  email x1
+      594766   held-out positive   0.5006    551810 -> 594766     phone x6,  email x4
+      650712   unlabelled          0.5005    598006 -> 650712     phone x1
+      595866   held-out positive   0.5005    543247 -> 595866     phone x3,  email x3
+
+Nine of the ten are held-out members of the planted group (the raw method's top ten, section 4 E7, had none). Every path is one hop, and every one of the nine positives is reached by a repeated, two-channel link: 3 to 15 calls plus 1 to 12 emails with a single seed. That is the B0 signal made visible, and it is also the ceiling of what this ranking does: the beliefs sit between 0.5005 and 0.5015, a linear-regime score, and no path combines two moderate links. The one unlabelled entry at rank 9 is reached by a single call. Compared with max_direct_edge, which would rank by the same strongest link, lbp_norm's advantage on this draw is that its score divides by the target's degree, so a person with 15 calls to a seed out of 400 contacts outranks one with 15 calls to a seed out of 3,000.
+
+Viewer export (B6): `results/vast2020/E1/viewer.json`, 1.17 MB, draw 8, lbp_norm as the main score: the top 2,000 ranked nodes plus all seeds and held-out positives with every method's score and label status, the union of the ten path subgraphs with beliefs, channel counts and weights, and the residual curve of every LBP variant on that draw.
