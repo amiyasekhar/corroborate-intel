@@ -1,0 +1,143 @@
+# Project notes
+
+Running EXPLAIN log. One section per implementation step: what was built, the equations, a worked example, what can go wrong.
+
+## 1. Model and inference
+
+Code: `src/corroborate/model.py`, `src/corroborate/lbp.py`, `src/corroborate/exact.py`. Tests: `tests/test_core.py`.
+
+### What was built
+
+- `PairwiseMRF`: a pairwise binary Markov Random Field stored in log space. `n` nodes, `edges` (E, 2) listing each undirected edge once, `log_phi` (n, 2) node potentials, `log_psi` (E, 2, 2) edge potentials.
+- `build_mrf`: turns a prior probability per node, a weight per edge and the seed sets into the potentials.
+- `run_lbp`: damped, log-space, vectorised sum-product loopy belief propagation. Returns beliefs, a converged flag, the iteration count and the residual per sweep.
+- `brute_force_marginals`: exact marginals by enumerating all 2^n states, n <= 20.
+- `variable_elimination_marginals`: exact marginals by variable elimination with a greedy min-degree order. Works on cyclic graphs. Also returns the induced width of the order.
+
+### Why an undirected model
+
+Each entity i gets a binary variable x_i. x_i = 1 means "connected to the known set", x_i = 0 means not. The data is a relationship graph: shared addresses, shared officers, co-occurrence in a communication. These relations have no natural direction, and the graph has many cycles. A Bayesian network needs a directed acyclic structure, so it would force us to invent directions and break cycles. An undirected model (MRF) takes the graph as it is: one factor per node, one factor per edge.
+
+### The joint distribution
+
+    P(x) = (1/Z) * prod_i phi_i(x_i) * prod_{(i,j) in E} psi_ij(x_i, x_j)
+
+Z is the normalising constant (partition function), the sum of the product over all 2^n assignments.
+
+Node potential, from a prior probability p_i:
+
+    phi_i = [1 - p_i, p_i]
+
+Positive seeds are clamped to p = 0.999, negative seeds to p = 0.001. Not 1 and 0, so every state keeps a finite log potential. These clamp values are our choice, not supplied data.
+
+Edge potential, from a weight w_ij in [0, 1] and a ceiling h_max in [0, 0.5):
+
+    h = h_max * w_ij
+    psi_ij = [[0.5 + h, 0.5 - h],
+              [0.5 - h, 0.5 + h]]
+
+Agreeing states get 0.5 + h, disagreeing states get 0.5 - h. The odds multiplier an edge can pass is (0.5 + h) / (0.5 - h). With w = 0 the matrix is all 0.5, a constant factor that cancels in Z, so the edge carries no information. With h_max = 0.4 and w = 1 the multiplier is 0.9 / 0.1 = 9.
+
+### Sum-product message update
+
+Belief propagation computes marginals P(x_i) by passing messages along edges. The message from i to j is a function of x_j and summarises everything on i's side of the edge:
+
+    m_{i->j}(x_j) = sum_{x_i} phi_i(x_i) * psi_ij(x_i, x_j) * prod_{k in N(i), k != j} m_{k->i}(x_i)
+
+Derivation on a tree. Fix edge (i, j) and cut it. The marginal of x_j is the product of two terms: everything on j's side and everything on i's side summed over all variables on i's side. Summing out i's side one layer at a time gives: the leaf nodes send phi_leaf summed against psi; an interior node i multiplies its own phi_i by the messages from its other neighbours, multiplies by psi_ij, and sums over x_i. That is the equation above. The belief is the product of phi_i with all incoming messages:
+
+    b_i(x_i) = (1/Z_i) * phi_i(x_i) * prod_{k in N(i)} m_{k->i}(x_i)
+
+On a tree, after as many sweeps as the diameter, b_i equals the true marginal. On a graph with cycles the same update is run anyway; that is "loopy" BP.
+
+### Why log space
+
+A node with degree 200 multiplies 200 messages. Each message entry is below 1, so the product underflows double precision. We store log messages and replace products by sums and sums by logsumexp:
+
+    log m_{i->j}(x_j) = logsumexp_{x_i} [ log phi_i(x_i) + log psi_ij(x_i, x_j) + sum_{k != j} log m_{k->i}(x_i) ]
+
+Messages are normalised to sum to 1 after each update. This does not change the beliefs (a constant per message cancels in Z_i) and keeps numbers in range.
+
+### The cavity trick
+
+The product over k != j, done per directed edge, costs O(degree) per edge and O(sum of degree^2) per sweep. Instead compute the full incoming sum once per node,
+
+    S_i(x_i) = sum_{k in N(i)} log m_{k->i}(x_i)
+
+and for each directed edge i -> j subtract the one message that must be excluded:
+
+    cav_{i->j}(x_i) = log phi_i(x_i) + S_i(x_i) - log m_{j->i}(x_i)
+
+"Cavity" because we remove j's contribution and look at i with a hole where j was. In the code `S` is built with `np.add.at` over directed-edge targets, and `log_m[rev]` is the reverse message. The whole sweep is a few array operations over the 2E directed edges.
+
+### Why damping
+
+On cyclic graphs the synchronous update can oscillate or diverge. Damping mixes the candidate message with the previous one in probability space:
+
+    m_new = (1 - d) * m_candidate + d * m_old
+
+A fixed point of the damped update is a fixed point of the undamped one, so damping changes nothing about what the answer means, only whether the iteration reaches it. d = 0 is plain BP; d around 0.5 is the usual choice. Convergence is declared when the largest change of any message entry over one sweep is below `tol`. The residual history is returned so a non-converging run can be seen rather than hidden.
+
+### Worked example: a 3-node chain
+
+Nodes 0, 1, 2 with edges 0-1 and 1-2. Node 0 is a positive seed. Nodes 1 and 2 have prior 0.1. Both edges have w = 1 and h_max = 0.2, so h = 0.2 and
+
+    psi = [[0.7, 0.3],
+           [0.3, 0.7]]
+
+    phi_0 = [0.001, 0.999]
+    phi_1 = [0.9, 0.1]
+    phi_2 = [0.9, 0.1]
+
+Leaf messages first. Node 0 to node 1, for x_1 = 0 and x_1 = 1:
+
+    m_{0->1}(0) = 0.001*0.7 + 0.999*0.3 = 0.3004
+    m_{0->1}(1) = 0.001*0.3 + 0.999*0.7 = 0.6996
+
+Node 2 to node 1:
+
+    m_{2->1}(0) = 0.9*0.7 + 0.1*0.3 = 0.66
+    m_{2->1}(1) = 0.9*0.3 + 0.1*0.7 = 0.34
+
+Node 1 to node 2 uses the cavity: phi_1 times the message from 0 only.
+
+    cav(0) = 0.9 * 0.3004 = 0.27036
+    cav(1) = 0.1 * 0.6996 = 0.06996
+    m_{1->2}(0) = 0.27036*0.7 + 0.06996*0.3 = 0.21024
+    m_{1->2}(1) = 0.27036*0.3 + 0.06996*0.7 = 0.13008
+    normalised: [0.6178, 0.3822]
+
+Beliefs:
+
+    b_1 proportional to phi_1 * m_{0->1} * m_{2->1}
+        = [0.9*0.3004*0.66, 0.1*0.6996*0.34] = [0.17844, 0.02379]
+        normalised: [0.8824, 0.1176]
+
+    b_2 proportional to phi_2 * m_{1->2}
+        = [0.9*0.6178, 0.1*0.3822] = [0.5560, 0.0382]
+        normalised: [0.9357, 0.0643]
+
+So node 1 moves from prior 0.100 to 0.118: the seed pushes it up, node 2's low prior pushes it back down. Node 2 moves from 0.100 to 0.064: the only thing it hears is node 1, which is mostly negative. `run_lbp` with no damping reproduces these numbers in 3 sweeps and `brute_force_marginals` agrees to all printed digits, as it must on a tree.
+
+Two things this example shows. First, the effect of a seed two hops away is small when the edges are weak (h = 0.2). Second, a neighbour with a strong negative prior pulls belief down, not just up: the model is symmetric in the two states.
+
+### Exact inference, for measuring error
+
+Brute force sums the product over all 2^n states. It is the reference for n <= 20.
+
+Variable elimination sums out one variable at a time. To eliminate v: collect every factor mentioning v, multiply them into one factor over the union of their scopes, sum over v. The result is a new factor over v's neighbours, which is exactly why cycles cost more: eliminating a node on a cycle connects its two neighbours, and the largest factor built has (induced width + 1) variables. The answer is still exact; only the cost changes. We pick the order greedily by minimum degree and report the induced width so the cost of exact inference can be stated for each subgraph we check.
+
+### What a belief is and is not
+
+A belief b_i(1) is the fixed point of the message updates at node i, normalised to sum to 1 with b_i(0).
+
+On a tree it equals the marginal probability P(x_i = 1) under the model. On a cyclic graph it is an approximation of that marginal, with no bound on the error in general. It is not a calibrated probability: a belief of 0.9 does not mean 90% of such nodes are positive. It is also not a statement about the world: the model's marginal is only as good as the priors and the edge weights, which are our modelling choices. We use beliefs as ranking scores: a higher belief means the graph, under our weights, connects that entity more strongly to the known set, and it is therefore ranked higher for review.
+
+### What could go wrong
+
+- No convergence on cyclic graphs. The residual can oscillate forever. Mitigation: damping, a max iteration cap, and reporting the converged flag and residual history with every result.
+- Over-confidence from double counting. On a cycle, evidence that i sent out comes back to i through the other side of the loop and is treated as independent. Beliefs drift toward 0 or 1. The exact-inference comparison on small subgraphs measures how bad this is.
+- Strong couplings make it worse. h_max close to 0.5 gives near-deterministic edges and more oscillation. The test suite uses h_max = 0.2 on a 12-node cyclic graph and checks the LBP error stays below 0.05; the same graph with h_max = 0.45 would not pass.
+- Clamping to 0.999 rather than 1. A seed can in principle be argued down by enough negative neighbours. With these potentials that takes a very large amount of counter-evidence, but it is possible and it is a choice.
+- Weights are not reliabilities. None of the datasets ships a confidence per edge; w is derived. If the derivation is wrong, the ranking is wrong, and no amount of exact inference fixes that. The derivation must be documented per testbed.
+- Variable elimination blows up on dense subgraphs. Cost is exponential in the induced width; the function reports the width so a run that would not finish can be refused up front.

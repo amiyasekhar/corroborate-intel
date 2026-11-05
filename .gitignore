@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+data/raw/
+
+# raw datasets, large, never committed
+icij/
+opensanctions/
+vast2014/
+vast2020/
+*.zip
