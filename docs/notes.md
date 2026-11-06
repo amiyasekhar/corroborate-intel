@@ -365,7 +365,7 @@ Set from the toy experiment (section 2) and from convergence behaviour on the dr
 
 ### E1. Main comparison
 
-Seeds: 20% of person positives (19). Mean and standard deviation over 10 draws. Candidate set for the primary metric: about 14,870 non-seed persons, of which about 34 are held-out positives (base rate 0.23%, so random ranking gives AP about 0.002). R@k is against positives retained in the graph; R@k_full against all 74 held-out persons.
+Seeds: 20% of person positives (19). Mean and sample standard deviation (ddof = 1) over 10 draws. Candidate set for the primary metric: about 14,870 non-seed persons, of which about 34 are held-out positives (base rate 0.23%, so random ranking gives AP about 0.002). R@k is against positives retained in the graph; R@k_full against all 74 held-out persons.
 
 Primary (person positives):
 
@@ -373,8 +373,8 @@ Primary (person positives):
       LBP channel_multi   0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
       LBP channel         0.004±0.002   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
       LBP uniform         0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
-      shortest path       0.068±0.039   0.104±0.045   0.056±0.022   0.031±0.012   0.083±0.032   0.092±0.037   0.038±0.015   0.042±0.016
-      2-hop count         0.003±0.001   0.004±0.012   0.004±0.008   0.003±0.005   0.006±0.011   0.009±0.013   0.003±0.005   0.004±0.006
+      shortest path       0.068±0.042   0.104±0.047   0.056±0.023   0.031±0.013   0.083±0.034   0.092±0.039   0.038±0.015   0.042±0.017
+      2-hop count         0.003±0.001   0.004±0.013   0.004±0.008   0.003±0.005   0.006±0.012   0.009±0.014   0.003±0.006   0.004±0.007
       degree              0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
 
 Restricted to persons with at least one call or email: identical to the table above to three decimals (every candidate in the working graph has at least one call or email, since that is how the hop-1 frontier was reached), so the restriction changes nothing here.
@@ -382,12 +382,12 @@ Restricted to persons with at least one call or email: identical to the table ab
 Secondary (all positives, all non-seed nodes as candidates; about 14,980 candidates, 68 positives of which 35 are the category and country hubs):
 
       method              AP            P@25          P@50          P@100         R@50          R@100
-      LBP channel_multi   0.359±0.023   0.788±0.044   0.600±0.000   0.318±0.004   0.441±0.020   0.468±0.022
-      LBP channel         0.441±0.028   0.936±0.020   0.626±0.013   0.323±0.005   0.461±0.024   0.475±0.020
-      LBP uniform         0.164±0.043   0.288±0.107   0.310±0.101   0.279±0.054   0.227±0.072   0.410±0.080
-      shortest path       0.124±0.020   0.360±0.040   0.184±0.020   0.094±0.011   0.136±0.017   0.139±0.020
-      2-hop count         0.004±0.001   0.004±0.012   0.002±0.006   0.002±0.004   0.001±0.004   0.003±0.006
-      degree              0.464±0.017   0.960±0.000   0.646±0.009   0.325±0.007   0.475±0.020   0.478±0.018
+      LBP channel_multi   0.359±0.025   0.788±0.046   0.600±0.000   0.318±0.004   0.441±0.021   0.468±0.023
+      LBP channel         0.441±0.030   0.936±0.021   0.626±0.013   0.323±0.005   0.461±0.025   0.475±0.022
+      LBP uniform         0.164±0.045   0.288±0.113   0.310±0.106   0.279±0.057   0.227±0.076   0.410±0.085
+      shortest path       0.124±0.021   0.360±0.042   0.184±0.021   0.094±0.012   0.136±0.018   0.139±0.021
+      2-hop count         0.004±0.001   0.004±0.013   0.002±0.006   0.002±0.004   0.001±0.005   0.003±0.006
+      degree              0.464±0.018   0.960±0.000   0.646±0.010   0.325±0.007   0.475±0.022   0.478±0.019
 
 **What E1 says.** On the metric that matters, weighted LBP does not find the held-out persons. Its AP of 0.003 is the base rate; its P@100 is zero on every draw; it is indistinguishable from degree and from uniform-weight LBP. Shortest path is the only method above chance: AP 0.068, about 30 times the base rate, P@25 of 0.10, and the precision-recall figure (`docs/figures/E1_pr.png`) shows its mean interpolated precision at 5% recall is 0.60 and at 10% recall 0.11, after which it also falls to the base rate. So shortest path recovers a handful of positives at the top of the list and nothing after; LBP recovers none.
 
@@ -586,15 +586,15 @@ Used to confirm the variants behave before the test draws; not evidence.
       method                         AP (person positives)   P@25    R@100_full
       lbp_channel_multi (raw)        0.004±0.002             0.000   0.000
       lbp_uniform                    0.003±0.001             0.000   0.000
-      lbp_norm (B1)                  0.254±0.031             0.373   0.167
-      lbp_evidence_k (B2)            0.004±0.001             0.000   0.000
-      lbp_evidence_norm (B2+B1)      0.217±0.064             0.293   0.171
+      lbp_norm (B1)                  0.254±0.038             0.373   0.167
+      lbp_evidence_k (B2)            0.004±0.002             0.000   0.000
+      lbp_evidence_norm (B2+B1)      0.217±0.079             0.293   0.171
       lbp_evidence_expand (B2)       0.003±0.000             0.000   0.000
       lbp_pseudoneg_channel_multi    0.004±0.003             0.000   0.000
-      lbp_pseudoneg_norm (B3+B1)     0.240±0.023             0.347   0.149
-      shortest_path                  0.056±0.034             0.107   0.036
-      max_direct_edge                0.243±0.103             0.467   0.203
-      sum_direct_edges               0.063±0.013             0.213   0.104
+      lbp_pseudoneg_norm (B3+B1)     0.240±0.028             0.347   0.149
+      shortest_path                  0.056±0.042             0.107   0.036
+      max_direct_edge                0.243±0.127             0.467   0.203
+      sum_direct_edges               0.063±0.016             0.213   0.104
       two_hop_count                  0.003±0.000             0.000   0.005
       degree                         0.003±0.001             0.000   0.000
 
@@ -602,21 +602,21 @@ What the development draws showed, and what was decided from them: nothing was c
 
 ### B4. E1 on the test draws (3 to 9): the table for the paper
 
-Seven test draws, run once after the configs were committed. Working graphs: hop-1 construction 15,000 nodes, 4.90M to 6.95M edges (mean 5.84M), held-out person positives retained 31 to 36 of 74 per draw (mean 45.4%); evidence-expanded construction 15,000 nodes, 10.97M to 11.68M edges, retained 36 to 42 of 74 (mean 54.6%). Primary metric: about 14,700 non-seed person candidates, of which 40.4 on average are held-out positives (base rate 0.27%, random AP about 0.003). R@k against positives retained in the graph; R@k_full against all 74 held-out persons (A6: the cap's losses charged to the method). Mean ± sd over the seven draws.
+Seven test draws, run once after the configs were committed. Working graphs: hop-1 construction 15,000 nodes, 4.90M to 6.95M edges (mean 5.84M), held-out person positives retained 31 to 36 of 74 per draw (mean 45.4%); evidence-expanded construction 15,000 nodes, 10.97M to 11.68M edges, retained 36 to 42 of 74 (mean 54.6%). Primary metric: about 14,700 non-seed person candidates, of which 40.4 on average are held-out positives (base rate 0.27%, random AP about 0.003). R@k against positives retained in the graph; R@k_full against all 74 held-out persons (A6: the cap's losses charged to the method). Mean ± sample sd (ddof = 1) over the seven draws. Every ± in sections 4 and 4b is a sample standard deviation over draws, recomputed from the per-draw metrics by `experiments/tables_vast2020.py`; the `summary` blocks inside the older results.json files hold population sd and are not used.
 
       method                         AP            P@25          P@50          P@100         R@50          R@100         R@50_full     R@100_full
       lbp_channel_multi (raw)        0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
       lbp_uniform                    0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
-      lbp_norm (B1)                  0.363±0.077   0.480±0.103   0.303±0.046   0.163±0.024   0.450±0.060   0.484±0.066   0.205±0.031   0.220±0.033
+      lbp_norm (B1)                  0.363±0.083   0.480±0.111   0.303±0.050   0.163±0.026   0.450±0.065   0.484±0.071   0.205±0.033   0.220±0.036
       lbp_evidence_k (B2)            0.004±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
-      lbp_evidence_norm (B2+B1)      0.285±0.082   0.417±0.107   0.257±0.046   0.147±0.020   0.382±0.061   0.438±0.049   0.174±0.031   0.199±0.027
+      lbp_evidence_norm (B2+B1)      0.285±0.088   0.417±0.115   0.257±0.050   0.147±0.021   0.382±0.066   0.438±0.053   0.174±0.033   0.199±0.029
       lbp_evidence_expand (B2)       0.003±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
       lbp_pseudoneg_channel_multi    0.004±0.002   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
-      lbp_pseudoneg_norm (B3+B1)     0.326±0.068   0.446±0.101   0.251±0.044   0.139±0.025   0.373±0.057   0.411±0.064   0.170±0.030   0.187±0.033
-      shortest_path                  0.073±0.040   0.103±0.052   0.057±0.025   0.033±0.014   0.086±0.037   0.098±0.042   0.039±0.017   0.044±0.019
-      max_direct_edge                0.325±0.075   0.497±0.070   0.300±0.045   0.161±0.028   0.446±0.055   0.480±0.072   0.203±0.031   0.218±0.038
-      sum_direct_edges               0.090±0.059   0.177±0.088   0.137±0.048   0.101±0.028   0.206±0.079   0.303±0.087   0.093±0.033   0.137±0.038
-      two_hop_count                  0.003±0.001   0.006±0.014   0.006±0.009   0.003±0.005   0.008±0.013   0.008±0.013   0.004±0.006   0.004±0.006
+      lbp_pseudoneg_norm (B3+B1)     0.326±0.073   0.446±0.109   0.251±0.047   0.139±0.027   0.373±0.062   0.411±0.069   0.170±0.032   0.187±0.036
+      shortest_path                  0.073±0.044   0.103±0.056   0.057±0.027   0.033±0.015   0.086±0.040   0.098±0.045   0.039±0.018   0.044±0.020
+      max_direct_edge                0.325±0.081   0.497±0.076   0.300±0.049   0.161±0.030   0.446±0.060   0.480±0.078   0.203±0.033   0.218±0.041
+      sum_direct_edges               0.090±0.063   0.177±0.095   0.137±0.052   0.101±0.030   0.206±0.085   0.303±0.094   0.093±0.035   0.137±0.041
+      two_hop_count                  0.003±0.001   0.006±0.015   0.006±0.010   0.003±0.005   0.008±0.014   0.008±0.014   0.004±0.007   0.004±0.007
       degree                         0.003±0.001   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000   0.000±0.000
 
 Per-draw AP, person positives:
@@ -645,9 +645,9 @@ Convergence and regime on the test draws (coupling ratio = 2 h_max x mean weight
 
 All runs converged. No pseudo-negative was a held-out positive on any test draw.
 
-**Where the main method wins.** lbp_norm is the best LBP variant and the best method overall on the primary metric: AP 0.363 against 0.325 for max_direct_edge, the strongest baseline, ahead on 5 of 7 draws (behind on draws 3 and 6, by 0.07 and 0.004). It is 120 times the raw method and 5 times shortest path. It also has the best R@100_full, 0.220: of the 74 held-out persons, 22% are found in the top 100 of a 14,700-candidate list, with the working-graph cap already having removed 55% of them before ranking. P@25 is 0.48: half the top 25 are planted-group members.
+**Where the main method wins.** lbp_norm is the best LBP variant and has the highest mean AP, comparable to max_direct_edge, the strongest baseline: within one standard deviation and ahead on 5 of 7 draws (AP 0.363 against 0.325; behind on draws 3 and 6, by 0.07 and 0.004). It is 120 times the raw method and 5 times shortest path. It also has the best R@100_full, 0.220: of the 74 held-out persons, 22% are found in the top 100 of a 14,700-candidate list, with the working-graph cap already having removed 55% of them before ranking. P@25 is 0.48: half the top 25 are planted-group members.
 
-**Where it ties.** The difference to max_direct_edge (0.038 in AP, sd 0.075 across draws) is within one standard deviation; P@25, P@50, R@50 and R@100 are equal to within 0.02. On this testbed the usable signal is a single strong link to a seed, and a method that reads off that one number does nearly as well as propagation. What lbp_norm adds is consistency: its worst draw is 0.195 against 0.205 for max_direct_edge, but its spread is the same (0.077 vs 0.075), so the consistency claim is weak and should not be oversold.
+**Where it ties.** The difference to max_direct_edge (0.038 in AP, sample sd 0.081 across draws) is within one standard deviation; P@25, P@50, R@50 and R@100 are equal to within 0.02. On this testbed the usable signal is a single strong link to a seed, and a method that reads off that one number does nearly as well as propagation. What lbp_norm adds is consistency: its worst draw is 0.195 against 0.205 for max_direct_edge, but its spread is the same (0.083 vs 0.081), so the consistency claim is weak and should not be oversold.
 
 **Where it loses.** Nowhere on the primary metric. On the secondary (hub) metric sum_direct_edges and degree are better, which means nothing.
 
@@ -695,35 +695,42 @@ Best LBP variant by test-draw AP is lbp_norm; its best test draw is 8 (AP 0.450)
 
 Nine of the ten are held-out members of the planted group (the raw method's top ten, section 4 E7, had none). Every path is one hop, and every one of the nine positives is reached by a repeated, two-channel link: 3 to 15 calls plus 1 to 12 emails with a single seed. That is the B0 signal made visible, and it is also the ceiling of what this ranking does: the beliefs sit between 0.5005 and 0.5015, a linear-regime score, and no path combines two moderate links. The one unlabelled entry at rank 9 is reached by a single call. Compared with max_direct_edge, which would rank by the same strongest link, lbp_norm's advantage on this draw is that its score divides by the target's degree, so a person with 15 calls to a seed out of 400 contacts outranks one with 15 calls to a seed out of 3,000.
 
-Viewer export (B6): `results/vast2020/E1/viewer.json`, 1.17 MB, draw 8, lbp_norm as the main score: the top 2,000 ranked nodes plus all seeds and held-out positives with every method's score and label status, the union of the ten path subgraphs with beliefs, channel counts and weights, and the residual curve of every LBP variant on that draw.
+Viewer export (B6): `results/vast2020/E1/viewer.json`, 1.17 MB, one JSON object with eight top-level keys:
+
+- `testbed`: "vast2020". `draw`: 8. `method`: "lbp_norm", the score the ranked list is ordered by.
+- `config`: the full experiment config (the contents of `experiments/configs/vast2020.json` at run time).
+- `graph`: the working-graph summary for that draw: draw, mode, seed_fraction, n_seeds, seeds (list of 19 node ids), n_nodes, n_edges, n_persons, n_uncapped_hop1, dropped_by_cap, heldout_person_total / _in_graph / _dropped / _retained_fraction, hop_counts, heldout_all_total / _in_graph, self_loops_dropped.
+- `ranked`: a list of 2,013 rows (the top 2,000 by lbp_norm plus every seed and held-out positive not already in it: 19 seeds, 63 held-out positives, 1,931 unlabelled). Each row: rank (int), node (global id), type (person, product, document, financial_category, country), status (seed, held-out positive, unlabelled), scores (dict with one float per method, all 13).
+- `path_subgraph`: the union of the ten evidence paths. nodes: 16 entries of node, belief, type, status. edges: 58 entries of source, target, weight (the normalised weight the ranking used), records, channels (dict channel name to count), covering every working-graph edge among those 16 nodes. paths: the 10 E7 path records (target, target_label, belief, nearest_seed, cost, nodes_expanded, path (node ids seed to target), path_beliefs, steps (from, to, weight, records, channels)).
+- `residuals`: dict method name to list of per-sweep max message change, one list per LBP variant on that draw (lengths 12 for lbp_norm, 119 for the raw method, 127 for evidence_k, 21 for uniform, 15 for evidence_norm, 60 for the expanded graph, 90 and 12 for the two pseudo-negative variants).
 
 ### E2. Seed budget
 
-Seven-method set, test draws 3 to 7, seed fractions 5%, 10%, 20%, 40% of the 93 person positives (5, 9, 19, 37 seeds); the working graph is rebuilt per fraction. AP on held-out person positives, mean ± sd over the five draws (`docs/figures/E2_seed_budget.png`):
+Seven-method set, test draws 3 to 7, seed fractions 5%, 10%, 20%, 40% of the 93 person positives (5, 9, 19, 37 seeds); the working graph is rebuilt per fraction. AP on held-out person positives, mean ± sample sd over the five draws (`docs/figures/E2_seed_budget.png`):
 
       method                 5% (5 seeds)    10% (9)         20% (19)        40% (37)
-      lbp_channel_multi      0.005±0.003     0.009±0.004     0.003±0.001     0.002±0.001
-      lbp_norm               0.108±0.146     0.257±0.198     0.350±0.081     0.409±0.111
-      lbp_evidence_k         0.011±0.011     0.020±0.012     0.004±0.001     0.003±0.001
-      lbp_evidence_norm      0.098±0.126     0.203±0.160     0.274±0.086     0.423±0.121
-      shortest_path          0.056±0.068     0.058±0.055     0.079±0.035     0.128±0.062
-      max_direct_edge        0.174±0.163     0.252±0.185     0.325±0.043     0.418±0.073
-      degree                 0.003±0.000     0.003±0.001     0.003±0.000     0.002±0.001
+      lbp_channel_multi      0.005±0.003     0.009±0.005     0.003±0.001     0.002±0.001
+      lbp_norm               0.108±0.163     0.257±0.221     0.350±0.091     0.409±0.124
+      lbp_evidence_k         0.011±0.012     0.020±0.013     0.004±0.001     0.003±0.001
+      lbp_evidence_norm      0.098±0.141     0.203±0.179     0.274±0.097     0.423±0.135
+      shortest_path          0.056±0.076     0.058±0.062     0.079±0.039     0.128±0.070
+      max_direct_edge        0.174±0.182     0.252±0.207     0.325±0.048     0.418±0.081
+      degree                 0.003±0.000     0.003±0.001     0.003±0.001     0.002±0.001
       held-out retained      0.364           0.333           0.454           0.482
 
-Every method that works at all improves with more seeds, and lbp_norm and max_direct_edge track each other at every budget: 0.11 vs 0.17 at five seeds, 0.26 vs 0.25 at nine, 0.35 vs 0.33 at nineteen, 0.41 vs 0.42 at thirty-seven. At five seeds the standard deviations (0.15, 0.16) exceed the means: on some draws the five seeds happen to have strong repeated links to several held-out members and on others to none, and with only 36% of the held-out set surviving the cap there is little to find. evidence_norm is the best single number at 40% (0.423) and the worst of the three at 20%; the differences among lbp_norm, evidence_norm and max_direct_edge are inside the draw-to-draw spread at every budget. The raw method stays at the base rate at every budget, which rules out "it only needed more seeds". Shortest path rises slowly (0.06 to 0.13) and never approaches the strongest-link methods.
+Every method that works at all improves with more seeds, and lbp_norm and max_direct_edge track each other at every budget: 0.11 vs 0.17 at five seeds, 0.26 vs 0.25 at nine, 0.35 vs 0.33 at nineteen, 0.41 vs 0.42 at thirty-seven. At five seeds the sample standard deviations (0.16, 0.18) exceed the means: on some draws the five seeds happen to have strong repeated links to several held-out members and on others to none, and with only 36% of the held-out set surviving the cap there is little to find. evidence_norm is the best single number at 40% (0.423) and the worst of the three at 20%; the differences among lbp_norm, evidence_norm and max_direct_edge are inside the draw-to-draw spread at every budget. The raw method stays at the base rate at every budget, which rules out "it only needed more seeds". Shortest path rises slowly (0.06 to 0.13) and never approaches the strongest-link methods.
 
 ### E6. Noise injection
 
-Seven-method set. Random person-person edges added to each working graph at 0%, 25%, 50%, 100% and 200% of its edge count (1.4M to 10.5M edges added on average), each with one record on a channel drawn from the graph's empirical record distribution. Reported on the seven test draws 3 to 9, which are complete at every level; the dev draws 0 to 2 were partly run (4 of 15 checkpoints) and are not used, and E6 was stopped there. The figure caption states the draw count. AP on held-out person positives, mean ± sd (`docs/figures/E6_noise.png`):
+Seven-method set. Random person-person edges added to each working graph at 0%, 25%, 50%, 100% and 200% of its edge count (1.4M to 10.5M edges added on average), each with one record on a channel drawn from the graph's empirical record distribution. Reported on the seven test draws 3 to 9, which are complete at every level; the dev draws 0 to 2 were partly run (4 of 15 checkpoints) and are not used, and E6 was stopped there. The figure caption states the draw count. AP on held-out person positives, mean ± sample sd (`docs/figures/E6_noise.png`):
 
       method                 0%            25%           50%           100%          200%
       lbp_channel_multi      0.003±0.001   0.003±0.001   0.003±0.001   0.003±0.001   0.003±0.001
-      lbp_norm               0.363±0.077   0.334±0.083   0.303±0.076   0.271±0.087   0.205±0.067
+      lbp_norm               0.363±0.083   0.334±0.089   0.303±0.082   0.271±0.094   0.205±0.072
       lbp_evidence_k         0.004±0.001   0.004±0.001   0.004±0.001   0.004±0.001   0.004±0.001
-      lbp_evidence_norm      0.285±0.082   0.285±0.082   0.285±0.082   0.285±0.082   0.285±0.082
-      shortest_path          0.073±0.040   0.073±0.040   0.073±0.040   0.073±0.040   0.073±0.040
-      max_direct_edge        0.325±0.075   0.325±0.075   0.325±0.075   0.325±0.075   0.325±0.075
+      lbp_evidence_norm      0.285±0.088   0.285±0.088   0.285±0.088   0.285±0.088   0.285±0.088
+      shortest_path          0.073±0.044   0.073±0.044   0.073±0.044   0.073±0.044   0.073±0.044
+      max_direct_edge        0.325±0.081   0.325±0.081   0.325±0.081   0.325±0.081   0.325±0.081
       degree                 0.003±0.001   0.003±0.001   0.003±0.001   0.003±0.001   0.003±0.001
       lbp_norm P@25          0.480         0.446         0.406         0.377         0.314
       lbp_norm R@100_full    0.220         0.203         0.195         0.166         0.151
@@ -758,6 +765,6 @@ What was recovered: dividing the coupling by sqrt(d_i d_j) removes the degree te
 
 **1. You changed the method after seeing it fail. How is lbp_norm not tuned to the test set?** The order is recorded in this file and in the git history: raw E1 was run on all ten draws and failed; the phase diagram, the linear-regime analysis and the toy transition were done with no labels; k_min and the normalised coupling's h_max were fixed from label-free saturation scans and seed-to-seed statistics on draws 0 to 2; every variant config was committed (7d395db) before any test-draw metric existed; the test draws were run once. What was tuned on anything was h_max for each variant, on the belief distribution of unlabelled nodes, not on positives. The honest residual risk is design-level: the idea of normalising came from diagnosing the failure, and the diagnosis used the fact that the raw method failed on held-out labels. A second testbed is the only real answer.
 
-**2. lbp_norm is within one standard deviation of max_direct_edge, a one-line baseline. Why use belief propagation at all?** On this testbed, no strong reason. The test-draw margin is 0.038 AP with sd 0.075; on two of seven draws the baseline is ahead. The one measurable difference is the denominator: lbp_norm ranks seed exposure relative to the person's degree and the baseline does not, which is why their top-25 lists differ while their AP does not. The method's advantages, combining several moderate links and routing around unreliable ones, need a graph where such structure exists at a stable coupling; A4 shows that is a degree of order 5, not 500. The claim this project can defend is narrower than the one it set out to make: on dense data the MRF reduces to a normalised propagation and does not beat the strongest-link heuristic.
+**2. lbp_norm is within one standard deviation of max_direct_edge, a one-line baseline. Why use belief propagation at all?** On this testbed, no strong reason. The test-draw margin is 0.038 AP with sample sd 0.081; on two of seven draws the baseline is ahead. The one measurable difference is the denominator: lbp_norm ranks seed exposure relative to the person's degree and the baseline does not, which is why their top-25 lists differ while their AP does not. The method's advantages, combining several moderate links and routing around unreliable ones, need a graph where such structure exists at a stable coupling; A4 shows that is a degree of order 5, not 500. The claim this project can defend is narrower than the one it set out to make: on dense data the MRF reduces to a normalised propagation and does not beat the strongest-link heuristic.
 
 **3. Your working graph drops 55% of the positives before ranking. Are the numbers meaningful?** Every recall is reported twice for that reason. R@100_full for lbp_norm is 0.22: an analyst using this pipeline would see 22% of the planted group's members in the top 100, with the other 78% lost about equally to the cap (55% never enter the graph) and to the ranking. The cap is forced by the phone and email density of the synthetic background (31,000 nodes one hop from 19 seeds) and the 15,000-node budget that keeps one LBP run under 2.2 minutes; it is applied identically to every method, so the comparison between methods is fair, but the absolute recall is a property of the whole pipeline on this data, and a different cap rule (for example keeping all hop-1 nodes with a repeated link, which B0 suggests) would be the first thing to try next.

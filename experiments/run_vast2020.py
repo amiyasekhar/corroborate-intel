@@ -331,7 +331,9 @@ def pr_curve(scores, labels_, tie_seed, grid):
 def mean_std(values: list[dict]) -> dict:
     """Mean and std over a list of metric dicts with the same keys."""
     keys = values[0].keys()
-    return {k: {"mean": float(np.nanmean([v[k] for v in values])), "std": float(np.nanstd([v[k] for v in values]))} for k in keys}
+    n = len(values)
+    return {k: {"mean": float(np.nanmean([v[k] for v in values])),
+                "std": float(np.nanstd([v[k] for v in values], ddof=1)) if n > 1 else float("nan")} for k in keys}
 
 
 def aggregate_metrics(per_draw: list[dict]) -> dict:
