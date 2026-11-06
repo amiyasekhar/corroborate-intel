@@ -1,0 +1,3762 @@
+{
+ "experiment": "E2",
+ "testbed": "icij",
+ "config": {
+  "testbed": "icij",
+  "draws": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "dev_draws": [
+   0,
+   1,
+   2
+  ],
+  "test_draws": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "hub_percentile": 99.9,
+  "address_edges": "drop",
+  "seed_fraction": 0.5,
+  "prior": 0.5,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "methods": [
+   {
+    "name": "lbp_reltype",
+    "kind": "lbp",
+    "scheme": "reltype",
+    "h_max": 0.2,
+    "note": "raw; h_max 0.2 = largest scan value with fraction above 0.99 below 0.01 (0.0088); coupling ratio 0.73"
+   },
+   {
+    "name": "lbp_uniform",
+    "kind": "lbp",
+    "scheme": "uniform",
+    "h_max": 0.2,
+    "note": "ablation; same h_max as lbp_reltype"
+   },
+   {
+    "name": "lbp_norm",
+    "kind": "lbp",
+    "scheme": "norm_reltype",
+    "h_max": 0.45,
+    "note": "degree-normalised coupling; no saturation at any scan value, 0.45 is the model's ceiling (h < 0.5); coupling ratio 0.51"
+   },
+   {
+    "name": "shortest_path",
+    "kind": "shortest_path",
+    "scheme": "reltype"
+   },
+   {
+    "name": "max_direct_edge",
+    "kind": "max_direct_edge",
+    "scheme": "reltype"
+   },
+   {
+    "name": "sum_direct_edges",
+    "kind": "sum_direct_edges",
+    "scheme": "reltype"
+   },
+   {
+    "name": "two_hop_count",
+    "kind": "two_hop_count"
+   },
+   {
+    "name": "degree",
+    "kind": "degree"
+   }
+  ],
+  "precision_at": [
+   25,
+   50,
+   100
+  ],
+  "SCAN": {
+   "draw": 0,
+   "h_max": [
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.45
+   ],
+   "saturation_limit": 0.01
+  },
+  "E2": {
+   "seed_fractions": [
+    0.25,
+    0.5,
+    0.75
+   ],
+   "draws": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "methods": [
+    "lbp_reltype",
+    "lbp_norm",
+    "shortest_path",
+    "max_direct_edge",
+    "degree"
+   ]
+  },
+  "E5": {
+   "draw": 0,
+   "n_subgraphs": 30,
+   "size_min": 12,
+   "size_max": 16,
+   "max_width": 12,
+   "rng_seed": 0
+  },
+  "E7": {
+   "draw": null,
+   "method": null,
+   "top_k": 10
+  },
+  "E6": {
+   "noise_levels": [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+   ],
+   "methods": [
+    "lbp_reltype",
+    "lbp_norm",
+    "shortest_path",
+    "max_direct_edge",
+    "degree"
+   ]
+  },
+  "_protocol": "Draws 0-2 development, 3-9 test. h_max per LBP variant is fixed from the label-free saturation scan on the draw-0 working graph and committed before any held-out metric is computed. Constants are ICIJ-specific; no VAST constants are reused.",
+  "_h_max_fixed_from": "results/icij/SCAN/results.json, draw-0 working graph, no held-out labels; fixed before TRIV/E1"
+ },
+ "run_at": "2026-11-05 19:37:43",
+ "graph": {
+  "nodes": 2016523,
+  "edges_after_filters": 2332356,
+  "edge_filters": [
+   {
+    "note": "removed duplicate-record rel_types same_name_as,similar,same_as,same_id_as,same_company_as,similar_company_as,probably_same_officer_as,same_address_as,same_intermediary_as",
+    "removed": 174190,
+    "kept": 3165077
+   },
+   {
+    "note": "removed registered_address edges",
+    "removed": 832721,
+    "kept": 2332356
+   }
+  ],
+  "address_edges": "drop",
+  "hub_percentile": 99.9,
+  "hub_degree_threshold": 84.0,
+  "n_hubs": 1592,
+  "hubs_by_type": {
+   "entity": 105,
+   "officer": 644,
+   "intermediary": 839,
+   "other": 4
+  },
+  "degree_nonzero_nodes": 1595545,
+  "degree_mean": 2.380817839672338,
+  "degree_median": 1.0
+ },
+ "raw_counts": {
+  "generated_on": "2026-09-09 (GENERATED_ON file in the archive)",
+  "nodes_by_type": {
+   "entity": 814344,
+   "officer": 771315,
+   "intermediary": 25629,
+   "address": 402246,
+   "other": 2989
+  },
+  "node_ids_duplicated_across_files": 1139,
+  "relationships_raw": 3339267,
+  "relationships_with_unknown_endpoint_dropped": 0,
+  "relationships_by_rel_type": {
+   "connected_to": 12145,
+   "intermediary_of": 598546,
+   "officer_of": 1720357,
+   "probably_same_officer_as": 132,
+   "registered_address": 832721,
+   "same_address_as": 5,
+   "same_as": 4272,
+   "same_company_as": 15523,
+   "same_id_as": 3120,
+   "same_intermediary_as": 4,
+   "same_name_as": 104170,
+   "similar": 46761,
+   "similar_company_as": 203,
+   "underlying": 1308
+  },
+  "start_date_present_fraction": 0.28350682949281986
+ },
+ "labels_meta": {
+  "source": "data/processed/icij_linked_entities.jsonl",
+  "snapshot": "OpenSanctions 2026-11-04",
+  "label_definition": "topics include exactly 'sanction'; schema in Person, Company, Organization, LegalEntity",
+  "rows_in_file": 2341,
+  "rows_with_topic_sanction": 292,
+  "of_which_label_schema": 292,
+  "of_which_without_icij_node_ref": 0,
+  "entities": 292,
+  "icij_nodes": 577,
+  "nodes_claimed_by_more_than_one_entity": 0,
+  "nodes_per_entity": {
+   "1": 200,
+   "2": 48,
+   "3": 18,
+   "4": 4,
+   "5": 7,
+   "6": 1,
+   "7": 1,
+   "9": 3,
+   "10": 3,
+   "12": 3,
+   "13": 1,
+   "15": 1,
+   "20": 1,
+   "22": 1
+  },
+  "meaning": "positive = on a sanctions list in the OpenSanctions snapshot; not labelled = not on list, nothing more"
+ },
+ "by_fraction": {
+  "0.25": {
+   "runs": [
+    {
+     "draw": 3,
+     "graph": {
+      "draw": 3,
+      "seed_fraction": 0.25,
+      "n_nodes": 783,
+      "n_edges": 1109,
+      "degree_mean": 2.8326947637292466,
+      "degree_median": 1.0,
+      "n_seed_entities": 73,
+      "n_seed_nodes_in_graph": 132,
+      "n_seed_nodes": 132,
+      "hop_counts": {
+       "0": 132,
+       "1": 218,
+       "2": 433
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 344,
+       "officer": 411,
+       "intermediary": 26,
+       "other": 2
+      },
+      "hubs_in_graph": 48,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 54,
+      "reachable_2hop_with_hub_rule": 53,
+      "retained_in_working_graph": 53
+     },
+     "metrics": {
+      "n_candidates": 651,
+      "n_heldout_full": 219,
+      "n_heldout_reachable": 53,
+      "n_heldout_in_graph": 53,
+      "base_rate_AP_approx": 0.08141321044546851,
+      "lbp_reltype": {
+       "AP": 0.10895973972929071,
+       "n_found_in_candidates": 53,
+       "P@25": 0.16,
+       "R@25": 0.07547169811320754,
+       "R@25_reachable": 0.07547169811320754,
+       "R@25_full": 0.0182648401826484,
+       "P@50": 0.1,
+       "R@50": 0.09433962264150944,
+       "R@50_reachable": 0.09433962264150944,
+       "R@50_full": 0.0228310502283105,
+       "P@100": 0.08,
+       "R@100": 0.1509433962264151,
+       "R@100_reachable": 0.1509433962264151,
+       "R@100_full": 0.0365296803652968
+      },
+      "lbp_norm": {
+       "AP": 0.09804363357091804,
+       "n_found_in_candidates": 53,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.018867924528301886,
+       "R@50_reachable": 0.018867924528301886,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.05,
+       "R@100": 0.09433962264150944,
+       "R@100_reachable": 0.09433962264150944,
+       "R@100_full": 0.0228310502283105
+      },
+      "shortest_path": {
+       "AP": 0.06805291928396814,
+       "n_found_in_candidates": 53,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.06,
+       "R@50": 0.05660377358490566,
+       "R@50_reachable": 0.05660377358490566,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.07,
+       "R@100": 0.1320754716981132,
+       "R@100_reachable": 0.1320754716981132,
+       "R@100_full": 0.0319634703196347
+      },
+      "max_direct_edge": {
+       "AP": 0.09201272645630025,
+       "n_found_in_candidates": 53,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.06,
+       "R@50": 0.05660377358490566,
+       "R@50_reachable": 0.05660377358490566,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.08,
+       "R@100": 0.1509433962264151,
+       "R@100_reachable": 0.1509433962264151,
+       "R@100_full": 0.0365296803652968
+      },
+      "degree": {
+       "AP": 0.06863608411722409,
+       "n_found_in_candidates": 53,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.03773584905660377,
+       "R@50_reachable": 0.03773584905660377,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.04,
+       "R@100": 0.07547169811320754,
+       "R@100_reachable": 0.07547169811320754,
+       "R@100_full": 0.0182648401826484
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 50,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.9627586206896551,
+       "mean_effective_weight": 0.8496844003606853,
+       "median_belief_unlabelled": 0.6599147388761484,
+       "frac_unlabelled_above_0.99": 0.026113671274961597
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 39,
+       "seconds": 0.0,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5621745863191534,
+       "mean_effective_weight": 0.22051032015223782,
+       "median_belief_unlabelled": 0.5512746183001033,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 4,
+     "graph": {
+      "draw": 4,
+      "seed_fraction": 0.25,
+      "n_nodes": 985,
+      "n_edges": 1278,
+      "degree_mean": 2.5949238578680203,
+      "degree_median": 1.0,
+      "n_seed_entities": 73,
+      "n_seed_nodes_in_graph": 156,
+      "n_seed_nodes": 156,
+      "hop_counts": {
+       "0": 156,
+       "1": 215,
+       "2": 614
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 376,
+       "officer": 569,
+       "intermediary": 30,
+       "other": 10
+      },
+      "hubs_in_graph": 52,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 49,
+      "reachable_2hop_with_hub_rule": 48,
+      "retained_in_working_graph": 48
+     },
+     "metrics": {
+      "n_candidates": 829,
+      "n_heldout_full": 219,
+      "n_heldout_reachable": 48,
+      "n_heldout_in_graph": 48,
+      "base_rate_AP_approx": 0.05790108564535585,
+      "lbp_reltype": {
+       "AP": 0.08983567811746225,
+       "n_found_in_candidates": 48,
+       "P@25": 0.16,
+       "R@25": 0.08333333333333333,
+       "R@25_reachable": 0.08333333333333333,
+       "R@25_full": 0.0182648401826484,
+       "P@50": 0.1,
+       "R@50": 0.10416666666666667,
+       "R@50_reachable": 0.10416666666666667,
+       "R@50_full": 0.0228310502283105,
+       "P@100": 0.07,
+       "R@100": 0.14583333333333334,
+       "R@100_reachable": 0.14583333333333334,
+       "R@100_full": 0.0319634703196347
+      },
+      "lbp_norm": {
+       "AP": 0.07251490022625283,
+       "n_found_in_candidates": 48,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.020833333333333332,
+       "R@50_reachable": 0.020833333333333332,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.05,
+       "R@100": 0.10416666666666667,
+       "R@100_reachable": 0.10416666666666667,
+       "R@100_full": 0.0228310502283105
+      },
+      "shortest_path": {
+       "AP": 0.0824785519326441,
+       "n_found_in_candidates": 48,
+       "P@25": 0.12,
+       "R@25": 0.0625,
+       "R@25_reachable": 0.0625,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.1,
+       "R@50": 0.10416666666666667,
+       "R@50_reachable": 0.10416666666666667,
+       "R@50_full": 0.0228310502283105,
+       "P@100": 0.07,
+       "R@100": 0.14583333333333334,
+       "R@100_reachable": 0.14583333333333334,
+       "R@100_full": 0.0319634703196347
+      },
+      "max_direct_edge": {
+       "AP": 0.09520900715104208,
+       "n_found_in_candidates": 48,
+       "P@25": 0.12,
+       "R@25": 0.0625,
+       "R@25_reachable": 0.0625,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.1,
+       "R@50": 0.10416666666666667,
+       "R@50_reachable": 0.10416666666666667,
+       "R@50_full": 0.0228310502283105,
+       "P@100": 0.08,
+       "R@100": 0.16666666666666666,
+       "R@100_reachable": 0.16666666666666666,
+       "R@100_full": 0.0365296803652968
+      },
+      "degree": {
+       "AP": 0.05384343603930198,
+       "n_found_in_candidates": 48,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.041666666666666664,
+       "R@50_reachable": 0.041666666666666664,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.02,
+       "R@100": 0.041666666666666664,
+       "R@100_reachable": 0.041666666666666664,
+       "R@100_full": 0.0091324200913242
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 52,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8845482233502537,
+       "mean_effective_weight": 0.852190923317684,
+       "median_belief_unlabelled": 0.6397730634771144,
+       "frac_unlabelled_above_0.99": 0.022919179734620022
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 39,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5084891049466044,
+       "mean_effective_weight": 0.21772812048878692,
+       "median_belief_unlabelled": 0.538377258272965,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 5,
+     "graph": {
+      "draw": 5,
+      "seed_fraction": 0.25,
+      "n_nodes": 769,
+      "n_edges": 789,
+      "degree_mean": 2.0520156046814044,
+      "degree_median": 1.0,
+      "n_seed_entities": 73,
+      "n_seed_nodes_in_graph": 129,
+      "n_seed_nodes": 129,
+      "hop_counts": {
+       "0": 129,
+       "1": 175,
+       "2": 465
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 282,
+       "officer": 451,
+       "intermediary": 32,
+       "other": 4
+      },
+      "hubs_in_graph": 44,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 46,
+      "reachable_2hop_with_hub_rule": 45,
+      "retained_in_working_graph": 45
+     },
+     "metrics": {
+      "n_candidates": 640,
+      "n_heldout_full": 219,
+      "n_heldout_reachable": 45,
+      "n_heldout_in_graph": 45,
+      "base_rate_AP_approx": 0.0703125,
+      "lbp_reltype": {
+       "AP": 0.19855439020543308,
+       "n_found_in_candidates": 45,
+       "P@25": 0.28,
+       "R@25": 0.15555555555555556,
+       "R@25_reachable": 0.15555555555555556,
+       "R@25_full": 0.0319634703196347,
+       "P@50": 0.3,
+       "R@50": 0.3333333333333333,
+       "R@50_reachable": 0.3333333333333333,
+       "R@50_full": 0.0684931506849315,
+       "P@100": 0.24,
+       "R@100": 0.5333333333333333,
+       "R@100_reachable": 0.5333333333333333,
+       "R@100_full": 0.1095890410958904
+      },
+      "lbp_norm": {
+       "AP": 0.09891679998758421,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.044444444444444446,
+       "R@50_reachable": 0.044444444444444446,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.07,
+       "R@100": 0.15555555555555556,
+       "R@100_reachable": 0.15555555555555556,
+       "R@100_full": 0.0319634703196347
+      },
+      "shortest_path": {
+       "AP": 0.06935566642984616,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.044444444444444446,
+       "R@50_reachable": 0.044444444444444446,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.03,
+       "R@100": 0.06666666666666667,
+       "R@100_reachable": 0.06666666666666667,
+       "R@100_full": 0.0136986301369863
+      },
+      "max_direct_edge": {
+       "AP": 0.07615945142594863,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.044444444444444446,
+       "R@50_reachable": 0.044444444444444446,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.05,
+       "R@100": 0.1111111111111111,
+       "R@100_reachable": 0.1111111111111111,
+       "R@100_full": 0.0228310502283105
+      },
+      "degree": {
+       "AP": 0.07045511040234725,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.0045662100456621,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.04,
+       "R@100": 0.08888888888888889,
+       "R@100_reachable": 0.08888888888888889,
+       "R@100_full": 0.0182648401826484
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 50,
+       "seconds": 0.0,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.6777633289986996,
+       "mean_effective_weight": 0.8257287705956907,
+       "median_belief_unlabelled": 0.5831507175188639,
+       "frac_unlabelled_above_0.99": 0.003125
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 32,
+       "seconds": 0.0,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.49918233481063856,
+       "mean_effective_weight": 0.2702937723344466,
+       "median_belief_unlabelled": 0.5496103003994153,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 6,
+     "graph": {
+      "draw": 6,
+      "seed_fraction": 0.25,
+      "n_nodes": 959,
+      "n_edges": 1320,
+      "degree_mean": 2.7528675703858188,
+      "degree_median": 1.0,
+      "n_seed_entities": 73,
+      "n_seed_nodes_in_graph": 136,
+      "n_seed_nodes": 136,
+      "hop_counts": {
+       "0": 136,
+       "1": 184,
+       "2": 639
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 403,
+       "officer": 513,
+       "intermediary": 32,
+       "other": 11
+      },
+      "hubs_in_graph": 58,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 49,
+      "reachable_2hop_with_hub_rule": 45,
+      "retained_in_working_graph": 45
+     },
+     "metrics": {
+      "n_candidates": 823,
+      "n_heldout_full": 219,
+      "n_heldout_reachable": 45,
+      "n_heldout_in_graph": 45,
+      "base_rate_AP_approx": 0.054678007290400975,
+      "lbp_reltype": {
+       "AP": 0.05960484397552692,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.0045662100456621,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.03,
+       "R@100": 0.06666666666666667,
+       "R@100_reachable": 0.06666666666666667,
+       "R@100_full": 0.0136986301369863
+      },
+      "lbp_norm": {
+       "AP": 0.07637551446423335,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.05,
+       "R@100": 0.1111111111111111,
+       "R@100_reachable": 0.1111111111111111,
+       "R@100_full": 0.0228310502283105
+      },
+      "shortest_path": {
+       "AP": 0.048903832340309025,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.0045662100456621,
+       "P@50": 0.04,
+       "R@50": 0.044444444444444446,
+       "R@50_reachable": 0.044444444444444446,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.05,
+       "R@100": 0.1111111111111111,
+       "R@100_reachable": 0.1111111111111111,
+       "R@100_full": 0.0228310502283105
+      },
+      "max_direct_edge": {
+       "AP": 0.0606306431990061,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.0045662100456621,
+       "P@50": 0.04,
+       "R@50": 0.044444444444444446,
+       "R@50_reachable": 0.044444444444444446,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.05,
+       "R@100": 0.1111111111111111,
+       "R@100_reachable": 0.1111111111111111,
+       "R@100_full": 0.0228310502283105
+      },
+      "degree": {
+       "AP": 0.049314461470053986,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.0045662100456621,
+       "P@100": 0.02,
+       "R@100": 0.044444444444444446,
+       "R@100_reachable": 0.044444444444444446,
+       "R@100_full": 0.0091324200913242
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 49,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.9266319082377477,
+       "mean_effective_weight": 0.8415151515151517,
+       "median_belief_unlabelled": 0.6596799999999998,
+       "frac_unlabelled_above_0.99": 0.026731470230862697
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 38,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.48815280396258676,
+       "mean_effective_weight": 0.19702800462968037,
+       "median_belief_unlabelled": 0.5282748969999596,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 7,
+     "graph": {
+      "draw": 7,
+      "seed_fraction": 0.25,
+      "n_nodes": 822,
+      "n_edges": 950,
+      "degree_mean": 2.3114355231143553,
+      "degree_median": 1.0,
+      "n_seed_entities": 73,
+      "n_seed_nodes_in_graph": 124,
+      "n_seed_nodes": 124,
+      "hop_counts": {
+       "0": 124,
+       "1": 200,
+       "2": 498
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 250,
+       "officer": 528,
+       "intermediary": 37,
+       "other": 7
+      },
+      "hubs_in_graph": 69,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 54,
+      "reachable_2hop_with_hub_rule": 51,
+      "retained_in_working_graph": 51
+     },
+     "metrics": {
+      "n_candidates": 698,
+      "n_heldout_full": 219,
+      "n_heldout_reachable": 51,
+      "n_heldout_in_graph": 51,
+      "base_rate_AP_approx": 0.07306590257879657,
+      "lbp_reltype": {
+       "AP": 0.15470674843784643,
+       "n_found_in_candidates": 51,
+       "P@25": 0.2,
+       "R@25": 0.09803921568627451,
+       "R@25_reachable": 0.09803921568627451,
+       "R@25_full": 0.0228310502283105,
+       "P@50": 0.16,
+       "R@50": 0.1568627450980392,
+       "R@50_reachable": 0.1568627450980392,
+       "R@50_full": 0.0365296803652968,
+       "P@100": 0.18,
+       "R@100": 0.35294117647058826,
+       "R@100_reachable": 0.35294117647058826,
+       "R@100_full": 0.0821917808219178
+      },
+      "lbp_norm": {
+       "AP": 0.09351118349053478,
+       "n_found_in_candidates": 51,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.04,
+       "R@50": 0.0392156862745098,
+       "R@50_reachable": 0.0392156862745098,
+       "R@50_full": 0.0091324200913242,
+       "P@100": 0.06,
+       "R@100": 0.11764705882352941,
+       "R@100_reachable": 0.11764705882352941,
+       "R@100_full": 0.0273972602739726
+      },
+      "shortest_path": {
+       "AP": 0.060344369599060456,
+       "n_found_in_candidates": 51,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.02,
+       "R@100": 0.0392156862745098,
+       "R@100_reachable": 0.0392156862745098,
+       "R@100_full": 0.0091324200913242
+      },
+      "max_direct_edge": {
+       "AP": 0.07050177678458967,
+       "n_found_in_candidates": 51,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.06,
+       "R@100": 0.11764705882352941,
+       "R@100_reachable": 0.11764705882352941,
+       "R@100_full": 0.0273972602739726
+      },
+      "degree": {
+       "AP": 0.06896476821218073,
+       "n_found_in_candidates": 51,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.0196078431372549,
+       "R@100_reachable": 0.0196078431372549,
+       "R@100_full": 0.0045662100456621
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 49,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.7691484184914843,
+       "mean_effective_weight": 0.8318947368421054,
+       "median_belief_unlabelled": 0.6226040171719887,
+       "frac_unlabelled_above_0.99": 0.0071633237822349575
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 32,
+       "seconds": 0.0,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5348128626645743,
+       "mean_effective_weight": 0.2570854813510409,
+       "median_belief_unlabelled": 0.545371460183949,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    }
+   ],
+   "summary": {
+    "n_candidates": {
+     "mean": 728.2,
+     "sd": 91.92224975488796
+    },
+    "n_heldout_full": {
+     "mean": 219.0,
+     "sd": 0.0
+    },
+    "n_heldout_reachable": {
+     "mean": 48.4,
+     "sd": 3.5777087639996634
+    },
+    "n_heldout_in_graph": {
+     "mean": 48.4,
+     "sd": 3.5777087639996634
+    },
+    "base_rate_AP_approx": {
+     "mean": 0.06747414119200437,
+     "sd": 0.01105674186989094
+    },
+    "lbp_reltype": {
+     "AP": {
+      "mean": 0.12233228009311188,
+      "sd": 0.05483498310433441
+     },
+     "n_found_in_candidates": {
+      "mean": 48.4,
+      "sd": 3.5777087639996634
+     },
+     "P@25": {
+      "mean": 0.168,
+      "sd": 0.0867179335547152
+     },
+     "R@25": {
+      "mean": 0.08692440498211863,
+      "sd": 0.04786493129142133
+     },
+     "R@25_reachable": {
+      "mean": 0.08692440498211863,
+      "sd": 0.04786493129142133
+     },
+     "R@25_full": {
+      "mean": 0.01917808219178082,
+      "sd": 0.009899307483414976
+     },
+     "P@50": {
+      "mean": 0.136,
+      "sd": 0.10430723848324237
+     },
+     "R@50": {
+      "mean": 0.14218491799235417,
+      "sd": 0.11713108403987153
+     },
+     "R@50_reachable": {
+      "mean": 0.14218491799235417,
+      "sd": 0.11713108403987153
+     },
+     "R@50_full": {
+      "mean": 0.031050228310502283,
+      "sd": 0.02381443800987269
+     },
+     "P@100": {
+      "mean": 0.12000000000000002,
+      "sd": 0.08689073598491383
+     },
+     "R@100": {
+      "mean": 0.24994358120606736,
+      "sd": 0.19049190532817764
+     },
+     "R@100_reachable": {
+      "mean": 0.24994358120606736,
+      "sd": 0.19049190532817764
+     },
+     "R@100_full": {
+      "mean": 0.0547945205479452,
+      "sd": 0.03967613515292869
+     }
+    },
+    "lbp_norm": {
+     "AP": {
+      "mean": 0.08787240634790464,
+      "sd": 0.012502597920192537
+     },
+     "n_found_in_candidates": {
+      "mean": 48.4,
+      "sd": 3.5777087639996634
+     },
+     "P@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@50": {
+      "mean": 0.028000000000000004,
+      "sd": 0.010954451150103323
+     },
+     "R@50": {
+      "mean": 0.029116722160562335,
+      "sd": 0.011812225228089715
+     },
+     "R@50_reachable": {
+      "mean": 0.029116722160562335,
+      "sd": 0.011812225228089715
+     },
+     "R@50_full": {
+      "mean": 0.00639269406392694,
+      "sd": 0.0025010162443158267
+     },
+     "P@100": {
+      "mean": 0.05600000000000001,
+      "sd": 0.00894427190999916
+     },
+     "R@100": {
+      "mean": 0.11656400295967444,
+      "sd": 0.0234460297334223
+     },
+     "R@100_reachable": {
+      "mean": 0.11656400295967444,
+      "sd": 0.0234460297334223
+     },
+     "R@100_full": {
+      "mean": 0.02557077625570776,
+      "sd": 0.0040841424246571495
+     }
+    },
+    "shortest_path": {
+     "AP": {
+      "mean": 0.06582706791716558,
+      "sd": 0.012360554446763919
+     },
+     "n_found_in_candidates": {
+      "mean": 48.4,
+      "sd": 3.5777087639996634
+     },
+     "P@25": {
+      "mean": 0.032,
+      "sd": 0.052153619241621194
+     },
+     "R@25": {
+      "mean": 0.016944444444444446,
+      "sd": 0.027223639418892484
+     },
+     "R@25_reachable": {
+      "mean": 0.016944444444444446,
+      "sd": 0.027223639418892484
+     },
+     "R@25_full": {
+      "mean": 0.0036529680365296802,
+      "sd": 0.005953609502468172
+     },
+     "P@50": {
+      "mean": 0.048,
+      "sd": 0.0363318042491699
+     },
+     "R@50": {
+      "mean": 0.049931865828092246,
+      "sd": 0.03721338061461662
+     },
+     "R@50_reachable": {
+      "mean": 0.049931865828092246,
+      "sd": 0.03721338061461662
+     },
+     "R@50_full": {
+      "mean": 0.010958904109589041,
+      "sd": 0.00829493247697943
+     },
+     "P@100": {
+      "mean": 0.048,
+      "sd": 0.022803508501982764
+     },
+     "R@100": {
+      "mean": 0.09898045381674683,
+      "sd": 0.04487101974915257
+     },
+     "R@100_reachable": {
+      "mean": 0.09898045381674683,
+      "sd": 0.04487101974915257
+     },
+     "R@100_full": {
+      "mean": 0.021917808219178082,
+      "sd": 0.010412560959809478
+     }
+    },
+    "max_direct_edge": {
+     "AP": {
+      "mean": 0.07890272100337736,
+      "sd": 0.014575128043484004
+     },
+     "n_found_in_candidates": {
+      "mean": 48.4,
+      "sd": 3.5777087639996634
+     },
+     "P@25": {
+      "mean": 0.032,
+      "sd": 0.052153619241621194
+     },
+     "R@25": {
+      "mean": 0.016944444444444446,
+      "sd": 0.027223639418892484
+     },
+     "R@25_reachable": {
+      "mean": 0.016944444444444446,
+      "sd": 0.027223639418892484
+     },
+     "R@25_full": {
+      "mean": 0.0036529680365296802,
+      "sd": 0.005953609502468172
+     },
+     "P@50": {
+      "mean": 0.048,
+      "sd": 0.0363318042491699
+     },
+     "R@50": {
+      "mean": 0.049931865828092246,
+      "sd": 0.03721338061461662
+     },
+     "R@50_reachable": {
+      "mean": 0.049931865828092246,
+      "sd": 0.03721338061461662
+     },
+     "R@50_full": {
+      "mean": 0.010958904109589041,
+      "sd": 0.00829493247697943
+     },
+     "P@100": {
+      "mean": 0.064,
+      "sd": 0.015165750888103102
+     },
+     "R@100": {
+      "mean": 0.13149586878776667,
+      "sd": 0.02568101232142588
+     },
+     "R@100_reachable": {
+      "mean": 0.13149586878776667,
+      "sd": 0.02568101232142588
+     },
+     "R@100_full": {
+      "mean": 0.029223744292237442,
+      "sd": 0.00692500040552653
+     }
+    },
+    "degree": {
+     "AP": {
+      "mean": 0.06224277204822161,
+      "sd": 0.009889290074101272
+     },
+     "n_found_in_candidates": {
+      "mean": 48.4,
+      "sd": 3.5777087639996634
+     },
+     "P@25": {
+      "mean": 0.008,
+      "sd": 0.01788854381999832
+     },
+     "R@25": {
+      "mean": 0.0044444444444444444,
+      "sd": 0.009938079899999066
+     },
+     "R@25_reachable": {
+      "mean": 0.0044444444444444444,
+      "sd": 0.009938079899999066
+     },
+     "R@25_full": {
+      "mean": 0.0009132420091324201,
+      "sd": 0.002042071212328575
+     },
+     "P@50": {
+      "mean": 0.024,
+      "sd": 0.01673320053068151
+     },
+     "R@50": {
+      "mean": 0.02476939203354298,
+      "sd": 0.016432786035581716
+     },
+     "R@50_reachable": {
+      "mean": 0.02476939203354298,
+      "sd": 0.016432786035581716
+     },
+     "R@50_full": {
+      "mean": 0.005479452054794521,
+      "sd": 0.003820365417963815
+     },
+     "P@100": {
+      "mean": 0.026000000000000002,
+      "sd": 0.013416407864998738
+     },
+     "R@100": {
+      "mean": 0.05401590825009249,
+      "sd": 0.027859052968298898
+     },
+     "R@100_reachable": {
+      "mean": 0.05401590825009249,
+      "sd": 0.027859052968298898
+     },
+     "R@100_full": {
+      "mean": 0.01187214611872146,
+      "sd": 0.006126213636985725
+     }
+    }
+   }
+  },
+  "0.5": {
+   "runs": [
+    {
+     "draw": 3,
+     "graph": {
+      "draw": 3,
+      "seed_fraction": 0.5,
+      "n_nodes": 1502,
+      "n_edges": 1940,
+      "degree_mean": 2.5832223701731025,
+      "degree_median": 1.0,
+      "n_seed_entities": 146,
+      "n_seed_nodes_in_graph": 256,
+      "n_seed_nodes": 256,
+      "hop_counts": {
+       "0": 256,
+       "1": 386,
+       "2": 860
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 672,
+       "officer": 767,
+       "intermediary": 53,
+       "other": 10
+      },
+      "hubs_in_graph": 78,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 44,
+      "reachable_2hop_with_hub_rule": 43,
+      "retained_in_working_graph": 43
+     },
+     "metrics": {
+      "n_candidates": 1246,
+      "n_heldout_full": 146,
+      "n_heldout_reachable": 43,
+      "n_heldout_in_graph": 43,
+      "base_rate_AP_approx": 0.03451043338683788,
+      "lbp_reltype": {
+       "AP": 0.046802833338401614,
+       "n_found_in_candidates": 43,
+       "P@25": 0.08,
+       "R@25": 0.046511627906976744,
+       "R@25_reachable": 0.046511627906976744,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.06,
+       "R@50": 0.06976744186046512,
+       "R@50_reachable": 0.06976744186046512,
+       "R@50_full": 0.02054794520547945,
+       "P@100": 0.04,
+       "R@100": 0.09302325581395349,
+       "R@100_reachable": 0.09302325581395349,
+       "R@100_full": 0.0273972602739726
+      },
+      "lbp_norm": {
+       "AP": 0.05296404276091574,
+       "n_found_in_candidates": 43,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.02,
+       "R@100": 0.046511627906976744,
+       "R@100_reachable": 0.046511627906976744,
+       "R@100_full": 0.0136986301369863
+      },
+      "shortest_path": {
+       "AP": 0.046534527870882775,
+       "n_found_in_candidates": 43,
+       "P@25": 0.08,
+       "R@25": 0.046511627906976744,
+       "R@25_reachable": 0.046511627906976744,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.04,
+       "R@50": 0.046511627906976744,
+       "R@50_reachable": 0.046511627906976744,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.02,
+       "R@100": 0.046511627906976744,
+       "R@100_reachable": 0.046511627906976744,
+       "R@100_full": 0.0136986301369863
+      },
+      "max_direct_edge": {
+       "AP": 0.05408374273290655,
+       "n_found_in_candidates": 43,
+       "P@25": 0.08,
+       "R@25": 0.046511627906976744,
+       "R@25_reachable": 0.046511627906976744,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.04,
+       "R@50": 0.046511627906976744,
+       "R@50_reachable": 0.046511627906976744,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.02,
+       "R@100": 0.046511627906976744,
+       "R@100_reachable": 0.046511627906976744,
+       "R@100_full": 0.0136986301369863
+      },
+      "degree": {
+       "AP": 0.02883810397997311,
+       "n_found_in_candidates": 43,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.023255813953488372,
+       "R@50_reachable": 0.023255813953488372,
+       "R@50_full": 0.00684931506849315,
+       "P@100": 0.01,
+       "R@100": 0.023255813953488372,
+       "R@100_reachable": 0.023255813953488372,
+       "R@100_full": 0.00684931506849315
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 52,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8665246338215712,
+       "mean_effective_weight": 0.8386082474226806,
+       "median_belief_unlabelled": 0.6596799999999999,
+       "frac_unlabelled_above_0.99": 0.020064205457463884
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5194231224666124,
+       "mean_effective_weight": 0.22341739116404682,
+       "median_belief_unlabelled": 0.5467705571411131,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 4,
+     "graph": {
+      "draw": 4,
+      "seed_fraction": 0.5,
+      "n_nodes": 1740,
+      "n_edges": 2067,
+      "degree_mean": 2.3758620689655174,
+      "degree_median": 1.0,
+      "n_seed_entities": 146,
+      "n_seed_nodes_in_graph": 323,
+      "n_seed_nodes": 323,
+      "hop_counts": {
+       "0": 323,
+       "1": 412,
+       "2": 1005
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 603,
+       "officer": 1064,
+       "intermediary": 57,
+       "other": 16
+      },
+      "hubs_in_graph": 87,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 50,
+      "reachable_2hop_with_hub_rule": 46,
+      "retained_in_working_graph": 46
+     },
+     "metrics": {
+      "n_candidates": 1417,
+      "n_heldout_full": 146,
+      "n_heldout_reachable": 46,
+      "n_heldout_in_graph": 46,
+      "base_rate_AP_approx": 0.032462949894142556,
+      "lbp_reltype": {
+       "AP": 0.05756815125065617,
+       "n_found_in_candidates": 46,
+       "P@25": 0.12,
+       "R@25": 0.06521739130434782,
+       "R@25_reachable": 0.06521739130434782,
+       "R@25_full": 0.02054794520547945,
+       "P@50": 0.1,
+       "R@50": 0.10869565217391304,
+       "R@50_reachable": 0.10869565217391304,
+       "R@50_full": 0.03424657534246575,
+       "P@100": 0.06,
+       "R@100": 0.13043478260869565,
+       "R@100_reachable": 0.13043478260869565,
+       "R@100_full": 0.0410958904109589
+      },
+      "lbp_norm": {
+       "AP": 0.04646313647411304,
+       "n_found_in_candidates": 46,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.021739130434782608,
+       "R@100_reachable": 0.021739130434782608,
+       "R@100_full": 0.00684931506849315
+      },
+      "shortest_path": {
+       "AP": 0.03616627064878225,
+       "n_found_in_candidates": 46,
+       "P@25": 0.08,
+       "R@25": 0.043478260869565216,
+       "R@25_reachable": 0.043478260869565216,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.06,
+       "R@50": 0.06521739130434782,
+       "R@50_reachable": 0.06521739130434782,
+       "R@50_full": 0.02054794520547945,
+       "P@100": 0.06,
+       "R@100": 0.13043478260869565,
+       "R@100_reachable": 0.13043478260869565,
+       "R@100_full": 0.0410958904109589
+      },
+      "max_direct_edge": {
+       "AP": 0.04165243508659584,
+       "n_found_in_candidates": 46,
+       "P@25": 0.08,
+       "R@25": 0.043478260869565216,
+       "R@25_reachable": 0.043478260869565216,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.06,
+       "R@50": 0.06521739130434782,
+       "R@50_reachable": 0.06521739130434782,
+       "R@50_full": 0.02054794520547945,
+       "P@100": 0.06,
+       "R@100": 0.13043478260869565,
+       "R@100_reachable": 0.13043478260869565,
+       "R@100_full": 0.0410958904109589
+      },
+      "degree": {
+       "AP": 0.031228514284027956,
+       "n_found_in_candidates": 46,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.021739130434782608,
+       "R@100_reachable": 0.021739130434782608,
+       "R@100_full": 0.00684931506849315
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 43,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8028045977011495,
+       "mean_effective_weight": 0.8447508466376392,
+       "median_belief_unlabelled": 0.6388593850067105,
+       "frac_unlabelled_above_0.99": 0.02117148906139732
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 39,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5249928673618147,
+       "mean_effective_weight": 0.24552157964026164,
+       "median_belief_unlabelled": 0.548483585316889,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 5,
+     "graph": {
+      "draw": 5,
+      "seed_fraction": 0.5,
+      "n_nodes": 1577,
+      "n_edges": 1707,
+      "degree_mean": 2.164870006341154,
+      "degree_median": 1.0,
+      "n_seed_entities": 146,
+      "n_seed_nodes_in_graph": 281,
+      "n_seed_nodes": 281,
+      "hop_counts": {
+       "0": 281,
+       "1": 372,
+       "2": 924
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 545,
+       "officer": 964,
+       "intermediary": 53,
+       "other": 15
+      },
+      "hubs_in_graph": 77,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 52,
+      "reachable_2hop_with_hub_rule": 49,
+      "retained_in_working_graph": 49
+     },
+     "metrics": {
+      "n_candidates": 1296,
+      "n_heldout_full": 146,
+      "n_heldout_reachable": 49,
+      "n_heldout_in_graph": 49,
+      "base_rate_AP_approx": 0.03780864197530864,
+      "lbp_reltype": {
+       "AP": 0.09423936026352972,
+       "n_found_in_candidates": 49,
+       "P@25": 0.16,
+       "R@25": 0.08163265306122448,
+       "R@25_reachable": 0.08163265306122448,
+       "R@25_full": 0.0273972602739726,
+       "P@50": 0.1,
+       "R@50": 0.10204081632653061,
+       "R@50_reachable": 0.10204081632653061,
+       "R@50_full": 0.03424657534246575,
+       "P@100": 0.11,
+       "R@100": 0.22448979591836735,
+       "R@100_reachable": 0.22448979591836735,
+       "R@100_full": 0.07534246575342465
+      },
+      "lbp_norm": {
+       "AP": 0.05287147085272412,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.03,
+       "R@100": 0.061224489795918366,
+       "R@100_reachable": 0.061224489795918366,
+       "R@100_full": 0.02054794520547945
+      },
+      "shortest_path": {
+       "AP": 0.03760868962731252,
+       "n_found_in_candidates": 49,
+       "P@25": 0.04,
+       "R@25": 0.02040816326530612,
+       "R@25_reachable": 0.02040816326530612,
+       "R@25_full": 0.00684931506849315,
+       "P@50": 0.02,
+       "R@50": 0.02040816326530612,
+       "R@50_reachable": 0.02040816326530612,
+       "R@50_full": 0.00684931506849315,
+       "P@100": 0.03,
+       "R@100": 0.061224489795918366,
+       "R@100_reachable": 0.061224489795918366,
+       "R@100_full": 0.02054794520547945
+      },
+      "max_direct_edge": {
+       "AP": 0.038694225335567434,
+       "n_found_in_candidates": 49,
+       "P@25": 0.04,
+       "R@25": 0.02040816326530612,
+       "R@25_reachable": 0.02040816326530612,
+       "R@25_full": 0.00684931506849315,
+       "P@50": 0.02,
+       "R@50": 0.02040816326530612,
+       "R@50_reachable": 0.02040816326530612,
+       "R@50_full": 0.00684931506849315,
+       "P@100": 0.03,
+       "R@100": 0.061224489795918366,
+       "R@100_reachable": 0.061224489795918366,
+       "R@100_full": 0.02054794520547945
+      },
+      "degree": {
+       "AP": 0.03635474712903511,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.02040816326530612,
+       "R@100_reachable": 0.02040816326530612,
+       "R@100_full": 0.00684931506849315
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 50,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.7205580215599239,
+       "mean_effective_weight": 0.8321031048623317,
+       "median_belief_unlabelled": 0.6212329931618011,
+       "frac_unlabelled_above_0.99": 0.010802469135802469
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 33,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5155470124903433,
+       "mean_effective_weight": 0.26460249908783157,
+       "median_belief_unlabelled": 0.5480150615277013,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 6,
+     "graph": {
+      "draw": 6,
+      "seed_fraction": 0.5,
+      "n_nodes": 1637,
+      "n_edges": 2143,
+      "degree_mean": 2.6182040317654245,
+      "degree_median": 1.0,
+      "n_seed_entities": 146,
+      "n_seed_nodes_in_graph": 260,
+      "n_seed_nodes": 260,
+      "hop_counts": {
+       "0": 260,
+       "1": 365,
+       "2": 1012
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 714,
+       "officer": 853,
+       "intermediary": 52,
+       "other": 18
+      },
+      "hubs_in_graph": 88,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 48,
+      "reachable_2hop_with_hub_rule": 45,
+      "retained_in_working_graph": 45
+     },
+     "metrics": {
+      "n_candidates": 1377,
+      "n_heldout_full": 146,
+      "n_heldout_reachable": 45,
+      "n_heldout_in_graph": 45,
+      "base_rate_AP_approx": 0.032679738562091505,
+      "lbp_reltype": {
+       "AP": 0.0522571135143724,
+       "n_found_in_candidates": 45,
+       "P@25": 0.08,
+       "R@25": 0.044444444444444446,
+       "R@25_reachable": 0.044444444444444446,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.08,
+       "R@50": 0.08888888888888889,
+       "R@50_reachable": 0.08888888888888889,
+       "R@50_full": 0.0273972602739726,
+       "P@100": 0.07,
+       "R@100": 0.15555555555555556,
+       "R@100_reachable": 0.15555555555555556,
+       "R@100_full": 0.04794520547945205
+      },
+      "lbp_norm": {
+       "AP": 0.05165830226461745,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.022222222222222223,
+       "R@100_reachable": 0.022222222222222223,
+       "R@100_full": 0.00684931506849315
+      },
+      "shortest_path": {
+       "AP": 0.04204218098933793,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.00684931506849315,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.00684931506849315,
+       "P@100": 0.01,
+       "R@100": 0.022222222222222223,
+       "R@100_reachable": 0.022222222222222223,
+       "R@100_full": 0.00684931506849315
+      },
+      "max_direct_edge": {
+       "AP": 0.047741149956680155,
+       "n_found_in_candidates": 45,
+       "P@25": 0.04,
+       "R@25": 0.022222222222222223,
+       "R@25_reachable": 0.022222222222222223,
+       "R@25_full": 0.00684931506849315,
+       "P@50": 0.02,
+       "R@50": 0.022222222222222223,
+       "R@50_reachable": 0.022222222222222223,
+       "R@50_full": 0.00684931506849315,
+       "P@100": 0.01,
+       "R@100": 0.022222222222222223,
+       "R@100_reachable": 0.022222222222222223,
+       "R@100_full": 0.00684931506849315
+      },
+      "degree": {
+       "AP": 0.029451220387112443,
+       "n_found_in_candidates": 45,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.022222222222222223,
+       "R@100_reachable": 0.022222222222222223,
+       "R@100_full": 0.00684931506849315
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 48,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8735980452046427,
+       "mean_effective_weight": 0.8341577228184789,
+       "median_belief_unlabelled": 0.6596799999999994,
+       "frac_unlabelled_above_0.99": 0.020334059549745823
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5033568634075637,
+       "mean_effective_weight": 0.2136141404568315,
+       "median_belief_unlabelled": 0.5363770999986436,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 7,
+     "graph": {
+      "draw": 7,
+      "seed_fraction": 0.5,
+      "n_nodes": 1549,
+      "n_edges": 1969,
+      "degree_mean": 2.5422853453841188,
+      "degree_median": 1.0,
+      "n_seed_entities": 146,
+      "n_seed_nodes_in_graph": 278,
+      "n_seed_nodes": 278,
+      "hop_counts": {
+       "0": 278,
+       "1": 372,
+       "2": 899
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 573,
+       "officer": 904,
+       "intermediary": 56,
+       "other": 16
+      },
+      "hubs_in_graph": 94,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 50,
+      "reachable_2hop_with_hub_rule": 49,
+      "retained_in_working_graph": 49
+     },
+     "metrics": {
+      "n_candidates": 1271,
+      "n_heldout_full": 146,
+      "n_heldout_reachable": 49,
+      "n_heldout_in_graph": 49,
+      "base_rate_AP_approx": 0.03855232100708104,
+      "lbp_reltype": {
+       "AP": 0.05528867683835207,
+       "n_found_in_candidates": 49,
+       "P@25": 0.08,
+       "R@25": 0.04081632653061224,
+       "R@25_reachable": 0.04081632653061224,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.08,
+       "R@50": 0.08163265306122448,
+       "R@50_reachable": 0.08163265306122448,
+       "R@50_full": 0.0273972602739726,
+       "P@100": 0.06,
+       "R@100": 0.12244897959183673,
+       "R@100_reachable": 0.12244897959183673,
+       "R@100_full": 0.0410958904109589
+      },
+      "lbp_norm": {
+       "AP": 0.054046715738618356,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.03,
+       "R@100": 0.061224489795918366,
+       "R@100_reachable": 0.061224489795918366,
+       "R@100_full": 0.02054794520547945
+      },
+      "shortest_path": {
+       "AP": 0.03363266709047484,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.02,
+       "R@100": 0.04081632653061224,
+       "R@100_reachable": 0.04081632653061224,
+       "R@100_full": 0.0136986301369863
+      },
+      "max_direct_edge": {
+       "AP": 0.04130365954390483,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.02,
+       "R@100": 0.04081632653061224,
+       "R@100_reachable": 0.04081632653061224,
+       "R@100_full": 0.0136986301369863
+      },
+      "degree": {
+       "AP": 0.033236959639991466,
+       "n_found_in_candidates": 49,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.02,
+       "R@100": 0.04081632653061224,
+       "R@100_reachable": 0.04081632653061224,
+       "R@100_full": 0.0136986301369863
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 42,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.853557133634603,
+       "mean_effective_weight": 0.8393600812595228,
+       "median_belief_unlabelled": 0.6570538583489535,
+       "frac_unlabelled_above_0.99": 0.022816679779701022
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5315356099906625,
+       "mean_effective_weight": 0.2323087466496067,
+       "median_belief_unlabelled": 0.5459983163847848,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    }
+   ],
+   "summary": {
+    "n_candidates": {
+     "mean": 1321.4,
+     "sd": 72.63126048747881
+    },
+    "n_heldout_full": {
+     "mean": 146.0,
+     "sd": 0.0
+    },
+    "n_heldout_reachable": {
+     "mean": 46.4,
+     "sd": 2.6076809620810595
+    },
+    "n_heldout_in_graph": {
+     "mean": 46.4,
+     "sd": 2.6076809620810595
+    },
+    "base_rate_AP_approx": {
+     "mean": 0.03520281696509232,
+     "sd": 0.0028443669121954035
+    },
+    "lbp_reltype": {
+     "AP": {
+      "mean": 0.061231227041062396,
+      "sd": 0.01888770859857705
+     },
+     "n_found_in_candidates": {
+      "mean": 46.4,
+      "sd": 2.6076809620810595
+     },
+     "P@25": {
+      "mean": 0.10400000000000001,
+      "sd": 0.03577708763999663
+     },
+     "R@25": {
+      "mean": 0.055724488649521155,
+      "sd": 0.017289575487063998
+     },
+     "R@25_reachable": {
+      "mean": 0.055724488649521155,
+      "sd": 0.017289575487063998
+     },
+     "R@25_full": {
+      "mean": 0.01780821917808219,
+      "sd": 0.006126213636985725
+     },
+     "P@50": {
+      "mean": 0.084,
+      "sd": 0.016733200530681513
+     },
+     "R@50": {
+      "mean": 0.09020509046220443,
+      "sd": 0.015611708979908953
+     },
+     "R@50_reachable": {
+      "mean": 0.09020509046220443,
+      "sd": 0.015611708979908953
+     },
+     "R@50_full": {
+      "mean": 0.028767123287671233,
+      "sd": 0.005730548126945723
+     },
+     "P@100": {
+      "mean": 0.068,
+      "sd": 0.025884358211089573
+     },
+     "R@100": {
+      "mean": 0.14519047389768175,
+      "sd": 0.04962897848532823
+     },
+     "R@100_reachable": {
+      "mean": 0.14519047389768175,
+      "sd": 0.04962897848532823
+     },
+     "R@100_full": {
+      "mean": 0.04657534246575342,
+      "sd": 0.01772901247334902
+     }
+    },
+    "lbp_norm": {
+     "AP": {
+      "mean": 0.051600733618197746,
+      "sd": 0.0029939285243307584
+     },
+     "n_found_in_candidates": {
+      "mean": 46.4,
+      "sd": 2.6076809620810595
+     },
+     "P@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@100": {
+      "mean": 0.019999999999999997,
+      "sd": 0.01
+     },
+     "R@100": {
+      "mean": 0.04258439203116367,
+      "sd": 0.01974507888901197
+     },
+     "R@100_reachable": {
+      "mean": 0.04258439203116367,
+      "sd": 0.01974507888901197
+     },
+     "R@100_full": {
+      "mean": 0.0136986301369863,
+      "sd": 0.00684931506849315
+     }
+    },
+    "shortest_path": {
+     "AP": {
+      "mean": 0.03919686724535807,
+      "sd": 0.005113810247709056
+     },
+     "n_found_in_candidates": {
+      "mean": 46.4,
+      "sd": 2.6076809620810595
+     },
+     "P@25": {
+      "mean": 0.048,
+      "sd": 0.03346640106136302
+     },
+     "R@25": {
+      "mean": 0.02652405485281406,
+      "sd": 0.019015674836702454
+     },
+     "R@25_reachable": {
+      "mean": 0.02652405485281406,
+      "sd": 0.019015674836702454
+     },
+     "R@25_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.005730548126945723
+     },
+     "P@50": {
+      "mean": 0.028000000000000004,
+      "sd": 0.022803508501982758
+     },
+     "R@50": {
+      "mean": 0.030871880939770585,
+      "sd": 0.02530609997442241
+     },
+     "R@50_reachable": {
+      "mean": 0.030871880939770585,
+      "sd": 0.02530609997442241
+     },
+     "R@50_full": {
+      "mean": 0.00958904109589041,
+      "sd": 0.007809420719857109
+     },
+     "P@100": {
+      "mean": 0.027999999999999997,
+      "sd": 0.019235384061671346
+     },
+     "R@100": {
+      "mean": 0.060241889812885044,
+      "sd": 0.041651456836207225
+     },
+     "R@100_reachable": {
+      "mean": 0.060241889812885044,
+      "sd": 0.041651456836207225
+     },
+     "R@100_full": {
+      "mean": 0.01917808219178082,
+      "sd": 0.013174920590185851
+     }
+    },
+    "max_direct_edge": {
+     "AP": {
+      "mean": 0.04469504253113096,
+      "sd": 0.006208768146117337
+     },
+     "n_found_in_candidates": {
+      "mean": 46.4,
+      "sd": 2.6076809620810595
+     },
+     "P@25": {
+      "mean": 0.048,
+      "sd": 0.03346640106136302
+     },
+     "R@25": {
+      "mean": 0.02652405485281406,
+      "sd": 0.019015674836702454
+     },
+     "R@25_reachable": {
+      "mean": 0.02652405485281406,
+      "sd": 0.019015674836702454
+     },
+     "R@25_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.005730548126945723
+     },
+     "P@50": {
+      "mean": 0.028000000000000004,
+      "sd": 0.022803508501982758
+     },
+     "R@50": {
+      "mean": 0.030871880939770585,
+      "sd": 0.02530609997442241
+     },
+     "R@50_reachable": {
+      "mean": 0.030871880939770585,
+      "sd": 0.02530609997442241
+     },
+     "R@50_full": {
+      "mean": 0.00958904109589041,
+      "sd": 0.007809420719857109
+     },
+     "P@100": {
+      "mean": 0.027999999999999997,
+      "sd": 0.019235384061671346
+     },
+     "R@100": {
+      "mean": 0.060241889812885044,
+      "sd": 0.041651456836207225
+     },
+     "R@100_reachable": {
+      "mean": 0.060241889812885044,
+      "sd": 0.041651456836207225
+     },
+     "R@100_full": {
+      "mean": 0.01917808219178082,
+      "sd": 0.013174920590185851
+     }
+    },
+    "degree": {
+     "AP": {
+      "mean": 0.031821909084028016,
+      "sd": 0.003058772793275543
+     },
+     "n_found_in_candidates": {
+      "mean": 46.4,
+      "sd": 2.6076809620810595
+     },
+     "P@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@50": {
+      "mean": 0.004,
+      "sd": 0.00894427190999916
+     },
+     "R@50": {
+      "mean": 0.004651162790697674,
+      "sd": 0.010400316174417626
+     },
+     "R@50_reachable": {
+      "mean": 0.004651162790697674,
+      "sd": 0.010400316174417626
+     },
+     "R@50_full": {
+      "mean": 0.0013698630136986301,
+      "sd": 0.0030631068184928624
+     },
+     "P@100": {
+      "mean": 0.012,
+      "sd": 0.004472135954999579
+     },
+     "R@100": {
+      "mean": 0.02568833128128231,
+      "sd": 0.008518562883873034
+     },
+     "R@100_reachable": {
+      "mean": 0.02568833128128231,
+      "sd": 0.008518562883873034
+     },
+     "R@100_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.0030631068184928624
+     }
+    }
+   }
+  },
+  "0.75": {
+   "runs": [
+    {
+     "draw": 3,
+     "graph": {
+      "draw": 3,
+      "seed_fraction": 0.75,
+      "n_nodes": 2133,
+      "n_edges": 2811,
+      "degree_mean": 2.6357243319268635,
+      "degree_median": 1.0,
+      "n_seed_entities": 219,
+      "n_seed_nodes_in_graph": 400,
+      "n_seed_nodes": 400,
+      "hop_counts": {
+       "0": 400,
+       "1": 530,
+       "2": 1203
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 941,
+       "officer": 1109,
+       "intermediary": 71,
+       "other": 12
+      },
+      "hubs_in_graph": 100,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 24,
+      "reachable_2hop_with_hub_rule": 22,
+      "retained_in_working_graph": 22
+     },
+     "metrics": {
+      "n_candidates": 1733,
+      "n_heldout_full": 73,
+      "n_heldout_reachable": 22,
+      "n_heldout_in_graph": 22,
+      "base_rate_AP_approx": 0.012694748990190421,
+      "lbp_reltype": {
+       "AP": 0.012622188242998657,
+       "n_found_in_candidates": 22,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.045454545454545456,
+       "R@50_reachable": 0.045454545454545456,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.01,
+       "R@100": 0.045454545454545456,
+       "R@100_reachable": 0.045454545454545456,
+       "R@100_full": 0.0136986301369863
+      },
+      "lbp_norm": {
+       "AP": 0.020154442383236163,
+       "n_found_in_candidates": 22,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "shortest_path": {
+       "AP": 0.01593658911466813,
+       "n_found_in_candidates": 22,
+       "P@25": 0.04,
+       "R@25": 0.045454545454545456,
+       "R@25_reachable": 0.045454545454545456,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.02,
+       "R@50": 0.045454545454545456,
+       "R@50_reachable": 0.045454545454545456,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.01,
+       "R@100": 0.045454545454545456,
+       "R@100_reachable": 0.045454545454545456,
+       "R@100_full": 0.0136986301369863
+      },
+      "max_direct_edge": {
+       "AP": 0.016195301447481998,
+       "n_found_in_candidates": 22,
+       "P@25": 0.04,
+       "R@25": 0.045454545454545456,
+       "R@25_reachable": 0.045454545454545456,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.02,
+       "R@50": 0.045454545454545456,
+       "R@50_reachable": 0.045454545454545456,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.01,
+       "R@100": 0.045454545454545456,
+       "R@100_reachable": 0.045454545454545456,
+       "R@100_full": 0.0136986301369863
+      },
+      "degree": {
+       "AP": 0.009259215860285181,
+       "n_found_in_candidates": 22,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 49,
+       "seconds": 0.02,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8840131270511018,
+       "mean_effective_weight": 0.8384916399857701,
+       "median_belief_unlabelled": 0.6596799999999998,
+       "frac_unlabelled_above_0.99": 0.020196191575302943
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5134091337104814,
+       "mean_effective_weight": 0.21643181196973327,
+       "median_belief_unlabelled": 0.5428032866584367,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 4,
+     "graph": {
+      "draw": 4,
+      "seed_fraction": 0.75,
+      "n_nodes": 2182,
+      "n_edges": 2617,
+      "degree_mean": 2.3987167736022,
+      "degree_median": 1.0,
+      "n_seed_entities": 219,
+      "n_seed_nodes_in_graph": 441,
+      "n_seed_nodes": 441,
+      "hop_counts": {
+       "0": 441,
+       "1": 566,
+       "2": 1175
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 781,
+       "officer": 1313,
+       "intermediary": 72,
+       "other": 16
+      },
+      "hubs_in_graph": 109,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 33,
+      "reachable_2hop_with_hub_rule": 32,
+      "retained_in_working_graph": 32
+     },
+     "metrics": {
+      "n_candidates": 1741,
+      "n_heldout_full": 73,
+      "n_heldout_reachable": 32,
+      "n_heldout_in_graph": 32,
+      "base_rate_AP_approx": 0.018380241240666284,
+      "lbp_reltype": {
+       "AP": 0.03443045824819428,
+       "n_found_in_candidates": 32,
+       "P@25": 0.08,
+       "R@25": 0.0625,
+       "R@25_reachable": 0.0625,
+       "R@25_full": 0.0273972602739726,
+       "P@50": 0.04,
+       "R@50": 0.0625,
+       "R@50_reachable": 0.0625,
+       "R@50_full": 0.0273972602739726,
+       "P@100": 0.03,
+       "R@100": 0.09375,
+       "R@100_reachable": 0.09375,
+       "R@100_full": 0.0410958904109589
+      },
+      "lbp_norm": {
+       "AP": 0.029330437575468646,
+       "n_found_in_candidates": 32,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.03125,
+       "R@100_reachable": 0.03125,
+       "R@100_full": 0.0136986301369863
+      },
+      "shortest_path": {
+       "AP": 0.023793088793456714,
+       "n_found_in_candidates": 32,
+       "P@25": 0.04,
+       "R@25": 0.03125,
+       "R@25_reachable": 0.03125,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.02,
+       "R@50": 0.03125,
+       "R@50_reachable": 0.03125,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.03,
+       "R@100": 0.09375,
+       "R@100_reachable": 0.09375,
+       "R@100_full": 0.0410958904109589
+      },
+      "max_direct_edge": {
+       "AP": 0.024936357457670994,
+       "n_found_in_candidates": 32,
+       "P@25": 0.04,
+       "R@25": 0.03125,
+       "R@25_reachable": 0.03125,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.02,
+       "R@50": 0.03125,
+       "R@50_reachable": 0.03125,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.03,
+       "R@100": 0.09375,
+       "R@100_reachable": 0.09375,
+       "R@100_full": 0.0410958904109589
+      },
+      "degree": {
+       "AP": 0.018787268817837544,
+       "n_found_in_candidates": 32,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 47,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.804326306141155,
+       "mean_effective_weight": 0.8382881161635461,
+       "median_belief_unlabelled": 0.6570541950124403,
+       "frac_unlabelled_above_0.99": 0.018954623779437105
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5350162998425383,
+       "mean_effective_weight": 0.24782523802836548,
+       "median_belief_unlabelled": 0.5543020269288701,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 5,
+     "graph": {
+      "draw": 5,
+      "seed_fraction": 0.75,
+      "n_nodes": 2281,
+      "n_edges": 2753,
+      "degree_mean": 2.413853572994301,
+      "degree_median": 1.0,
+      "n_seed_entities": 219,
+      "n_seed_nodes_in_graph": 450,
+      "n_seed_nodes": 450,
+      "hop_counts": {
+       "0": 450,
+       "1": 549,
+       "2": 1282
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 930,
+       "officer": 1261,
+       "intermediary": 72,
+       "other": 18
+      },
+      "hubs_in_graph": 111,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 35,
+      "reachable_2hop_with_hub_rule": 35,
+      "retained_in_working_graph": 35
+     },
+     "metrics": {
+      "n_candidates": 1831,
+      "n_heldout_full": 73,
+      "n_heldout_reachable": 35,
+      "n_heldout_in_graph": 35,
+      "base_rate_AP_approx": 0.019115237575095576,
+      "lbp_reltype": {
+       "AP": 0.038060458594881545,
+       "n_found_in_candidates": 35,
+       "P@25": 0.04,
+       "R@25": 0.02857142857142857,
+       "R@25_reachable": 0.02857142857142857,
+       "R@25_full": 0.0136986301369863,
+       "P@50": 0.06,
+       "R@50": 0.08571428571428572,
+       "R@50_reachable": 0.08571428571428572,
+       "R@50_full": 0.0410958904109589,
+       "P@100": 0.03,
+       "R@100": 0.08571428571428572,
+       "R@100_reachable": 0.08571428571428572,
+       "R@100_full": 0.0410958904109589
+      },
+      "lbp_norm": {
+       "AP": 0.03445073669368752,
+       "n_found_in_candidates": 35,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.02857142857142857,
+       "R@100_reachable": 0.02857142857142857,
+       "R@100_full": 0.0136986301369863
+      },
+      "shortest_path": {
+       "AP": 0.0255531127599842,
+       "n_found_in_candidates": 35,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.02857142857142857,
+       "R@50_reachable": 0.02857142857142857,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.03,
+       "R@100": 0.08571428571428572,
+       "R@100_reachable": 0.08571428571428572,
+       "R@100_full": 0.0410958904109589
+      },
+      "max_direct_edge": {
+       "AP": 0.02916213898349235,
+       "n_found_in_candidates": 35,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.02857142857142857,
+       "R@50_reachable": 0.02857142857142857,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.03,
+       "R@100": 0.08571428571428572,
+       "R@100_reachable": 0.08571428571428572,
+       "R@100_full": 0.0410958904109589
+      },
+      "degree": {
+       "AP": 0.0182534913422307,
+       "n_found_in_candidates": 35,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 48,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8053660675142482,
+       "mean_effective_weight": 0.8341082455503088,
+       "median_belief_unlabelled": 0.6595128987721707,
+       "frac_unlabelled_above_0.99": 0.017476788640087382
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5182542821584324,
+       "mean_effective_weight": 0.23855551874790817,
+       "median_belief_unlabelled": 0.5438753257529018,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 6,
+     "graph": {
+      "draw": 6,
+      "seed_fraction": 0.75,
+      "n_nodes": 2142,
+      "n_edges": 2817,
+      "degree_mean": 2.630252100840336,
+      "degree_median": 1.0,
+      "n_seed_entities": 219,
+      "n_seed_nodes_in_graph": 441,
+      "n_seed_nodes": 441,
+      "hop_counts": {
+       "0": 441,
+       "1": 521,
+       "2": 1180
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 915,
+       "officer": 1139,
+       "intermediary": 69,
+       "other": 19
+      },
+      "hubs_in_graph": 101,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 27,
+      "reachable_2hop_with_hub_rule": 26,
+      "retained_in_working_graph": 26
+     },
+     "metrics": {
+      "n_candidates": 1701,
+      "n_heldout_full": 73,
+      "n_heldout_reachable": 26,
+      "n_heldout_in_graph": 26,
+      "base_rate_AP_approx": 0.015285126396237508,
+      "lbp_reltype": {
+       "AP": 0.020385512041851107,
+       "n_found_in_candidates": 26,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.038461538461538464,
+       "R@50_reachable": 0.038461538461538464,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.03,
+       "R@100": 0.11538461538461539,
+       "R@100_reachable": 0.11538461538461539,
+       "R@100_full": 0.0410958904109589
+      },
+      "lbp_norm": {
+       "AP": 0.027170965873108282,
+       "n_found_in_candidates": 26,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "shortest_path": {
+       "AP": 0.01650730031025908,
+       "n_found_in_candidates": 26,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "max_direct_edge": {
+       "AP": 0.019965618913580323,
+       "n_found_in_candidates": 26,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "degree": {
+       "AP": 0.012715284993413994,
+       "n_found_in_candidates": 26,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 48,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8814192343604109,
+       "mean_effective_weight": 0.837770678026269,
+       "median_belief_unlabelled": 0.6596799999999994,
+       "frac_unlabelled_above_0.99": 0.023515579071134628
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.5216554860304612,
+       "mean_effective_weight": 0.22036564727591365,
+       "median_belief_unlabelled": 0.5473197713007042,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    },
+    {
+     "draw": 7,
+     "graph": {
+      "draw": 7,
+      "seed_fraction": 0.75,
+      "n_nodes": 2249,
+      "n_edges": 2811,
+      "degree_mean": 2.4997776789684303,
+      "degree_median": 1.0,
+      "n_seed_entities": 219,
+      "n_seed_nodes_in_graph": 434,
+      "n_seed_nodes": 434,
+      "hop_counts": {
+       "0": 434,
+       "1": 535,
+       "2": 1280
+      },
+      "dropped_by_cap": {
+       "count": 0,
+       "at_hop": null,
+       "kept_at_capped_hop": null,
+       "candidates_at_capped_hop": null
+      },
+      "capped": false,
+      "nodes_by_type": {
+       "entity": 902,
+       "officer": 1253,
+       "intermediary": 76,
+       "other": 18
+      },
+      "hubs_in_graph": 113,
+      "self_loops_dropped": 0,
+      "reachable_2hop_ignoring_hub_rule": 33,
+      "reachable_2hop_with_hub_rule": 33,
+      "retained_in_working_graph": 33
+     },
+     "metrics": {
+      "n_candidates": 1815,
+      "n_heldout_full": 73,
+      "n_heldout_reachable": 33,
+      "n_heldout_in_graph": 33,
+      "base_rate_AP_approx": 0.01818181818181818,
+      "lbp_reltype": {
+       "AP": 0.02541423580051475,
+       "n_found_in_candidates": 33,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.02,
+       "R@50": 0.030303030303030304,
+       "R@50_reachable": 0.030303030303030304,
+       "R@50_full": 0.0136986301369863,
+       "P@100": 0.02,
+       "R@100": 0.06060606060606061,
+       "R@100_reachable": 0.06060606060606061,
+       "R@100_full": 0.0273972602739726
+      },
+      "lbp_norm": {
+       "AP": 0.031228306221078084,
+       "n_found_in_candidates": 33,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "shortest_path": {
+       "AP": 0.0171497970088969,
+       "n_found_in_candidates": 33,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "max_direct_edge": {
+       "AP": 0.023965865883623882,
+       "n_found_in_candidates": 33,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.0,
+       "R@100": 0.0,
+       "R@100_reachable": 0.0,
+       "R@100_full": 0.0
+      },
+      "degree": {
+       "AP": 0.016280087535994088,
+       "n_found_in_candidates": 33,
+       "P@25": 0.0,
+       "R@25": 0.0,
+       "R@25_reachable": 0.0,
+       "R@25_full": 0.0,
+       "P@50": 0.0,
+       "R@50": 0.0,
+       "R@50_reachable": 0.0,
+       "R@50_full": 0.0,
+       "P@100": 0.01,
+       "R@100": 0.030303030303030304,
+       "R@100_reachable": 0.030303030303030304,
+       "R@100_full": 0.0136986301369863
+      }
+     },
+     "lbp": {
+      "lbp_reltype": {
+       "converged": true,
+       "iterations": 42,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0
+       },
+       "h_max": 0.2,
+       "coupling_ratio_2h_mean_weighted_degree": 0.8395197865718096,
+       "mean_effective_weight": 0.8395944503735326,
+       "median_belief_unlabelled": 0.6596799999999636,
+       "frac_unlabelled_above_0.99": 0.01818181818181818
+      },
+      "lbp_norm": {
+       "converged": true,
+       "iterations": 40,
+       "seconds": 0.01,
+       "weights": {
+        "scheme": "norm_reltype",
+        "reltype_weight": {
+         "officer_of": 0.8,
+         "intermediary_of": 0.8,
+         "connected_to": 0.5,
+         "underlying": 0.5
+        },
+        "default": 0.3,
+        "date_bonus": 0.1,
+        "cap": 1.0,
+        "normalisation": "w / sqrt(d_i d_j), d = distinct-neighbour degree in working graph"
+       },
+       "h_max": 0.45,
+       "coupling_ratio_2h_mean_weighted_degree": 0.521887323514622,
+       "mean_effective_weight": 0.23197055033487188,
+       "median_belief_unlabelled": 0.5444038095300399,
+       "frac_unlabelled_above_0.99": 0.0
+      }
+     }
+    }
+   ],
+   "summary": {
+    "n_candidates": {
+     "mean": 1764.2,
+     "sd": 56.01071326094679
+    },
+    "n_heldout_full": {
+     "mean": 73.0,
+     "sd": 0.0
+    },
+    "n_heldout_reachable": {
+     "mean": 29.6,
+     "sd": 5.412947441089743
+    },
+    "n_heldout_in_graph": {
+     "mean": 29.6,
+     "sd": 5.412947441089743
+    },
+    "base_rate_AP_approx": {
+     "mean": 0.016731434476801595,
+     "sd": 0.0026875328197764315
+    },
+    "lbp_reltype": {
+     "AP": {
+      "mean": 0.026182570585688063,
+      "sd": 0.010334312626330883
+     },
+     "n_found_in_candidates": {
+      "mean": 29.6,
+      "sd": 5.412947441089743
+     },
+     "P@25": {
+      "mean": 0.024,
+      "sd": 0.03577708763999664
+     },
+     "R@25": {
+      "mean": 0.018214285714285714,
+      "sd": 0.027675691094370534
+     },
+     "R@25_reachable": {
+      "mean": 0.018214285714285714,
+      "sd": 0.027675691094370534
+     },
+     "R@25_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.01225242727397145
+     },
+     "P@50": {
+      "mean": 0.031999999999999994,
+      "sd": 0.017888543819998316
+     },
+     "R@50": {
+      "mean": 0.05248667998667998,
+      "sd": 0.02203752586069697
+     },
+     "R@50_reachable": {
+      "mean": 0.05248667998667998,
+      "sd": 0.02203752586069697
+     },
+     "R@50_full": {
+      "mean": 0.021917808219178082,
+      "sd": 0.01225242727397145
+     },
+     "P@100": {
+      "mean": 0.024,
+      "sd": 0.00894427190999916
+     },
+     "R@100": {
+      "mean": 0.08018190143190143,
+      "sd": 0.027582306110325833
+     },
+     "R@100_reachable": {
+      "mean": 0.08018190143190143,
+      "sd": 0.027582306110325833
+     },
+     "R@100_full": {
+      "mean": 0.03287671232876712,
+      "sd": 0.01225242727397145
+     }
+    },
+    "lbp_norm": {
+     "AP": {
+      "mean": 0.028466977749315735,
+      "sd": 0.005360824561116721
+     },
+     "n_found_in_candidates": {
+      "mean": 29.6,
+      "sd": 5.412947441089743
+     },
+     "P@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@100": {
+      "mean": 0.004,
+      "sd": 0.005477225575051661
+     },
+     "R@100": {
+      "mean": 0.011964285714285714,
+      "sd": 0.01641012162772521
+     },
+     "R@100_reachable": {
+      "mean": 0.011964285714285714,
+      "sd": 0.01641012162772521
+     },
+     "R@100_full": {
+      "mean": 0.005479452054794521,
+      "sd": 0.0075030487329474805
+     }
+    },
+    "shortest_path": {
+     "AP": {
+      "mean": 0.019787977597453005,
+      "sd": 0.004523099950821344
+     },
+     "n_found_in_candidates": {
+      "mean": 29.6,
+      "sd": 5.412947441089743
+     },
+     "P@25": {
+      "mean": 0.016,
+      "sd": 0.021908902300206645
+     },
+     "R@25": {
+      "mean": 0.01534090909090909,
+      "sd": 0.02159838387357751
+     },
+     "R@25_reachable": {
+      "mean": 0.01534090909090909,
+      "sd": 0.02159838387357751
+     },
+     "R@25_full": {
+      "mean": 0.005479452054794521,
+      "sd": 0.0075030487329474805
+     },
+     "P@50": {
+      "mean": 0.012,
+      "sd": 0.010954451150103323
+     },
+     "R@50": {
+      "mean": 0.021055194805194806,
+      "sd": 0.02026325857104474
+     },
+     "R@50_reachable": {
+      "mean": 0.021055194805194806,
+      "sd": 0.02026325857104474
+     },
+     "R@50_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.007503048732947481
+     },
+     "P@100": {
+      "mean": 0.014000000000000002,
+      "sd": 0.0151657508881031
+     },
+     "R@100": {
+      "mean": 0.04498376623376624,
+      "sd": 0.044956703769067935
+     },
+     "R@100_reachable": {
+      "mean": 0.04498376623376624,
+      "sd": 0.044956703769067935
+     },
+     "R@100_full": {
+      "mean": 0.01917808219178082,
+      "sd": 0.02077500121657959
+     }
+    },
+    "max_direct_edge": {
+     "AP": {
+      "mean": 0.02284505653716991,
+      "sd": 0.004950901118629717
+     },
+     "n_found_in_candidates": {
+      "mean": 29.6,
+      "sd": 5.412947441089743
+     },
+     "P@25": {
+      "mean": 0.016,
+      "sd": 0.021908902300206645
+     },
+     "R@25": {
+      "mean": 0.01534090909090909,
+      "sd": 0.02159838387357751
+     },
+     "R@25_reachable": {
+      "mean": 0.01534090909090909,
+      "sd": 0.02159838387357751
+     },
+     "R@25_full": {
+      "mean": 0.005479452054794521,
+      "sd": 0.0075030487329474805
+     },
+     "P@50": {
+      "mean": 0.012,
+      "sd": 0.010954451150103323
+     },
+     "R@50": {
+      "mean": 0.021055194805194806,
+      "sd": 0.02026325857104474
+     },
+     "R@50_reachable": {
+      "mean": 0.021055194805194806,
+      "sd": 0.02026325857104474
+     },
+     "R@50_full": {
+      "mean": 0.00821917808219178,
+      "sd": 0.007503048732947481
+     },
+     "P@100": {
+      "mean": 0.014000000000000002,
+      "sd": 0.0151657508881031
+     },
+     "R@100": {
+      "mean": 0.04498376623376624,
+      "sd": 0.044956703769067935
+     },
+     "R@100_reachable": {
+      "mean": 0.04498376623376624,
+      "sd": 0.044956703769067935
+     },
+     "R@100_full": {
+      "mean": 0.01917808219178082,
+      "sd": 0.02077500121657959
+     }
+    },
+    "degree": {
+     "AP": {
+      "mean": 0.0150590697099523,
+      "sd": 0.004022633284283237
+     },
+     "n_found_in_candidates": {
+      "mean": 29.6,
+      "sd": 5.412947441089743
+     },
+     "P@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@25_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_reachable": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "R@50_full": {
+      "mean": 0.0,
+      "sd": 0.0
+     },
+     "P@100": {
+      "mean": 0.002,
+      "sd": 0.004472135954999579
+     },
+     "R@100": {
+      "mean": 0.006060606060606061,
+      "sd": 0.013551927136362362
+     },
+     "R@100_reachable": {
+      "mean": 0.006060606060606061,
+      "sd": 0.013551927136362362
+     },
+     "R@100_full": {
+      "mean": 0.0027397260273972603,
+      "sd": 0.006126213636985725
+     }
+    }
+   }
+  }
+ }
+}

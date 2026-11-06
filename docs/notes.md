@@ -768,3 +768,182 @@ What was recovered: dividing the coupling by sqrt(d_i d_j) removes the degree te
 **2. lbp_norm is within one standard deviation of max_direct_edge, a one-line baseline. Why use belief propagation at all?** On this testbed, no strong reason. The test-draw margin is 0.038 AP with sample sd 0.081; on two of seven draws the baseline is ahead. The one measurable difference is the denominator: lbp_norm ranks seed exposure relative to the person's degree and the baseline does not, which is why their top-25 lists differ while their AP does not. The method's advantages, combining several moderate links and routing around unreliable ones, need a graph where such structure exists at a stable coupling; A4 shows that is a degree of order 5, not 500. The claim this project can defend is narrower than the one it set out to make: on dense data the MRF reduces to a normalised propagation and does not beat the strongest-link heuristic.
 
 **3. Your working graph drops 55% of the positives before ranking. Are the numbers meaningful?** Every recall is reported twice for that reason. R@100_full for lbp_norm is 0.22: an analyst using this pipeline would see 22% of the planted group's members in the top 100, with the other 78% lost about equally to the cap (55% never enter the graph) and to the ranking. The cap is forced by the phone and email density of the synthetic background (31,000 nodes one hop from 19 seeds) and the 15,000-node budget that keeps one LBP run under 2.2 minutes; it is applied identically to every method, so the comparison between methods is fair, but the absolute recall is a property of the whole pipeline on this data, and a different cap rule (for example keeping all hop-1 nodes with a repeated link, which B0 suggests) would be the first thing to try next.
+
+## 5. ICIJ
+
+Testbed 2: ICIJ Offshore Leaks with OpenSanctions labels. Code: `src/corroborate/testbeds/icij.py`, `experiments/run_icij.py`, config `experiments/configs/icij.json`, tables `experiments/tables_icij.py`. Results under `results/icij/`, figures `docs/figures/icij_*.png`. Nothing in this section shares a constant, a table or an axis with testbed 1; the testbed-1 findings are carried over only as pre-registered design (saturation scan before fixing h_max, the degree-normalised coupling as a variant from the start, max_direct_edge and sum_direct_edges as baselines, the coupling ratio stated for every LBP run).
+
+### Labels
+
+A positive is an OpenSanctions entity (snapshot 2026-11-04) whose topics include exactly "sanction" and whose schema is Person, Company, Organization or LegalEntity. The file has 2,341 linked entities; 292 carry the "sanction" topic, all 292 have one of the four schemas, and all map to at least one ICIJ node: 292 canonical entities, 577 ICIJ nodes (200 entities with one node, 48 with two, 18 with three, 26 with four or more, the largest with 22), no node claimed by two entities. By ICIJ node type: 494 officers, 74 entities, 7 intermediaries, 2 others. Throughout this section the label means "on a sanctions list in the OpenSanctions snapshot" and nothing more; a node without the label is "not on list". The canonical entity is the unit for splitting and for recall: an entity counts as recovered when any of its nodes is ranked, and its other nodes are skipped in the ranked list.
+
+### Data, deduplication, addresses, hubs
+
+Raw: 2,016,523 nodes (814,344 entities, 771,315 officers, 25,629 intermediaries, 402,246 addresses, 2,989 others; 1,139 node ids appear in two files and are kept once) and 3,339,267 relationships: officer_of 1,720,357; registered_address 832,721; intermediary_of 598,546; same_name_as 104,170; similar 46,761; same_company_as 15,523; connected_to 12,145; same_as 4,272; same_id_as 3,120; underlying 1,308; similar_company_as 203; probably_same_officer_as 132; same_address_as 5; same_intermediary_as 4. start_date is present on 28.4% of rows.
+
+Duplicate-record links removed first: the seven listed types plus same_address_as and same_intermediary_as (the same kind of link, found in the data), 174,181 edges in all. 236 of them touch a positive node and 173 join two positive nodes; all 173 join two nodes of the same canonical entity. That is exactly the leak the rule prevents: a held-out entity's second record linked by same_name_as to its seed record would be one hop from a seed by construction.
+
+registered_address edges dropped by default (832,721; the "addresses kept" row below is the one run with them). After both filters: 2,332,356 edges; 1,595,545 nodes with at least one edge, mean degree 2.38, median 1.
+
+Hub rule, label-free: degree above the 99.9th percentile of the deduplicated address-free graph, which is 84. 1,592 nodes (839 intermediaries, 644 officers, 105 entities, 4 others; maximum degree 36,249). They are never expanded through but stay in the working graph with their edges to included nodes. Positive nodes themselves: median degree 1, mean 2.2, one with no edge at all.
+
+### Working graphs and reachability
+
+Seeds: 50% of the canonical entities (146 of 292), all their ICIJ nodes clamped (about 273 to 290 nodes); the other 146 entities held out. Working graph: every node within 2 hops of a seed node, hubs not expanded. It never approaches the 15,000-node cap: 1,502 to 1,740 nodes and 1,707 to 2,228 edges per draw (dev draws 1,517/1,665, 1,576/2,041, 1,626/2,228), mean degree 2.5, median 1. About 55% of its nodes are officers, 40% entities.
+
+Reachability bound per draw, held-out entities with any node within 2 hops of a seed in the deduplicated graph (ignoring the hub rule / with it; the working graph retains exactly the second number):
+
+      draw        0      1      2      3      4      5      6      7      8      9
+      ignoring   47     47     48     44     50     52     48     50     48     45
+      hub rule   46     46     46     43     46     49     45     49     45     40
+      of 146 held-out entities; the hub rule costs 1 to 5 of them
+
+So about a third of the held-out entities are reachable by any 2-hop method; the other two thirds have no path of length 2 to any seed. Every recall is reported against the retained set (what a method could find), the reachable set (identical here) and the full 146.
+
+### Label-free saturation scan (draw 0, no held-out labels)
+
+Draw-0 working graph, 1,517 nodes, 1,665 edges, prior 0.5. Statistics over unlabelled (non-seed) nodes:
+
+      scheme         h_max   median   max      frac>0.99   rho(belief, degree)   sweeps   2 h <w-deg>
+      reltype        0.01    0.5003   0.5449   0.0000      0.67                  14       0.036
+      reltype        0.02    0.5010   0.5894   0.0000      0.68                  16       0.072
+      reltype        0.05    0.5064   0.7137   0.0000      0.69                  44       0.181
+      reltype        0.1     0.5323   0.9876   0.0000      0.73                  55       0.362
+      reltype        0.2     0.6378   1.0000   0.0088      0.77                  49       0.725
+      reltype        0.3     0.7395   1.0000   0.0370      0.78                  46       1.087
+      reltype        0.45    0.8600   1.0000   0.1407      0.75                  38       1.631
+      norm_reltype   0.01    0.5000   0.5142   0.0000      0.35                  14       0.011
+      norm_reltype   0.1     0.5024   0.6387   0.0000      0.36                  17       0.112
+      norm_reltype   0.2     0.5096   0.7585   0.0000      0.35                  21       0.225
+      norm_reltype   0.3     0.5220   0.8493   0.0000      0.35                  24       0.337
+      norm_reltype   0.45    0.5510   0.9329   0.0000      0.34                  32       0.505
+
+Fixed before any held-out metric: lbp_reltype at h_max 0.2 (the largest scan value with fewer than 1% of unlabelled nodes above 0.99; coupling ratio 0.73 on draw 0, 0.84 averaged over the test draws), lbp_uniform at the same 0.2 (an ablation, not scanned separately; its ratio is 1.0), lbp_norm at 0.45 (no saturation anywhere; 0.45 is the model's ceiling; ratio 0.51). This is the regime testbed 1 could not reach: the raw coupling sits near the stability bound instead of two orders of magnitude below it, and the belief-degree correlation is 0.77 rather than 0.92.
+
+### Corroboration (superadditivity) test, draw 0, no held-out labels
+
+Unlabelled nodes with exactly two seed neighbours against the linear prediction, the sum of the mean excess belief (b - 0.5) of one-seed-neighbour nodes at the same edge weights:
+
+      scheme         ratio   nodes compared (two-nbr / one-nbr)   observed   linear sum   observed / linear
+      reltype        0.725   3 / 122 (no other neighbours)        0.290      0.319        0.91
+      reltype        0.725   34 / 302 (any other neighbours)      0.371      0.435        0.85
+      norm_reltype   0.505   1 / 122                               0.404      0.508        0.79
+      norm_reltype   0.505   13 / 302                              0.271      0.311        0.87
+
+The effect of a second seed neighbour is 85% to 91% of what adding the two single effects would give: sub-additive, not superadditive. The reason is visible in the one-neighbour numbers (an officer_of edge at weight 0.8 or 0.9 moves the belief by 0.16 to 0.23 on its own): the beliefs are already far from 0.5, and the logistic compresses the sum. "Two moderate links beat one strong one" could be tested on only one node (norm_reltype, excess 0.194 for two edges against 0.191 for one edge of the same total weight: equal). So the coupling here is strong enough to be nonlinear, and the nonlinearity goes the wrong way for corroboration: it saturates. The multiplicative mechanism did not engage on this testbed either, for the opposite reason to testbed 1.
+
+### Triviality check (development draws)
+
+      draw   base rate   two_hop_count   degree   max_direct_edge
+      0      0.037       0.133           0.039    0.043
+      1      0.035       0.130           0.027    0.051
+      2      0.035       0.059           0.028    0.061
+
+The task is proximity-trivial. Counting distinct seeds within two hops is the best method on the development draws (and, below, on the test draws) and nothing propagated beats it. Degree is at the base rate, so it is not a degree artefact; it is that held-out entities tend to sit near several seeds (members of the same sanctioned group share officers, intermediaries and shell companies) and a count of nearby seeds captures that directly.
+
+### E1 main comparison
+
+AP, precision and recall over held-out canonical entities; about 1,330 non-seed candidate nodes; base-rate AP about 0.034 (46 retained entities / 1,330 candidates). R@k against retained entities (R@k_reachable is identical, since every reachable entity is retained), R@k_full against all 146. Mean ± sample sd.
+
+Development draws 0 to 2:
+
+      method              AP            P@25          P@50          P@100         R@100         R@100_full
+      lbp_reltype         0.067±0.031   0.133±0.061   0.107±0.064   0.063±0.023   0.138±0.051   0.043±0.016
+      lbp_uniform         0.066±0.027   0.120±0.080   0.093±0.042   0.070±0.020   0.152±0.045   0.048±0.014
+      lbp_norm            0.056±0.003   0.000±0.000   0.000±0.000   0.017±0.015   0.037±0.032   0.011±0.010
+      shortest_path       0.046±0.001   0.053±0.023   0.040±0.020   0.033±0.012   0.072±0.025   0.023±0.008
+      max_direct_edge     0.052±0.009   0.053±0.023   0.040±0.020   0.033±0.012   0.072±0.025   0.023±0.008
+      sum_direct_edges    0.069±0.022   0.120±0.120   0.107±0.064   0.063±0.025   0.138±0.051   0.043±0.016
+      two_hop_count       0.107±0.042   0.160±0.040   0.153±0.090   0.130±0.061   0.283±0.133   0.089±0.042
+      degree              0.031±0.007   0.000±0.000   0.000±0.000   0.013±0.006   0.029±0.013   0.009±0.004
+
+Test draws 3 to 9, run once (`docs/figures/icij_E1_ap.png`):
+
+      method              AP            P@25          P@50          P@100         R@50          R@100         R@50_full     R@100_full
+      lbp_reltype         0.057±0.017   0.097±0.039   0.080±0.016   0.060±0.026   0.088±0.016   0.131±0.050   0.027±0.006   0.041±0.018
+      lbp_uniform         0.060±0.018   0.097±0.039   0.089±0.020   0.066±0.024   0.098±0.022   0.144±0.047   0.030±0.007   0.045±0.016
+      lbp_norm            0.051±0.003   0.000±0.000   0.003±0.008   0.023±0.010   0.003±0.008   0.051±0.021   0.001±0.003   0.016±0.007
+      shortest_path       0.038±0.005   0.040±0.033   0.029±0.020   0.031±0.020   0.032±0.022   0.071±0.049   0.010±0.007   0.022±0.014
+      max_direct_edge     0.045±0.005   0.040±0.033   0.029±0.020   0.031±0.020   0.032±0.022   0.071±0.049   0.010±0.007   0.022±0.014
+      sum_direct_edges    0.072±0.013   0.114±0.054   0.106±0.030   0.064±0.018   0.118±0.036   0.143±0.045   0.036±0.010   0.044±0.012
+      two_hop_count       0.105±0.028   0.177±0.083   0.143±0.064   0.124±0.052   0.156±0.064   0.273±0.110   0.049±0.022   0.085±0.036
+      degree              0.030±0.004   0.000±0.000   0.003±0.008   0.010±0.006   0.003±0.009   0.022±0.012   0.001±0.003   0.007±0.004
+      addresses kept, lbp_reltype      0.049±0.017   (two_hop_count 0.049±0.012, sum_direct_edges 0.055±0.007, max_direct_edge 0.037±0.005; base rate 0.026)
+
+Per-draw AP, top three methods and the raw LBP:
+
+      draw   two_hop_count   sum_direct_edges   lbp_uniform   lbp_reltype
+      3      0.120           0.067              0.047         0.047
+      4      0.118           0.092              0.062         0.058
+      5      0.113           0.087              0.097         0.094
+      6      0.134           0.063              0.056         0.052
+      7      0.114           0.066              0.058         0.055
+      8      0.053           0.072              0.042         0.041
+      9      0.081           0.055              0.057         0.053
+
+LBP regime on the test draws: lbp_reltype coupling ratio 0.84, 42 to 52 sweeps, median unlabelled belief 0.65, 2.0% of unlabelled nodes above 0.99; lbp_uniform ratio 1.01, median 0.69, 3.9% above 0.99; lbp_norm ratio 0.52, 33 to 40 sweeps, median 0.55, none above 0.99. All converged.
+
+What the table says. Everything is weak: the best AP is 0.105 against a base rate of 0.034, and no method puts more than about 18% positives in its top 25. Within that, the ordering is two_hop_count (0.105) > sum_direct_edges (0.072) > lbp_uniform (0.060) ≈ lbp_reltype (0.057) > lbp_norm (0.051) > max_direct_edge (0.045) > shortest_path (0.038) > degree (0.030). The raw LBP is above the base rate and above every single-link baseline but below the count of nearby seeds on 6 of 7 draws, and it equals its own uniform-weight ablation, so the rel_type weights add nothing measurable (the two differ by at most 0.004 on any draw). The degree-normalised variant, the method that rescued testbed 1, is worse than the raw method here (0.051 vs 0.057 AP; P@25 of 0.000 on every draw): on a graph of median degree 1, dividing by sqrt(d_i d_j) mostly penalises the nodes with several seed neighbours, which are exactly the ones to rank first. With addresses kept, every method drops (two_hop_count from 0.105 to 0.049, the raw LBP from 0.057 to 0.049): a shared address puts hundreds of unrelated companies two hops from a seed and dilutes the count.
+
+**Where the main method wins:** against the single-link baselines (max_direct_edge, shortest_path) and degree, by 0.01 to 0.03 AP, consistently across draws. **Where it loses:** to two_hop_count on 6 of 7 draws and to sum_direct_edges on 6 of 7, both by more than the draw-to-draw sd. **Why:** at a coupling ratio of 0.84 LBP is nonlinear and close to saturation (median unlabelled belief 0.65), which compresses exactly the differences between one, two and three seed neighbours that the count baseline keeps; the corroboration test above measured the compression at 0.85 to 0.91 of additive. Reducing h would move LBP toward the linear regime where it becomes sum_direct_edges plus a degree term, which the E2 numbers below are consistent with.
+
+### E2. Seed fraction (test draws 3 to 7, five-method set)
+
+      method            25% seeds (73)   50% (146)       75% (219)
+      lbp_reltype       0.122±0.055      0.061±0.019     0.026±0.010
+      lbp_norm          0.088±0.013      0.052±0.003     0.028±0.005
+      shortest_path     0.066±0.012      0.039±0.005     0.020±0.005
+      max_direct_edge   0.079±0.015      0.045±0.006     0.023±0.005
+      degree            0.062±0.010      0.032±0.003     0.015±0.004
+      held-out / retained / candidates   219 / 48 / 728     146 / 46 / 1,321     73 / 30 / 1,764
+
+AP falls as the seed fraction rises for every method, which is the opposite of testbed 1 and is a denominator effect: with 25% seeds there are 219 held-out entities, 48 of them reachable, in a 728-node candidate set (base rate 0.066); with 75% seeds, 30 reachable among 1,764 candidates (base rate 0.017). Relative to its base rate each method is about the same at every budget (lbp_reltype 1.8x, 1.8x, 1.5x). The ordering lbp_reltype > lbp_norm > max_direct_edge > shortest_path > degree holds at all three budgets (two_hop_count and sum_direct_edges were not in the E2 set).
+
+### E5. Approximation error (draw 0, 30 subgraphs of 12 to 16 nodes by random walk from a seed)
+
+Subgraphs have 0 to 18 independent cycles and VE induced width 1 to 4 (many walks produce trees: 11 of the 30 have no cycle at all); none refused. VE and brute force agree to 4e-15. (`docs/figures/icij_E5_approximation.png`)
+
+      variant        h_max   max |LBP - exact|, mean over subgraphs   worst subgraph   corr with cycles   corr with width   sweeps (max)
+      lbp_reltype    0.2     0.0065                                    0.067            0.61               0.57              65
+      lbp_norm       0.45    0.0005                                    0.0026           0.76               0.67              45
+
+At the raw coupling the loopy approximation error is real: up to 0.067 on a 12-node subgraph with 7 cycles, four orders of magnitude above what testbed 1 showed at its coupling, exactly as the stronger coupling predicts. It is still small relative to the belief differences the ranking uses (0.1 to 0.5), and zero on the tree-shaped subgraphs. The normalised variant, with smaller effective couplings, is ten times more accurate.
+
+### E7. Evidence paths (lbp_reltype, test draw 5, the best test draw of the best non-ablation LBP variant)
+
+Top 10 non-seed nodes by belief, with the cheapest path from the nearest seed (hubs excluded as intermediates). Names are as recorded in the ICIJ files; the label is list membership in the OpenSanctions snapshot. Saved in `results/icij/E7/results.json`; the first two-hop path is drawn in `docs/figures/icij_E7_path.png`.
+
+1. Appleby Services (Bermuda) Ltd. (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, secretary of, dated 2010). belief 1.000
+2. Lee - Antoinett (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, secretary of, dated 2007). belief 1.000
+3. AirBridge Bermuda 3 Limited (held-out, on sanctions list) is connected to Freighter Bermuda Limited (on sanctions list, seed) directly (officer_of, shareholder of, undated). belief 0.999
+4. Altitude 50 Ltd. (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, director / president / vice-president of, 4 records, dated 2006 and 2009). belief 0.998
+5. BRIDGEWATERS (IOM) LIMITED (not on list) is connected to Platifino Limited (on sanctions list, seed) through Joyous Services Limited (not on list; officer_of, shareholder of, dated 2014 / intermediary_of, undated). belief 0.998
+6. CHRISTODOULOS VASSILIADES (not on list) is connected to MIKAIL GUTSERIEV (on sanctions list, seed) through APSHERON INVESTMENTS LIMITED (not on list; officer_of, beneficial owner, undated / intermediary_of, undated). belief 0.997
+7. Rawlins - Ruby L (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, director of, dated 2007). belief 0.997
+8. AirBridge Bermuda Ltd. (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, shareholder of, undated). belief 0.997
+9. Altitude X2 Ltd. (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, director / vice-president of, dated 2006). belief 0.995
+10. Altitude X3 Ltd. (held-out, on sanctions list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, director / vice-president of, dated 2008). belief 0.995
+
+Two of the ten are held-out sanctioned entities (ranks 3 and 10); the other eight are not on list. Eight paths are one hop, two are two hops through an intermediary company. Every step is an officer_of or intermediary_of link at weight 0.8 or 0.9; no top-10 path combines two moderate links (both steps below 0.8) rather than one strong one, and six of the ten targets have two seed neighbours (nodes 1, 3, 4, 8, 9, 10), which is what pushes them above the one-neighbour nodes. The top beliefs are 0.995 to 1.000, the saturation the scan predicted at the top of the list.
+
+The sentences describe recorded corporate roles. A corporate services firm acting as secretary of a listed company, or a director of a company whose principal is listed, is "connected to" that entity in the data; nothing here is evidence of anything beyond the recorded link, and the whole point of the ranking is to say which records are worth a human's review.
+
+Viewer export: `results/icij/E1/viewer.json` (0.56 MB), same eight top-level keys as the VAST export: `testbed` ("icij"), `draw` (5), `method` ("lbp_reltype"), `config`, `graph` (the working-graph summary: node and edge counts, degrees, seed counts, hop counts, cap, node types, hubs in graph, reachability counts), `ranked` (every node of the working graph, since it has fewer than 2,000: rank, node, name, type, status seed / held-out positive / unlabelled, entity id if labelled, scores for all 8 methods), `path_subgraph` (nodes with name, belief, type, status; edges with weight, records, rel_types; the 10 path records with sentences), `residuals` (per-sweep max message change for the three LBP runs).
+
+### What the labels mean, and the known weakness
+
+"On a sanctions list" is list membership in one snapshot of OpenSanctions. It is not a finding about the entity, and absence from the list is not a finding either; the ranked candidates are records that share corporate roles with listed records. The testbed also has a structural limit that no method overcomes: of the 577 positive nodes only 74 (13%) have a direct edge to a positive node of a different entity, and on every draw only 40 to 49 of the 146 held-out entities are within two hops of any seed. The rest are unreachable by every method in this project, so the ceiling on full recall is about a third, and the R@100_full of the best method is 0.085.
+
+### Where the method works and fails here, against testbed 1
+
+Stated separately from the testbed-1 numbers. On ICIJ the stable coupling is strong (ratio 0.5 to 0.84), the graph is sparse (median degree 1), the working graph is small and uncapped, and loopy BP is a genuinely nonlinear propagation with measurable approximation error. Those were the conditions under which testbed 1's analysis predicted the corroboration mechanism could engage. It did not: the nonlinearity at this coupling is saturation of the belief, which compresses the difference between one and three seed neighbours, and the simplest count of seeds within two hops beats LBP on 6 of 7 test draws. The degree normalisation that fixed testbed 1 hurts here, because degree is not the confound on a sparse graph and the normalisation removes the very signal (several seed neighbours) that works.
+
+So across the two testbeds: on a dense graph the raw method reduces to degree and must be normalised, after which it ties a strongest-link heuristic; on a sparse graph with a strong stable coupling the raw method is above the single-link heuristics but below a seed count, and normalisation hurts. In neither case did the product of messages across independent links deliver a ranking that a one-line baseline did not.
+
+### Three questions a sceptical reviewer would ask
+
+**1. Two-hop seed count beats your method on both the development and the test draws. Why report LBP as the method?** Because that is the result. LBP was pre-registered as the method, two_hop_count as a baseline, and the baseline won: AP 0.105 against 0.057, on 6 of 7 test draws, by more than the sd. The notes say the task is proximity-trivial in the first paragraph of the results. What LBP adds on this testbed is a ranking that also uses link type and an evidence path per candidate; what it does not add is accuracy.
+
+**2. Your h_max for the raw method was chosen at the edge of saturation. Isn't a smaller coupling better?** The rule was fixed before the labels were used: the largest scan value with under 1% of unlabelled nodes saturated. E2 and the corroboration test both suggest that a smaller h would make LBP behave more like sum_direct_edges (AP 0.072), which is better than the 0.057 obtained, and a reader is right to suspect that the label-free rule did not pick the best coupling. Changing it now would be tuning on the test draws, so it stays as a stated limitation: the saturation rule finds a stable coupling, not a good one.
+
+**3. Only a third of the held-out entities are reachable. Is anything here meaningful?** The absolute numbers are small for that reason, and they are reported against the full set so the ceiling is visible (R@100_full at most 0.085). The comparisons between methods are made on the same candidate set and the same reachable positives, so the ordering is meaningful; the recall an analyst would get from this pipeline is not, and the unreachable two thirds are the first thing to address, for example with the duplicate-record links used for entity resolution before the split rather than deleted.

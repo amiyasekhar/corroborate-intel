@@ -533,7 +533,8 @@ def edge_details(ctx: Context, pairs) -> dict:
 
 def best_test_run(ctx: Context) -> tuple[str, int]:
     e1 = json.loads((OUT / "E1" / "results.json").read_text())
-    lbp_names = [m["name"] for m in ctx.cfg["methods"] if m["kind"] == "lbp"]
+    # the uniform scheme is an ablation, not a variant: excluded from the choice
+    lbp_names = [m["name"] for m in ctx.cfg["methods"] if m["kind"] == "lbp" and m["scheme"] != "uniform"]
     split = "test" if "summary_test" in e1 else "dev"
     best = max(lbp_names, key=lambda k: e1[f"summary_{split}"][k]["AP"]["mean"])
     draw = max([r for r in e1["runs"] if r["split"] == split], key=lambda r: r["metrics"][best]["AP"])["draw"]
@@ -587,7 +588,8 @@ def E7(ctx: Context, draws):
         tgt, seed = gid(t), gid(path[0]) if path else None
         mids = path[1:-1]
         def desc(s):
-            rt = sorted(set(s["rel_types"])); yrs = sorted({d[:4] for d in s["start_dates"] if d})
+            import re as _re
+            rt = sorted(set(s["rel_types"])); yrs = sorted({m.group(0) for d in s["start_dates"] if d for m in [_re.search(r"(19|20)\d\d", d)] if m})
             return ", ".join(rt) + (f", dated {'/'.join(yrs)}" if yrs else ", undated")
         if len(path) == 2:
             sentence = f"{names.get(tgt) or tgt} ({status(t)}) is connected to {names.get(seed) or seed} (on sanctions list, seed) directly ({desc(steps[0])})."
