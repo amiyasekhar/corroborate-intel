@@ -1,0 +1,154 @@
+{
+  "testbed": "icij",
+  "draws": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "dev_draws": [
+    0,
+    1,
+    2
+  ],
+  "test_draws": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "hops": 2,
+  "max_nodes": 15000,
+  "hub_percentile": 99.9,
+  "address_edges": "drop",
+  "seed_fraction": 0.5,
+  "prior": 0.5,
+  "damping": 0.5,
+  "max_iter": 200,
+  "tol": 1e-06,
+  "methods": [
+    {
+      "name": "lbp_reltype",
+      "kind": "lbp",
+      "scheme": "reltype",
+      "h_max": 0.2,
+      "note": "raw; h_max 0.2 = largest scan value with fraction above 0.99 below 0.01 (0.0088); coupling ratio 0.73"
+    },
+    {
+      "name": "lbp_uniform",
+      "kind": "lbp",
+      "scheme": "uniform",
+      "h_max": 0.2,
+      "note": "ablation; same h_max as lbp_reltype"
+    },
+    {
+      "name": "lbp_norm",
+      "kind": "lbp",
+      "scheme": "norm_reltype",
+      "h_max": 0.45,
+      "note": "degree-normalised coupling; no saturation at any scan value, 0.45 is the model's ceiling (h < 0.5); coupling ratio 0.51"
+    },
+    {
+      "name": "shortest_path",
+      "kind": "shortest_path",
+      "scheme": "reltype"
+    },
+    {
+      "name": "max_direct_edge",
+      "kind": "max_direct_edge",
+      "scheme": "reltype"
+    },
+    {
+      "name": "sum_direct_edges",
+      "kind": "sum_direct_edges",
+      "scheme": "reltype"
+    },
+    {
+      "name": "two_hop_count",
+      "kind": "two_hop_count"
+    },
+    {
+      "name": "degree",
+      "kind": "degree"
+    }
+  ],
+  "precision_at": [
+    25,
+    50,
+    100
+  ],
+  "SCAN": {
+    "draw": 0,
+    "h_max": [
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.45
+    ],
+    "saturation_limit": 0.01
+  },
+  "E2": {
+    "seed_fractions": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "draws": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "methods": [
+      "lbp_reltype",
+      "lbp_norm",
+      "shortest_path",
+      "max_direct_edge",
+      "degree"
+    ]
+  },
+  "E5": {
+    "draw": 0,
+    "n_subgraphs": 30,
+    "size_min": 12,
+    "size_max": 16,
+    "max_width": 12,
+    "rng_seed": 0
+  },
+  "E7": {
+    "draw": null,
+    "method": null,
+    "top_k": 10
+  },
+  "E6": {
+    "noise_levels": [
+      0.0,
+      0.25,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "methods": [
+      "lbp_reltype",
+      "lbp_norm",
+      "shortest_path",
+      "max_direct_edge",
+      "degree"
+    ]
+  },
+  "_protocol": "Draws 0-2 development, 3-9 test. h_max per LBP variant is fixed from the label-free saturation scan on the draw-0 working graph and committed before any held-out metric is computed. Constants are ICIJ-specific; no VAST constants are reused.",
+  "_h_max_fixed_from": "results/icij/SCAN/results.json, draw-0 working graph, no held-out labels; fixed before TRIV/E1"
+}
