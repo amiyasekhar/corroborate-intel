@@ -155,7 +155,7 @@
   "_protocol": "Draws 0-2 development, 3-9 test. h_max per LBP variant is fixed from the label-free saturation scan on the draw-0 working graph and committed before any held-out metric is computed. Constants are ICIJ-specific; no VAST constants are reused.",
   "_h_max_fixed_from": "results/icij/SCAN/results.json, draw-0 working graph, no held-out labels; fixed before TRIV/E1"
  },
- "run_at": "2026-11-05 19:39:51",
+ "run_at": "2026-11-06 10:59:36",
  "graph": {
   "nodes": 2016523,
   "edges_after_filters": 2332356,
@@ -283,11 +283,13 @@
  "paths": [
   {
    "target": 80000191,
-   "target_name": "Appleby Services (Bermuda) Ltd.",
+   "target_name": null,
+   "target_display": "intermediary 80000191",
    "target_status": "not on list",
    "belief": 0.9999986536447296,
    "nearest_seed": 82007646,
    "seed_name": "AirBridge Bermuda 2 Limited",
+   "seed_display": "AirBridge Bermuda 2 Limited",
    "cost": 0.10536131060959913,
    "nodes_expanded": 282,
    "path": [
@@ -316,18 +318,20 @@
      ]
     }
    ],
-   "sentence": "Appleby Services (Bermuda) Ltd. (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2010).",
+   "sentence": "intermediary 80000191 (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2010).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 2
   },
   {
    "target": 80091456,
-   "target_name": "Lee - Antoinett",
+   "target_name": null,
+   "target_display": "officer 80091456",
    "target_status": "not on list",
    "belief": 0.999989040052885,
    "nearest_seed": 82007646,
    "seed_name": "AirBridge Bermuda 2 Limited",
+   "seed_display": "AirBridge Bermuda 2 Limited",
    "cost": 0.10536131060959913,
    "nodes_expanded": 282,
    "path": [
@@ -356,7 +360,7 @@
      ]
     }
    ],
-   "sentence": "Lee - Antoinett (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2007).",
+   "sentence": "officer 80091456 (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2007).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 1
@@ -364,10 +368,12 @@
   {
    "target": 82008703,
    "target_name": "AirBridge Bermuda 3 Limited",
+   "target_display": "AirBridge Bermuda 3 Limited",
    "target_status": "held-out, on sanctions list",
    "belief": 0.9993176829665424,
    "nearest_seed": 80009703,
    "seed_name": "Freighter Bermuda Limited",
+   "seed_display": "Freighter Bermuda Limited",
    "cost": 0.22341842715004026,
    "nodes_expanded": 307,
    "path": [
@@ -403,11 +409,13 @@
   },
   {
    "target": 82007014,
-   "target_name": "Altitude 50 Ltd.",
+   "target_name": null,
+   "target_display": "entity 82007014",
    "target_status": "not on list",
    "belief": 0.9981487618940491,
    "nearest_seed": 80128910,
    "seed_name": "Studhalter - Alexander Walter",
+   "seed_display": "Studhalter - Alexander Walter",
    "cost": 0.10536092818480867,
    "nodes_expanded": 282,
    "path": [
@@ -445,18 +453,20 @@
      ]
     }
    ],
-   "sentence": "Altitude 50 Ltd. (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, dated 2006/2009).",
+   "sentence": "entity 82007014 (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, dated 2006/2009).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 2
   },
   {
    "target": 11002409,
-   "target_name": "BRIDGEWATERS (IOM) LIMITED",
+   "target_name": null,
+   "target_display": "intermediary 11002409",
    "target_status": "not on list",
    "belief": 0.9981104968254596,
    "nearest_seed": 12119795,
    "seed_name": "Platifino  Limited",
+   "seed_display": "Platifino  Limited",
    "cost": 0.3890351025516901,
    "nodes_expanded": 392,
    "path": [
@@ -503,18 +513,20 @@
      ]
     }
    ],
-   "sentence": "BRIDGEWATERS (IOM) LIMITED (not on list) is connected to Platifino  Limited (on sanctions list, seed) through Joyous Services Limited (not on list; officer_of, dated 2014 / intermediary_of, undated).",
+   "sentence": "intermediary 11002409 (not on list) is connected to Platifino  Limited (on sanctions list, seed) through entity 10149949 (not on list; officer_of, dated 2014 / intermediary_of, undated).",
    "hops": 2,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 0
   },
   {
    "target": 240090001,
-   "target_name": "CHRISTODOULOS VASSILIADES",
+   "target_name": null,
+   "target_display": "intermediary 240090001",
    "target_status": "not on list",
    "belief": 0.9973844523704355,
    "nearest_seed": 240100015,
    "seed_name": "MIKAIL GUTSERIEV",
+   "seed_display": "MIKAIL GUTSERIEV",
    "cost": 0.5761127607120844,
    "nodes_expanded": 528,
    "path": [
@@ -561,18 +573,20 @@
      ]
     }
    ],
-   "sentence": "CHRISTODOULOS VASSILIADES (not on list) is connected to MIKAIL GUTSERIEV (on sanctions list, seed) through APSHERON INVESTMENTS LIMITED (not on list; officer_of, undated / intermediary_of, undated).",
+   "sentence": "intermediary 240090001 (not on list) is connected to MIKAIL GUTSERIEV (on sanctions list, seed) through entity 240080011 (not on list; officer_of, undated / intermediary_of, undated).",
    "hops": 2,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 0
   },
   {
    "target": 80116007,
-   "target_name": "Rawlins - Ruby L",
+   "target_name": null,
+   "target_display": "officer 80116007",
    "target_status": "not on list",
    "belief": 0.996984836368337,
    "nearest_seed": 82007646,
    "seed_name": "AirBridge Bermuda 2 Limited",
+   "seed_display": "AirBridge Bermuda 2 Limited",
    "cost": 0.10536131060959913,
    "nodes_expanded": 282,
    "path": [
@@ -601,18 +615,20 @@
      ]
     }
    ],
-   "sentence": "Rawlins - Ruby L (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2007).",
+   "sentence": "officer 80116007 (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, dated 2007).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 1
   },
   {
    "target": 82006167,
-   "target_name": "AirBridge Bermuda Ltd.",
+   "target_name": null,
+   "target_display": "entity 82006167",
    "target_status": "not on list",
    "belief": 0.996856877492814,
    "nearest_seed": 80007646,
    "seed_name": "AirBridge Bermuda 2 Limited",
+   "seed_display": "AirBridge Bermuda 2 Limited",
    "cost": 0.2236635635525239,
    "nodes_expanded": 307,
    "path": [
@@ -641,18 +657,20 @@
      ]
     }
    ],
-   "sentence": "AirBridge Bermuda Ltd. (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, undated).",
+   "sentence": "entity 82006167 (not on list) is connected to AirBridge Bermuda 2 Limited (on sanctions list, seed) directly (officer_of, undated).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 1
   },
   {
    "target": 82007362,
-   "target_name": "Altitude X2 Ltd.",
+   "target_name": null,
+   "target_display": "entity 82007362",
    "target_status": "not on list",
    "belief": 0.9951792585622491,
    "nearest_seed": 80128910,
    "seed_name": "Studhalter - Alexander Walter",
+   "seed_display": "Studhalter - Alexander Walter",
    "cost": 0.10536092818480867,
    "nodes_expanded": 282,
    "path": [
@@ -684,7 +702,7 @@
      ]
     }
    ],
-   "sentence": "Altitude X2 Ltd. (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, dated 2006).",
+   "sentence": "entity 82007362 (not on list) is connected to Studhalter - Alexander Walter (on sanctions list, seed) directly (officer_of, dated 2006).",
    "hops": 1,
    "two_moderate_links_not_one_strong": false,
    "n_seed_neighbours": 2
@@ -692,10 +710,12 @@
   {
    "target": 82008801,
    "target_name": "Altitude X3 Ltd.",
+   "target_display": "Altitude X3 Ltd.",
    "target_status": "held-out, on sanctions list",
    "belief": 0.9947217605799958,
    "nearest_seed": 80128910,
    "seed_name": "Studhalter - Alexander Walter",
+   "seed_display": "Studhalter - Alexander Walter",
    "cost": 0.10536092818480867,
    "nodes_expanded": 282,
    "path": [

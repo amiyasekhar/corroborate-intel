@@ -531,6 +531,16 @@ def edge_details(ctx: Context, pairs) -> dict:
     return out
 
 
+def display_name(ctx: Context, node_id: int, names: dict) -> str:
+    """Privacy rule (CLAUDE.md): a name only for nodes on the sanctions list; every
+    other node is shown as its node type and ICIJ id."""
+    if node_id in ctx.lab.node_entity:
+        nm = names.get(node_id)
+        return nm if nm else f"listed node {node_id}"
+    loc = int(ctx.g.local(np.array([node_id]))[0])
+    return f"{NODE_TYPE_NAME[int(ctx.g.node_type[loc])]} {node_id}"
+
+
 def best_test_run(ctx: Context) -> tuple[str, int]:
     e1 = json.loads((OUT / "E1" / "results.json").read_text())
     # the uniform scheme is an ablation, not a variant: excluded from the choice
@@ -566,7 +576,7 @@ def E7(ctx: Context, draws):
         path, cost, expanded = evidence_path(wg.n + 1, v_edges, v_w, v_b, wg.n, int(t))
         raw_paths.append((int(t), path[1:], cost, expanded))
     all_ids = {gid(p) for _, path, _, _ in raw_paths for p in path} | {gid(t) for t, _, _, _ in raw_paths}
-    names = node_names(all_ids)
+    names = node_names([i for i in all_ids if i in ctx.lab.node_entity])  # privacy rule: names only for listed nodes
     pairs = [(gid(a), gid(b)) for _, path, _, _ in raw_paths for a, b in zip(path, path[1:])]
     details = edge_details(ctx, pairs)
     def status(p):
@@ -587,19 +597,22 @@ def E7(ctx: Context, draws):
         # sentence: "X (not on list) is connected to Y (on sanctions list) through Z (officer_of, dated 2009)"
         tgt, seed = gid(t), gid(path[0]) if path else None
         mids = path[1:-1]
+        dn = lambda nid: display_name(ctx, nid, names)
+        listed = lambda nid: nid in ctx.lab.node_entity
         def desc(s):
             import re as _re
             rt = sorted(set(s["rel_types"])); yrs = sorted({m.group(0) for d in s["start_dates"] if d for m in [_re.search(r"(19|20)\d\d", d)] if m})
             return ", ".join(rt) + (f", dated {'/'.join(yrs)}" if yrs else ", undated")
         if len(path) == 2:
-            sentence = f"{names.get(tgt) or tgt} ({status(t)}) is connected to {names.get(seed) or seed} (on sanctions list, seed) directly ({desc(steps[0])})."
+            sentence = f"{dn(tgt)} ({status(t)}) is connected to {dn(seed)} (on sanctions list, seed) directly ({desc(steps[0])})."
         elif len(path) > 2:
-            via = "; ".join(f"{names.get(gid(p)) or gid(p)} ({status(p)}; {desc(steps[i])} / {desc(steps[i + 1])})" for i, p in enumerate(mids))
-            sentence = f"{names.get(tgt) or tgt} ({status(t)}) is connected to {names.get(seed) or seed} (on sanctions list, seed) through {via}."
+            via = "; ".join(f"{dn(gid(p))} ({status(p)}; {desc(steps[i])} / {desc(steps[i + 1])})" for i, p in enumerate(mids))
+            sentence = f"{dn(tgt)} ({status(t)}) is connected to {dn(seed)} (on sanctions list, seed) through {via}."
         else:
-            sentence = f"{names.get(tgt) or tgt} ({status(t)}): no path to a seed."
+            sentence = f"{dn(tgt)} ({status(t)}): no path to a seed."
         two_moderate = len(steps) >= 2 and all(s["reltype_weight"] < 0.8 for s in steps)
-        paths.append({"target": tgt, "target_name": names.get(tgt), "target_status": status(t), "belief": float(main[t]), "nearest_seed": seed, "seed_name": names.get(seed) if seed else None,
+        paths.append({"target": tgt, "target_name": names.get(tgt) if listed(tgt) else None, "target_display": dn(tgt), "target_status": status(t), "belief": float(main[t]),
+                      "nearest_seed": seed, "seed_name": (names.get(seed) if seed and listed(seed) else None), "seed_display": dn(seed) if seed else None,
                       "cost": cost, "nodes_expanded": expanded, "path": [gid(p) for p in path], "path_beliefs": [float(main[p]) for p in path], "steps": steps,
                       "sentence": sentence, "hops": len(steps), "two_moderate_links_not_one_strong": two_moderate,
                       "n_seed_neighbours": int(sum(1 for a, b in wg.ce.pairs if (a == t and b in set(wg.seeds_local.tolist())) or (b == t and a in set(wg.seeds_local.tolist()))))})
@@ -623,7 +636,7 @@ def fig_E7(p):
     nx.draw_networkx_nodes(G, pos, nodelist=path["path"], node_color=colors, node_size=1100, ax=ax)
     nx.draw_networkx_labels(G, pos, {n: f"{n}\nb={b:.3f}" for n, b in zip(path["path"], path["path_beliefs"])}, font_size=7, ax=ax)
     nx.draw_networkx_edges(G, pos, ax=ax); nx.draw_networkx_edge_labels(G, pos, nx.get_edge_attributes(G, "label"), font_size=7, ax=ax)
-    ax.set_title(f"ICIJ E7 ({p['method']}, draw {p['draw']}): {path['target_status']} target {path['target']}, cost {path['cost']:.2f}", fontsize=9); ax.axis("off")
+    ax.set_title(f"ICIJ E7 ({p['method']}, draw {p['draw']}): {path['target_status']} target {path['target_display']}, cost {path['cost']:.2f}\n(ids only; names shown only for listed nodes)", fontsize=8); ax.axis("off")
     fig.tight_layout(); fig.savefig(FIG / "icij_E7_path.png", dpi=150); plt.close(fig)
 
 
@@ -638,7 +651,8 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
         return "held-out positive" if ctx.lab.node_entity.get(gid(p)) in held else "unlabelled"
     order = rank_order(main, wg.draw)
     keep = list(dict.fromkeys([int(i) for i in order[:2000]] + [i for i in range(wg.n) if i in seeds or status(i) == "held-out positive"]))
-    rows = [{"rank": r + 1, "node": gid(i), "name": names.get(gid(i)), "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i),
+    rows = [{"rank": r + 1, "node": gid(i), "name": names.get(gid(i)) if gid(i) in ctx.lab.node_entity else None, "display": display_name(ctx, gid(i), names),
+             "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i),
              "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}} for r, i in enumerate(keep)]
     pn = {n for p in paths for n in p["path"]}
     pos_local = {gid(i): i for i in range(wg.n) if gid(i) in pn}
@@ -646,7 +660,7 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
                   "rel_types": [rt for rt in wg.ce.rel_types if (int(wg.ce.reltype_mask[k]) >> wg.ce.rel_types.index(rt)) & 1]}
                  for k, (a, b) in enumerate(wg.ce.pairs) if gid(a) in pn and gid(b) in pn]
     viewer = {"testbed": "icij", "draw": wg.draw, "method": main_name, "config": cfg, "graph": graph_summary(ctx, wg), "ranked": rows,
-              "path_subgraph": {"nodes": [{"node": n, "name": names.get(n), "belief": float(main[pos_local[n]]), "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[pos_local[n]]])],
+              "path_subgraph": {"nodes": [{"node": n, "name": names.get(n) if n in ctx.lab.node_entity else None, "display": display_name(ctx, n, names), "belief": float(main[pos_local[n]]), "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[pos_local[n]]])],
                                            "status": status(pos_local[n])} for n in sorted(pn)], "edges": sub_edges, "paths": paths},
               "residuals": {k: v["residuals"] for k, v in info.items()}}
     p = OUT / "E1" / "viewer.json"; p.parent.mkdir(parents=True, exist_ok=True)

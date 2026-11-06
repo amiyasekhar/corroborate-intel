@@ -24,3 +24,7 @@ Damped log-space Loopy Belief Propagation (sum-product) on a pairwise binary Mar
 - Tests for every algorithm. LBP must equal exact inference on trees to 1e-8.
 - Writing style for any text: plain, specific, no em dashes, no filler.
 - After each implementation step, write a short EXPLAIN section in docs/notes.md: what was built, the equations, one worked example, what could go wrong. The student will be examined on this.
+
+## Privacy rule for real-data testbeds (ICIJ, and any later real-data work)
+- In every committed artifact (notes, results JSON, viewer JSON, figures, the paper, the viewer UI), a name is shown only for nodes that are on the sanctions list in the OpenSanctions snapshot; those are public list records. Every node not on the list is shown as its ICIJ node id and node type (for example "officer 80000191"), never by name.
+- A test must fail if any committed ICIJ artifact contains a name for a node that is not on the list. Full-name versions, if kept at all, live only under gitignored paths.
