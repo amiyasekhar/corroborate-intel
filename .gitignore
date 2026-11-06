@@ -14,3 +14,13 @@ data/raw/
 /vast2020/
 *.zip
 data/interim/
+
+# LaTeX build outputs (docs/report)
+docs/report/*.aux
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.log
+docs/report/*.out
+docs/report/*.fls
+docs/report/*.fdb_latexmk
+docs/report/main.pdf

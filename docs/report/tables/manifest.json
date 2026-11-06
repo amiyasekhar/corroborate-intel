@@ -1,0 +1,128 @@
+[
+ {
+  "label": "tab:vast_e1_test",
+  "file": "tables/vast_e1_test.tex",
+  "wide": true,
+  "source": "results/vast2020/E1/results.json"
+ },
+ {
+  "label": "tab:vast_e1_raw",
+  "file": "tables/vast_e1_raw.tex",
+  "wide": true,
+  "source": "results/vast2020/E1_raw/results.json"
+ },
+ {
+  "label": "tab:vast_perdraw",
+  "file": "tables/vast_perdraw.tex",
+  "wide": false,
+  "source": "results/vast2020/E1/results.json"
+ },
+ {
+  "label": "tab:vast_e2",
+  "file": "tables/vast_e2.tex",
+  "wide": false,
+  "source": "results/vast2020/E2/results.json"
+ },
+ {
+  "label": "tab:vast_e3",
+  "file": "tables/vast_e3.tex",
+  "wide": true,
+  "source": "results/vast2020/E3/results.json"
+ },
+ {
+  "label": "tab:vast_e4",
+  "file": "tables/vast_e4.tex",
+  "wide": false,
+  "source": "results/vast2020/E4/results.json"
+ },
+ {
+  "label": "tab:vast_e5",
+  "file": "tables/vast_e5.tex",
+  "wide": true,
+  "source": "results/vast2020/E5/results.json"
+ },
+ {
+  "label": "tab:vast_e6",
+  "file": "tables/vast_e6.tex",
+  "wide": true,
+  "source": "results/vast2020/E6/results.json"
+ },
+ {
+  "label": "tab:vast_failure",
+  "file": "tables/vast_failure.tex",
+  "wide": false,
+  "source": "results/vast2020/A1/results.json, results/vast2020/A2/results.json, results/vast2020/A3/results.json, results/vast2020/B0/results.json, results/vast2020/B1/results.json, results/vast2020/B2/results.json"
+ },
+ {
+  "label": "tab:vast_a1",
+  "file": "tables/vast_a1.tex",
+  "wide": false,
+  "source": "results/vast2020/A1/results.json"
+ },
+ {
+  "label": "tab:vast_a4",
+  "file": "tables/vast_a4.tex",
+  "wide": false,
+  "source": "results/vast2020/A4/results.json"
+ },
+ {
+  "label": "tab:icij_triv",
+  "file": "tables/icij_triv.tex",
+  "wide": false,
+  "source": "results/icij/TRIV/results.json"
+ },
+ {
+  "label": "tab:icij_reach",
+  "file": "tables/icij_reach.tex",
+  "wide": true,
+  "source": "results/icij/E1/results.json"
+ },
+ {
+  "label": "tab:icij_scan",
+  "file": "tables/icij_scan.tex",
+  "wide": false,
+  "source": "results/icij/SCAN/results.json"
+ },
+ {
+  "label": "tab:icij_superadd",
+  "file": "tables/icij_superadd.tex",
+  "wide": true,
+  "source": "results/icij/SCAN/results.json"
+ },
+ {
+  "label": "tab:icij_e1_test",
+  "file": "tables/icij_e1_test.tex",
+  "wide": true,
+  "source": "results/icij/E1/results.json, results/icij/E1_addr/results.json"
+ },
+ {
+  "label": "tab:icij_perdraw",
+  "file": "tables/icij_perdraw.tex",
+  "wide": true,
+  "source": "results/icij/E1/results.json"
+ },
+ {
+  "label": "tab:icij_e2",
+  "file": "tables/icij_e2.tex",
+  "wide": false,
+  "source": "results/icij/E2/results.json"
+ },
+ {
+  "label": "tab:icij_e5",
+  "file": "tables/icij_e5.tex",
+  "wide": true,
+  "source": "results/icij/E5/results.json"
+ },
+ {
+  "label": "tab:icij_e6",
+  "file": "tables/icij_e6.tex",
+  "wide": true,
+  "source": "results/icij/E6/results.json"
+ },
+ {
+  "label": "tab:configs",
+  "file": "tables/configs.tex",
+  "wide": true,
+  "source": "results/vast2020/E1/results.json, results/icij/E1/results.json"
+ }
+]

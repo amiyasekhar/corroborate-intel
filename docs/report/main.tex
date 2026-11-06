@@ -1,0 +1,370 @@
+% main.tex: report skeleton, AAAI 2027 author kit (camera-ready preamble).
+% Kit provenance: docs/report/vendor/AUTHORKIT.md.
+% Scaffolding only. Every sentence is written by the author. Sections hold
+% LaTeX comments pointing at notes sections, results folders, figures and
+% tables. Captions are identifiers only. Figures: scripts/make_figures.py.
+% Tables: scripts/make_tables.py. Claim check: scripts/check_claims.py.
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath}
+\pdfinfo{
+/TemplateVersion (2027.2)
+}
+\setcounter{secnumdepth}{0}
+
+\title{TITLE PLACEHOLDER}
+\author{
+    Amiya Sekhar
+}
+\affiliations{
+    Northeastern University
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% ABSTRACT: written by the author.
+% Numbers allowed here are checked by scripts/check_claims.py against results/ and tables/.
+% Pointers: docs/report/OUTLINE.md, section "Abstract".
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}
+% Problem statement: CLAUDE.md "Problem"; docs/notes.md (no single section; see OUTLINE.md).
+% Testbeds and their roles: CLAUDE.md "Testbeds".
+% Privacy rule and language rule: CLAUDE.md "Privacy rule for real-data testbeds", "Rules / Language".
+% Pointers: docs/report/OUTLINE.md, section "Introduction".
+
+% ===========================================================================
+\section{Background}
+% docs/notes.md section 1 "Model and inference":
+%   pairwise binary MRF and joint distribution; homophily edge potential, w = 0 uniform;
+%   sum-product message update; log space; cavity trick; damping;
+%   variable elimination with min-degree order and induced width;
+%   the three stated limits (no convergence guarantee on cycles, beliefs not calibrated, double counting).
+%   Worked 3-node example (notes 1).
+% docs/notes.md section 2 "Baselines and toy results":
+%   baselines (2-hop count, weighted shortest path, degree; later max_direct_edge, sum_direct_edges from notes 4a/A5);
+%   evidence-path objective and uniform-cost search (not A* without an admissible heuristic);
+%   metrics P@k, R@k, AP with seeded tie-break.
+% Code: src/corroborate/{model,lbp,exact,baselines,paths,metrics}.py. Tests: tests/test_core.py, tests/test_baselines_paths_metrics.py.
+% Cites: pearl1988probabilistic, murphy1999loopy, yedidia2003understanding, russell2020artificial.
+
+% ===========================================================================
+\section{Related Work}
+% Only references.bib entries. Linearised / guilt-by-association propagation:
+%   koutra2011unifying, gatterbauer2015linearized; normalised label propagation: zhou2004learning;
+%   applications: akoglu2013opinion, wang2017gang.
+% Linear-regime analysis that uses these: docs/notes.md section 4a (A2), section 4b (B1, B5).
+
+% ===========================================================================
+\section{Project Description}
+% Testbed 1 data: docs/notes.md section 3 (archive reader, cleaning counts, node types, checks 1 to 5);
+%   src/corroborate/testbeds/{mc1zip,vast2020}.py; results/vast2020/checks.json.
+%   Weight schemes and constants: notes 3; tab:configs.
+%   Decisions D1 (person metric), D2 (no expansion through hubs), D3 (cap and timing): notes 4.
+%   Fixed inference config and reasons: notes 4.
+%   Pre-registered variants B1 (degree-normalised), B2 (evidence threshold, sparsify-then-expand),
+%   B3 (pseudo-negatives): notes 4a; commit 7d395db; tab:configs.
+%   Dev/test protocol (draws 0-2 dev, 3-9 test): notes 4a, experiments/configs/vast2020.json.
+% Testbed 2 data: docs/notes.md section 5 "Labels", "Data, deduplication, addresses, hubs",
+%   "Working graphs and reachability"; src/corroborate/testbeds/icij.py.
+%   Label definition, dedup (174,181 edges), hub rule, reltype weights, entity split: notes 5; tab:configs.
+%   Pre-registration: commit 84d3c05; experiments/configs/icij.json.
+% Privacy rule: CLAUDE.md; tests/test_icij_privacy.py.
+% Data sources: vast2020mc1, varepository, icij_offshoreleaks, opensanctions_default.
+
+\begin{table*}[t]
+\centering
+\caption{tab:configs}
+\input{tables/configs.tex}
+\end{table*}
+
+% ===========================================================================
+\section{Experiments}
+
+\subsection{Testbed 1: VAST 2020 Mini-Challenge 1}
+% Sources: docs/notes.md sections 3, 4, 4a, 4b; results/vast2020/*.
+% Never on the same axes or in the same table as testbed 2.
+% A1 phase diagram: fig:vast_a1, tab:vast_a1 (results/vast2020/A1).
+% A2 linear expansion, A3 exact marginals track degree, B0/B1/B2 scans: tab:vast_failure (results/vast2020/A2, A3, B0, B1, B2).
+% A4 toy transition: fig:vast_a4, tab:vast_a4 (results/vast2020/A4).
+% B0 seed-pair evidence: fig:vast_b0 (results/vast2020/B0).
+% E1 raw (10 draws): tab:vast_e1_raw (results/vast2020/E1_raw).
+% E1 variants, test draws 3-9: tab:vast_e1_test, fig:vast_e1_pr, tab:vast_perdraw (results/vast2020/E1).
+% E2 seed budget: fig:vast_e2, tab:vast_e2. E3 sweep: fig:vast_e3, tab:vast_e3.
+% E4 convergence: fig:vast_e4, tab:vast_e4. E5 approximation: fig:vast_e5, tab:vast_e5.
+% E6 noise: fig:vast_e6, tab:vast_e6. E7 path: fig:vast_e7 (results/vast2020/E7, viewer results/vast2020/E1/viewer.json).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/vast_A1_phase_diagram.png}
+\caption{fig:vast\_a1}
+\label{fig:vast_a1}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_a1}
+\input{tables/vast_a1.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_failure}
+\input{tables/vast_failure.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_A4_toy_transition.png}
+\caption{fig:vast\_a4}
+\label{fig:vast_a4}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_a4}
+\input{tables/vast_a4.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/vast_B0_seed_pair_evidence.png}
+\caption{fig:vast\_b0}
+\label{fig:vast_b0}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{tab:vast\_e1\_raw}
+\input{tables/vast_e1_raw.tex}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{tab:vast\_e1\_test}
+\input{tables/vast_e1_test.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E1_pr_test.png}
+\caption{fig:vast\_e1\_pr}
+\label{fig:vast_e1_pr}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_perdraw}
+\input{tables/vast_perdraw.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E2_seed_budget.png}
+\caption{fig:vast\_e2}
+\label{fig:vast_e2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_e2}
+\input{tables/vast_e2.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/vast_E3_sweep.png}
+\caption{fig:vast\_e3}
+\label{fig:vast_e3}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{tab:vast\_e3}
+\input{tables/vast_e3.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E4_convergence.png}
+\caption{fig:vast\_e4}
+\label{fig:vast_e4}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{tab:vast\_e4}
+\input{tables/vast_e4.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E5_error_vs_cycles.png}
+\caption{fig:vast\_e5}
+\label{fig:vast_e5}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{tab:vast\_e5}
+\input{tables/vast_e5.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E6_noise.png}
+\caption{fig:vast\_e6}
+\label{fig:vast_e6}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{tab:vast\_e6}
+\input{tables/vast_e6.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E7_path.png}
+\caption{fig:vast\_e7}
+\label{fig:vast_e7}
+\end{figure}
+
+\subsection{Testbed 2: ICIJ Offshore Leaks with OpenSanctions labels}
+% Sources: docs/notes.md section 5; results/icij/*.
+% Never on the same axes or in the same table as testbed 1.
+% Saturation scan: fig:icij_scan, tab:icij_scan (results/icij/SCAN).
+% Superadditivity test: tab:icij_superadd (results/icij/SCAN, "corroboration").
+% Triviality check (dev draws): tab:icij_triv (results/icij/TRIV).
+% Reachability bound per draw: tab:icij_reach (results/icij/E1, graph fields).
+% E1 test draws 3-9 incl. addresses-kept rows: tab:icij_e1_test, fig:icij_e1, tab:icij_perdraw (results/icij/E1, E1_addr).
+% E2: fig:icij_e2, tab:icij_e2. E5: fig:icij_e5, tab:icij_e5. E6: fig:icij_e6, tab:icij_e6.
+% E7 paths (privacy rule): fig:icij_e7 (results/icij/E7, viewer results/icij/E1/viewer.json).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/icij_scan.png}
+\caption{fig:icij\_scan}
+\label{fig:icij_scan}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{tab:icij\_scan}
+\input{tables/icij_scan.tex}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_superadd}
+\input{tables/icij_superadd.tex}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{tab:icij\_triv}
+\input{tables/icij_triv.tex}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_reach}
+\input{tables/icij_reach.tex}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_e1\_test}
+\input{tables/icij_e1_test.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/icij_E1_ap_test.png}
+\caption{fig:icij\_e1}
+\label{fig:icij_e1}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_perdraw}
+\input{tables/icij_perdraw.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/icij_E2_seed_budget.png}
+\caption{fig:icij\_e2}
+\label{fig:icij_e2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{tab:icij\_e2}
+\input{tables/icij_e2.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/icij_E5_error_vs_cycles.png}
+\caption{fig:icij\_e5}
+\label{fig:icij_e5}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_e5}
+\input{tables/icij_e5.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/icij_E6_noise.png}
+\caption{fig:icij\_e6}
+\label{fig:icij_e6}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{tab:icij\_e6}
+\input{tables/icij_e6.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/icij_E7_path.png}
+\caption{fig:icij\_e7}
+\label{fig:icij_e7}
+\end{figure*}
+
+% ===========================================================================
+\section{Conclusion}
+% Regime finding 1 (dense graph): docs/notes.md section 4a (A1-A3) and 4b (B5): raw method reduces to degree
+%   below the stability bound, saturates above it; tab:configs ratio column; tab:vast_failure.
+% Headline wording for testbed 1, verbatim from notes 4b "Where the main method wins":
+%   "highest mean AP, comparable to max_direct_edge, the strongest baseline: within one standard deviation
+%    and ahead on 5 of 7 draws"; tab:vast_e1_test, tab:vast_perdraw.
+% Regime finding 2 (sparse graph): docs/notes.md section 5 saturation scan and corroboration test:
+%   nonlinear coupling, sub-additive (saturating) effects; tab:icij_scan, tab:icij_superadd.
+% Proximity-trivial finding: docs/notes.md section 5 triviality check and E1; tab:icij_triv, tab:icij_e1_test, tab:icij_perdraw.
+% Cross-testbed statement: notes 5 "Where the method works and fails here, against testbed 1".
+% Reviewer questions with answers: notes 4 (end) and notes 5 (end).
+
+% ===========================================================================
+% References. \nocite{*} keeps every entry in the list while the text has no
+% citations yet; remove it once the author cites in the text.
+\nocite{*}
+\bibliography{references}
+
+\end{document}
