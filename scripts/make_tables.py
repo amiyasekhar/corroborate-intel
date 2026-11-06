@@ -217,7 +217,10 @@ def icij_e1_test():
     r, ra = load(p), load(pa)
     runs = [x["metrics"] for x in r["runs"] if x["split"] == "test"]
     runs_a = [x["metrics"] for x in ra["runs"] if x["split"] == "test"]
-    cols = ["AP", "P@25", "P@50", "P@100", "R@50", "R@100", "R@50_reachable", "R@100_reachable", "R@50_full", "R@100_full"]
+    # R@k_reachable is not shown: the working graph is the two-hop neighbourhood of the
+    # seeds (hubs not expanded), so held-out entities in the graph are exactly those
+    # reachable within two hops and R@k_reachable equals R@k on every run.
+    cols = ["AP", "P@25", "P@50", "P@100", "R@50", "R@100", "R@50_full", "R@100_full"]
     methods = [m["name"] for m in r["config"]["methods"]]
     rows = [[tt(m)] + [ms([x[m][c] for x in runs]) for c in cols] for m in methods]
     for m in ("lbp_reltype", "max_direct_edge"):

@@ -145,7 +145,14 @@ I chose the experiments for four purposes: diagnosis of the raw model (A1 to A4 
 
 \paragraph{Is there pairwise evidence to use?} On development draws, using seed nodes only, pairs of seeds with three or more records are 30.9 times more frequent than seed-to-other pairs, and 0.200 of seed-seed pairs are multi-channel against 0.029 of seed-other pairs (Table~\ref{tab:vast_failure}). Repeated contact is a real signal, which justified B2 with a threshold of three records. The B1 scan shows no saturation up to $h_{max}$ 0.45, so B1 runs at 0.3; B2 alone saturates 0.362 of unlabelled nodes at $h_{max}$ 0.2 and runs at 0.005 (Table~\ref{tab:vast_failure}).
 
-\paragraph{Main comparison (E1).} Table~\ref{tab:vast_e1_test} gives the test-draw results. The raw model has AP 0.003, equal to \m{degree} and to its uniform-weight ablation, and to the base rate. Degree normalisation (\m{lbp\_norm}) lifts it to $0.363 \pm 0.083$, the highest mean AP. The strongest baseline, \m{max\_direct\_edge}, has $0.325 \pm 0.081$, so the two are comparable: \m{lbp\_norm} is within one standard deviation of it and ahead on 5 of 7 test draws, with a paired difference of mean $+0.038$ and standard deviation 0.075 (Table~\ref{tab:vast_perdraw}). For \m{lbp\_norm}, P@25 is 0.480, and its recall at 100 against all held-out persons is 0.220, with the cap already having removed more than half of them (Table~\ref{tab:vast_e1_test}). Shortest path reaches 0.073. The evidence threshold alone stays at 0.004 and 0.003 on either graph construction, because at its stable coupling belief is again a sum of many small messages, now over the evidence degree; combined with normalisation it reaches 0.285. Pseudo-negatives add nothing to the raw model and slightly lower the normalised one (0.326).
+\paragraph{Main comparison (E1).} Table~\ref{tab:vast_e1_test} and Figure~\ref{fig:vast_e1_pr} give the test-draw results. The raw model has AP 0.003, equal to \m{degree} and to its uniform-weight ablation, and to the base rate. Degree normalisation (\m{lbp\_norm}) lifts it to $0.363 \pm 0.083$, the highest mean AP. The strongest baseline, \m{max\_direct\_edge}, has $0.325 \pm 0.081$, so the two are comparable: \m{lbp\_norm} is within one standard deviation of it and ahead on 5 of 7 test draws, with a paired difference of mean $+0.038$ and standard deviation 0.075 (Table~\ref{tab:vast_perdraw}). For \m{lbp\_norm}, P@25 is 0.480, and its recall at 100 against all held-out persons is 0.220, with the cap already having removed more than half of them (Table~\ref{tab:vast_e1_test}). Shortest path reaches 0.073. The evidence threshold alone stays at 0.004 and 0.003 on either graph construction, because at its stable coupling belief is again a sum of many small messages, now over the evidence degree; combined with normalisation it reaches 0.285. Pseudo-negatives add nothing to the raw model and slightly lower the normalised one (0.326).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E1_pr_test.png}
+\caption{Testbed 1 (VAST 2020), E1 on test draws 3 to 9: interpolated precision against recall of the held-out persons retained in the working graph, averaged over the seven draws. \m{lbp\_norm} and \m{max\_direct\_edge} follow nearly the same curve. Methods whose mean precision never reaches 0.02, including the raw model, are listed in the legend and lie on the axis.}
+\label{fig:vast_e1_pr}
+\end{figure}
 
 \begin{table*}[t]
 \centering
@@ -161,11 +168,18 @@ I chose the experiments for four purposes: diagnosis of the raw model (A1 to A4 
 
 \begin{table*}[t]
 \centering
-\caption{Testbed 2 (ICIJ), E1 on test draws 3 to 9: ranking of held-out sanctioned entities (mean $\pm$ sample sd). \m{two\_hop\_count} has the highest AP; LBP is above the single-link baselines and degree but below the seed count. Recall is reported against retained, reachable and all held-out entities; the last rows keep registered-address edges.}
+\caption{Testbed 2 (ICIJ), E1 on test draws 3 to 9: ranking of held-out sanctioned entities (mean $\pm$ sample sd). \m{two\_hop\_count} has the highest AP; LBP is above the single-link baselines and degree but below the seed count. Recall is reported against held-out entities in the working graph (R@$k$) and against all of them (R@$k$\_full); recall against entities reachable within two hops is omitted because the working graph is the two-hop neighbourhood of the seeds, so it equals R@$k$ by construction. The last rows keep registered-address edges.}
 \input{tables/icij_e1_test.tex}
 \end{table*}
 
-\paragraph{Regime of the working variant.} For \m{lbp\_norm} the coupling ratio is 0.079 (Table~\ref{tab:configs}), far below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation \citep{zhou2004learning}, which ranks a person by seed exposure relative to the square root of their degree. The multiplicative corroboration mechanism did not engage. The top 10 of \m{lbp\_norm} on its best test draw contain 9 held-out members, and all 10 evidence paths are one hop from a seed (Table~\ref{tab:vast_more}).
+\paragraph{Regime of the working variant.} For \m{lbp\_norm} the coupling ratio is 0.079 (Table~\ref{tab:configs}), far below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation \citep{zhou2004learning}, which ranks a person by seed exposure relative to the square root of their degree. The multiplicative corroboration mechanism did not engage. The top 10 of \m{lbp\_norm} on its best test draw contain 9 held-out members, and all 10 evidence paths are one hop from a seed (Table~\ref{tab:vast_more}, Figure~\ref{fig:vast_e7}).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/vast_E7_path.png}
+\caption{Testbed 1 (VAST 2020), E7: evidence path to the top-ranked person of \m{lbp\_norm} on test draw 8, its best test draw. One hop joins seed person 636990 to held-out person 649553 over a link of 21 records on two channels. $b$ is the \m{lbp\_norm} belief and $w$ the degree-normalised weight $w_{ij}/\sqrt{d_i d_j}$; the target's belief is just above the 0.5 prior, as expected in the linear regime.}
+\label{fig:vast_e7}
+\end{figure}
 
 \paragraph{Seed budget, sweep, convergence and error (E2 to E5).} With 5, 9, 19 and 37 seeds, \m{lbp\_norm} and \m{max\_direct\_edge} track each other: 0.108 against 0.174 at the smallest budget and 0.409 against 0.418 at the largest, while the raw model stays at the base rate (Table~\ref{tab:vast_more}). Sweeping the raw model over prior and $h_{max}$, the best cell reaches AP 0.019 at the weakest coupling and all 12 cells stay below 0.02; at prior 0.5, $h_{max}$ 0.05 saturates every unlabelled person (Table~\ref{tab:vast_more}). Message residuals decrease monotonically at every damping value and undamped messages converge fastest, in 136 sweeps to $10^{-10}$. At $h_{max}$ 0.3 on the same 30 subgraphs the LBP error reaches $7.4 \times 10^{-2}$ and correlates 0.75 with the number of cycles, so double counting appears where the coupling is strong (Table~\ref{tab:vast_more}).
 
@@ -181,7 +195,14 @@ I chose the experiments for four purposes: diagnosis of the raw model (A1 to A4 
 
 As in the Project Description, a positive here is an entity on a sanctions list in the OpenSanctions snapshot of 2026-11-04, and nothing more. Working graphs (two hops from the seed nodes, hubs not expanded) have 1,502 to 1,740 nodes with median degree 1, and never reach the cap (Table~\ref{tab:icij_more}).
 
-\paragraph{Saturation scan and regime.} On the draw-0 working graph without labels, the raw \m{reltype} coupling saturates under 1\% of unlabelled nodes up to $h_{max}$ 0.2 and 0.0370 of them at 0.3; the normalised coupling never saturates in the scanned range (Table~\ref{tab:icij_more}). The fixed values are 0.2 and 0.45. The resulting coupling ratios on the test draws are 0.844 for the raw model and 0.517 for the normalised one (Table~\ref{tab:configs}): this is the stable nonlinear regime that testbed 1 could not reach.
+\paragraph{Saturation scan and regime.} On the draw-0 working graph without labels, the raw \m{reltype} coupling saturates under 1\% of unlabelled nodes up to $h_{max}$ 0.2 and 0.0370 of them at 0.3; the normalised coupling never saturates in the scanned range (Table~\ref{tab:icij_more}, Figure~\ref{fig:icij_scan}). The fixed values are 0.2 and 0.45. The resulting coupling ratios on the test draws are 0.844 for the raw model and 0.517 for the normalised one (Table~\ref{tab:configs}): this is the stable nonlinear regime that testbed 1 could not reach.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/icij_scan.png}
+\caption{Testbed 2 (ICIJ), label-free saturation scan on the draw-0 working graph, no held-out labels. Median unlabelled belief (left) and fraction of unlabelled nodes with belief above 0.99 (right) against $h_{max}$, for the raw \m{reltype} coupling and the degree-normalised one. The dashed line is the 0.01 saturation limit; the dotted lines mark the fixed values, 0.2 for the raw coupling and 0.45 for the normalised one.}
+\label{fig:icij_scan}
+\end{figure*}
 
 \paragraph{Superadditivity test.} If the nonlinearity multiplied independent evidence, a node with two seed neighbours would move further than the sum of two single-neighbour effects. Among unlabelled nodes it moves less: the observed excess belief is 0.91 and 0.85 of the linear prediction for the raw coupling and 0.79 and 0.87 for the normalised one, depending on whether nodes with other neighbours are included (Table~\ref{tab:icij_superadd}). The comparison rests on few nodes (1 to 34 two-neighbour nodes per row), and every ratio is below 1. The nonlinearity saturates; it does not corroborate.
 
