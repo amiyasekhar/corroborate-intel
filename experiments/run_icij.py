@@ -654,7 +654,70 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
     log(f"wrote {p} ({p.stat().st_size / 1e6:.2f} MB)")
 
 
-EXPERIMENTS = {"SCAN": SCAN, "TRIV": TRIV, "E1": E1, "E2": E2, "E5": E5, "E7": E7}
+# ---------------------------------------------------------------------------
+# E6: noise injection (optional)
+# ---------------------------------------------------------------------------
+
+def add_noise(wg: WorkingGraph, level: float, rng: np.random.Generator) -> tuple[CollapsedEdges, dict]:
+    """Add level * E random node-node edges to the working graph, one record each,
+    rel_type drawn from the empirical rel_type distribution of the graph's edges,
+    undated, source copied from a random existing edge. Existing pairs are skipped."""
+    ce = wg.ce
+    m = int(round(level * len(ce)))
+    if m == 0:
+        return ce, {"added": 0, "requested": 0}
+    a = rng.integers(wg.n, size=m); b = rng.integers(wg.n, size=m)
+    keep = a != b
+    lo, hi = np.minimum(a[keep], b[keep]), np.maximum(a[keep], b[keep])
+    key = lo.astype(np.int64) * wg.n + hi
+    existing = ce.pairs[:, 0].astype(np.int64) * wg.n + ce.pairs[:, 1]
+    key, idx = np.unique(key, return_index=True)
+    novel = ~np.isin(key, existing)
+    lo, hi = lo[idx][novel], hi[idx][novel]
+    k = len(lo)
+    # empirical rel_type distribution: one draw per edge, over the single rel_types present
+    rt_codes = np.flatnonzero(np.bincount(np.log2(ce.reltype_mask & -ce.reltype_mask).astype(np.int64), minlength=len(ce.rel_types)))
+    rt_counts = np.array([int(np.sum((ce.reltype_mask >> c) & 1)) for c in rt_codes], dtype=float)
+    chan = rng.choice(rt_codes, size=k, p=rt_counts / rt_counts.sum())
+    src_codes = rng.choice(ce.source_mask, size=k)
+    new = CollapsedEdges(pairs=np.concatenate([ce.pairs, np.stack([lo, hi], axis=1)]), count=np.concatenate([ce.count, np.ones(k, dtype=np.int64)]),
+                         reltype_mask=np.concatenate([ce.reltype_mask, (1 << chan.astype(np.int64))]), has_start_date=np.concatenate([ce.has_start_date, np.zeros(k, bool)]),
+                         source_mask=np.concatenate([ce.source_mask, src_codes]), rel_types=ce.rel_types, sources=ce.sources, self_loops_dropped=ce.self_loops_dropped)
+    order = np.lexsort((new.pairs[:, 1], new.pairs[:, 0]))
+    for f in ("pairs", "count", "reltype_mask", "has_start_date", "source_mask"):
+        setattr(new, f, getattr(new, f)[order])
+    return new, {"added": int(k), "requested": m, "rel_type_distribution": {ce.rel_types[int(c)]: float(x / rt_counts.sum()) for c, x in zip(rt_codes, rt_counts)}}
+
+
+def E6(ctx: Context, draws):
+    cfg = ctx.cfg
+    names = cfg["E6"]["methods"]
+    test_draws = cfg["E6"].get("draws", cfg["test_draws"])
+    out = {}
+    for level in cfg["E6"]["noise_levels"]:
+        per = []
+        for d in test_draws:
+            wg = working_graph(ctx, d, cfg["seed_fraction"])
+            ce, ninfo = add_noise(wg, level, np.random.default_rng([1000 + d, 0]))
+            scores, info = score_methods(ctx, wg, method_names=names, ce=ce)
+            met = evaluate(ctx, wg, scores, tie_seed=d)
+            per.append({"draw": d, "noise": ninfo, "n_edges": int(len(ce)), "metrics": met, "lbp": {k: {kk: vv for kk, vv in v.items() if kk != "residuals"} for k, v in info.items()}})
+            log(f"E6 level={level} draw {d}: edges {len(ce)} " + " ".join(f"{k}={met[k]['AP']:.3f}" for k in scores))
+        out[str(level)] = {"runs": per, "draws": list(test_draws), "summary": aggregate([x["metrics"] for x in per])}
+    payload = base_payload(ctx, "E6"); payload["by_level"] = out
+    write("E6", payload)
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(6.5, 4.5))
+    lv = sorted(out, key=float)
+    for m in names:
+        ax.errorbar([float(l) for l in lv], [out[l]["summary"][m]["AP"]["mean"] for l in lv], yerr=[out[l]["summary"][m]["AP"]["sd"] for l in lv], marker="o", capsize=2,
+                    label=LABELS.get(m, m), color=COLORS.get(m), ls="-" if m.startswith("lbp") else "--")
+    ax.set_xlabel("random edges added, fraction of working-graph edges"); ax.set_ylabel("AP over held-out entities")
+    ax.set_title(f"ICIJ E6: noise injection, mean over {len(test_draws)} test draws {list(test_draws)}", fontsize=9)
+    ax.legend(fontsize=7); ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(FIG / "icij_E6_noise.png", dpi=150); plt.close(fig)
+
+
+EXPERIMENTS = {"SCAN": SCAN, "TRIV": TRIV, "E1": E1, "E2": E2, "E5": E5, "E6": E6, "E7": E7}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

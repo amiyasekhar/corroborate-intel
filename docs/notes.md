@@ -909,6 +909,21 @@ Subgraphs have 0 to 18 independent cycles and VE induced width 1 to 4 (many walk
 
 At the raw coupling the loopy approximation error is real: up to 0.067 on a 12-node subgraph with 7 cycles, four orders of magnitude above what testbed 1 showed at its coupling, exactly as the stronger coupling predicts. It is still small relative to the belief differences the ranking uses (0.1 to 0.5), and zero on the tree-shaped subgraphs. The normalised variant, with smaller effective couplings, is ten times more accurate.
 
+### E6. Noise injection (optional, test draws 3 to 9, five-method set)
+
+Random node-node edges added to each working graph at 0%, 25%, 50%, 100% and 200% of its edge count, one record each, undated, rel_type drawn from the graph's own rel_type distribution (so a noise edge gets the same reltype weight as a real one of that type; 0.3 to 0.8, never the dated bonus). AP over held-out entities, mean ± sample sd over the seven test draws (`docs/figures/icij_E6_noise.png`):
+
+      method            0%            25%           50%           100%          200%
+      lbp_reltype       0.057±0.017   0.055±0.016   0.053±0.013   0.050±0.008   0.044±0.006
+      lbp_norm          0.051±0.003   0.047±0.004   0.048±0.006   0.056±0.011   0.049±0.012
+      shortest_path     0.038±0.005   0.038±0.005   0.039±0.005   0.039±0.005   0.038±0.005
+      max_direct_edge   0.045±0.005   0.044±0.005   0.044±0.006   0.045±0.006   0.042±0.007
+      degree            0.030±0.004   0.030±0.004   0.030±0.004   0.030±0.004   0.030±0.004
+      edges             2,022         2,527         3,031         4,038         6,054
+      lbp_reltype: coupling ratio   0.84   1.04   1.24   1.64   2.44;   unlabelled nodes above 0.99   2.0%   3.2%   4.6%   11.4%   43.5%
+
+The raw LBP degrades steadily, from 0.057 to 0.044, and the mechanism is the one the saturation scan predicted: the added edges raise the mean weighted degree, the fixed h_max 0.2 that was just below the stability bound on the clean graph is above it from 25% noise on (ratio 1.04 to 2.44), and the fraction of unlabelled nodes saturated at 1.0 climbs from 2% to 44%, so the top of the list becomes a tie among noise-connected nodes. The single-link baselines do not move: a random single undated edge at weight 0.8 occasionally ties an existing strongest link but rarely beats a dated one at 0.9. Degree (global, in the full graph) is unchanged by construction. The normalised variant is flat within its spread (0.047 to 0.056, no trend) because its coupling scales with the inverse degree and stays stable as edges are added. At 200% noise lbp_reltype falls to the level of max_direct_edge. Unlike testbed 1, where noise edges were cheap single-channel links, here noise edges carry the same weight as real links of their type, so this is the harder test for the weighted methods; the result is the same shape: propagation pays for using every link, the max does not.
+
 ### E7. Evidence paths (lbp_reltype, test draw 5, the best test draw of the best non-ablation LBP variant)
 
 Top 10 non-seed nodes by belief, with the cheapest path from the nearest seed (hubs excluded as intermediates). Names are as recorded in the ICIJ files; the label is list membership in the OpenSanctions snapshot. Saved in `results/icij/E7/results.json`; the first two-hop path is drawn in `docs/figures/icij_E7_path.png`.

@@ -80,6 +80,19 @@ def E7():
             print(f"      {s['from']} - {s['to']}: w_norm {s['weight']:.4f} w_reltype {s['reltype_weight']:.2f} records {s['records']} {sorted(set(s['rel_types']))} links {sorted(set(x for x in s['links'] if x))} dates {sorted(set(x for x in s['start_dates'] if x))}")
 
 
+def E6():
+    r = json.loads((OUT / "E6" / "results.json").read_text())
+    lv = sorted(r["by_level"], key=float); names = r["config"]["E6"]["methods"]
+    print(f"E6 draws {r['by_level'][lv[0]]['draws']}: AP by noise level (sample sd)")
+    print(f"      {'method':20}" + "".join(f"{l:>16}" for l in lv))
+    for m in names:
+        print(f"      {m:20}" + "".join(f"{ms([x['metrics'] for x in r['by_level'][l]['runs']], m, 'AP'):>16}" for l in lv))
+    print(f"      {'edges (mean)':20}" + "".join(f"{np.mean([x['n_edges'] for x in r['by_level'][l]['runs']]):>16.0f}" for l in lv))
+    for k in ("lbp_reltype",):
+        print(f"      {k + ' ratio':20}" + "".join(f"{np.mean([x['lbp'][k]['coupling_ratio_2h_mean_weighted_degree'] for x in r['by_level'][l]['runs']]):>16.3f}" for l in lv))
+        print(f"      {k + ' frac>0.99':20}" + "".join(f"{np.mean([x['lbp'][k]['frac_unlabelled_above_0.99'] for x in r['by_level'][l]['runs']]):>16.3f}" for l in lv))
+
+
 def TRIV():
     r = json.loads((OUT / "TRIV" / "results.json").read_text())
     for x in r["runs"]:
@@ -103,4 +116,4 @@ if __name__ == "__main__":
     if name == "E1":
         E1(args[1] if len(args) > 1 else "test", suffix)
     else:
-        {"E2": E2, "E5": E5, "E7": E7, "TRIV": TRIV, "SCAN": SCAN}[name]()
+        {"E2": E2, "E5": E5, "E6": E6, "E7": E7, "TRIV": TRIV, "SCAN": SCAN}[name]()
