@@ -5,7 +5,7 @@
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-test draw & \texttt{two\_hop\_count} & \texttt{sum\_direct\_edges} & \texttt{lbp\_uniform} & \texttt{lbp\_reltype} & $\Delta$ (2-hop $-$ reltype) \\
+draw & 2-hop & sum & uniform & reltype & $\Delta$ \\
 \midrule
 3 & 0.120 & 0.067 & 0.047 & 0.047 & $+0.073$ \\
 4 & 0.118 & 0.092 & 0.062 & 0.058 & $+0.060$ \\
@@ -18,7 +18,7 @@ test draw & \texttt{two\_hop\_count} & \texttt{sum\_direct\_edges} & \texttt{lbp
 mean & 0.105 & 0.072 & 0.060 & 0.057 & $+0.047$ \\
 sd & 0.028 & 0.013 & 0.018 & 0.017 & 0.028 \\
 draws with $\Delta>0$ &  &  &  &  & 7 of 7 \\
-draws \texttt{sum\_direct\_edges} $>$ \texttt{lbp\_reltype} &  &  &  &  & 6 of 7 \\
+draws sum $>$ reltype &  &  &  &  & 6 of 7 \\
 \bottomrule
 \end{tabular}%
 }

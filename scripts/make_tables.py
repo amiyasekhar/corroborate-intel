@@ -182,16 +182,16 @@ def vast_failure():
         ["A3", r"mean Spearman(exact, degree), 5 subgraphs", f(a3["mean_spearman_exact_degree_E1"], 2)],
         ["A3", r"mean Spearman(LBP, degree), 5 subgraphs", f(a3["mean_spearman_lbp_degree_E1"], 2)],
     ]
-    for k in ("2", "3", "4", "5"):
+    for k in ("2", "3"):
         e = b0["cumulative_enrichment_by_min_count"][k]
         rows.append(["B0", f"seed-seed enrichment, $\\geq${k} records", f(e["enrichment"], 1)])
     rows.append(["B0", "multi-channel fraction seed-seed / seed-other", f"{b0['multichannel']['frac_seed_seed_multichannel']:.3f} / {b0['multichannel']['frac_seed_person_multichannel']:.3f}"])
     rows.append(["B0", "seed-seed / seed-other pairs", f"{b0['n_seed_seed_pairs']} / {b0['n_seed_person_pairs']}"])
-    for x in b1["rows"]:
-        rows.append(["B1", f"norm, $h$={x['h_max']}: frac$>$0.99, Spearman deg, ratio", f"{x['frac_above_0.99']:.3f}, {x['spearman_degree']:.2f}, {x['bound_ratio']:.3f}"])
-    for scheme in ("evidence_k", "evidence_norm"):
-        for x in b2[scheme]["rows"]:
-            rows.append(["B2", f"{scheme.replace('_', r'\_')}, $h$={x['h_max']}: frac$>$0.99, ratio", f"{x['frac_above_0.99']:.3f}, {x['bound_ratio']:.3f}"])
+    r1 = {x["h_max"]: x for x in b1["rows"]}
+    rows.append(["B1", r"norm, $h$=0.3: frac$>$0.99, Spearman deg, ratio", f"{r1[0.3]['frac_above_0.99']:.3f}, {r1[0.3]['spearman_degree']:.2f}, {r1[0.3]['bound_ratio']:.3f}"])
+    rows.append(["B1", r"norm, $h$=0.45: frac$>$0.99, ratio", f"{r1[0.45]['frac_above_0.99']:.3f}, {r1[0.45]['bound_ratio']:.3f}"])
+    r2 = {x["h_max"]: x for x in b2["evidence_k"]["rows"]}
+    rows.append(["B2", r"evidence\_k, $h$=0.005 / 0.2: frac$>$0.99", f"{r2[0.005]['frac_above_0.99']:.3f} / {r2[0.2]['frac_above_0.99']:.3f}"])
     rows.append(["B2", "edges kept / mean evidence degree", f"{b2['evidence_k']['edges_kept_fraction']:.4f} / {b2['evidence_k']['mean_evidence_degree_persons']:.1f}"])
     body = tabular("lll", ["analysis", "quantity", "value"], rows)
     write("vast_failure", "tab:vast_failure", [pa1, pa2, pa3, pb0, pb1, pb2], body, wide=False, colsep="2.5pt")
@@ -241,8 +241,8 @@ def icij_perdraw():
     rows.append(["sd"] + [f(np.std([x["metrics"][m]["AP"] for x in runs], ddof=1)) for m in ms_] + [f(d.std(ddof=1))])
     sde = np.array([x["metrics"]["sum_direct_edges"]["AP"] - x["metrics"]["lbp_reltype"]["AP"] for x in runs])
     rows.append([r"draws with $\Delta>0$", "", "", "", "", f"{int((d > 0).sum())} of {len(d)}"])
-    rows.append([r"draws \texttt{sum\_direct\_edges} $>$ \texttt{lbp\_reltype}", "", "", "", "", f"{int((sde > 0).sum())} of {len(sde)}"])
-    body = tabular("lccccc", ["test draw"] + [tt(m) for m in ms_] + [r"$\Delta$ (2-hop $-$ reltype)"], rows, midrules_after=(len(runs) - 1,))
+    rows.append([r"draws sum $>$ reltype", "", "", "", "", f"{int((sde > 0).sum())} of {len(sde)}"])
+    body = tabular("lccccc", ["draw", "2-hop", "sum", "uniform", "reltype", r"$\Delta$"], rows, midrules_after=(len(runs) - 1,))
     write("icij_perdraw", "tab:icij_perdraw", [p], body, wide=True)
 
 
@@ -274,10 +274,10 @@ def icij_superadd():
     for scheme, c in r["corroboration"].items():
         for variant in ("only_seed_neighbours", "any_other_neighbours"):
             v = c[variant]; s = v["two_moderate_vs_one_strong"]
-            rows.append([scheme.replace("_", r"\_"), f(c["coupling_ratio"]), variant.replace("_", " "), f"{v['n_two_seed_neighbour_nodes']} / {v['n_one_seed_neighbour_nodes']}",
+            rows.append([scheme.replace("_", r"\_"), f(c["coupling_ratio"]), {"only_seed_neighbours": "seed nbrs only", "any_other_neighbours": "any nbrs"}[variant], f"{v['n_two_seed_neighbour_nodes']} / {v['n_one_seed_neighbour_nodes']}",
                          f(v["two_neighbour_mean_excess_observed"]), f(v["two_neighbour_mean_excess_linear_prediction"]), f(v["superadditivity_ratio_observed_over_linear"], 2),
                          f"{s['n']}: {f(s['mean_excess_two_edges'])} vs {f(s['mean_excess_one_edge_same_total_weight'])}" if s["n"] else "0"])
-    body = tabular("lccccccc", ["scheme", "ratio", "nodes", "two / one nbr", "observed", "linear", "obs / lin", "two moderate vs one strong"], rows, midrules_after=(1,))
+    body = tabular("lccccccc", ["scheme", "ratio", "nodes", "2 / 1 nbr", "obs.", "linear", "obs/lin", "2 mod. vs 1 strong"], rows, midrules_after=(1,))
     write("icij_superadd", "tab:icij_superadd", [p], body, wide=True, colsep="2.5pt")
 
 
@@ -321,6 +321,68 @@ def icij_e6():
     write("icij_e6", "tab:icij_e6", [p], body, wide=True)
 
 
+def vast_more():
+    p2, p3, p4, p5, p7 = (V / x / "results.json" for x in ("E2", "E3", "E4", "E5", "E7"))
+    e2, e3, e4, e5, e7 = map(load, (p2, p3, p4, p5, p7))
+    fr = sorted(e2["by_fraction"], key=float)
+    rows = []
+    for m in ("lbp_norm", "max_direct_edge", "lbp_channel_multi"):
+        rows.append(["E2", tt(m) + r" AP at 5\%, 10\%, 20\%, 40\% seeds", " / ".join(f(np.mean([x["metrics"]["primary_person"][m]["AP"] for x in e2["by_fraction"][fq]["runs"]])) for fq in fr)])
+    best = max(e3["cells"], key=lambda c: c["AP_mean"])
+    rows.append(["E3", r"raw method: best AP over grid (prior, $h_{max}$)", f"{best['AP_mean']:.3f} ({best['prior']}, {best['h_max']})"])
+    rows.append(["E3", r"raw method: cells with AP $<$ 0.02", f"{sum(c['AP_mean'] < 0.02 for c in e3['cells'])} of {len(e3['cells'])}"])
+    rows.append(["E3", r"prior 0.5, $h_{max}$ 0.01 / 0.05: frac$>$0.99", " / ".join(f(next(c["frac_unlabelled_above_0.99_mean"] for c in e3["cells"] if c["prior"] == 0.5 and c["h_max"] == h)) for h in (0.01, 0.05))])
+    rows.append(["E4", "sweeps to 1e-10 at damping 0, 0.3 (0.5, 0.7: not in 200)", " / ".join(str(e4["curves"][d]["iterations"]) for d in ("0.0", "0.3"))])
+    rows.append(["E4", "increases in residual, all damping values", str(sum(c["n_increases"] for c in e4["curves"].values()))])
+    for label, nm in (("E1", "E1 coupling"), ("toy_scale", r"$h_{max}$ 0.3")):
+        c = e5["by_h_max"][label]["summary"]
+        rows.append(["E5", f"{nm}: max $|$LBP$-$exact$|$ (mean, max)", f"{c['max_err_mean']:.1e}, {c['max_err_max']:.1e}"])
+    rows.append(["E5", r"$h_{max}$ 0.3: corr(max error, cycles)", f(e5["by_h_max"]["toy_scale"]["summary"]["corr_max_err_cycles"], 2)])
+    p6 = V / "E6" / "results.json"; e6 = load(p6)
+    for m in ("lbp_norm", "max_direct_edge", "shortest_path"):
+        rows.append(["E6", tt(m) + r" AP at 0\% / 200\% added edges", " / ".join(f(np.mean([x["metrics"]["primary_person"][m]["AP"] for x in e6["by_level"][l]["runs"]])) for l in ("0.0", "2.0"))])
+    held = sum(1 for x in e7["paths"] if x["target_label"] == "held-out positive")
+    rows.append(["E7", f"{e7['method'].replace('_', chr(92) + '_')}, test draw {e7['draw']}: held out in top 10 / one-hop paths", f"{held} / {sum(1 for x in e7['paths'] if len(x['path']) == 2)}"])
+    body = tabular("lll", ["exp.", "quantity", "value"], rows, midrules_after=(2, 5, 7, 10, 13))
+    write("vast_more", "tab:vast_more", [p2, p3, p4, p5, p6, p7], body, wide=False, colsep="2.5pt")
+
+
+def icij_more():
+    pt, p1, p2, p5, p7, ps, p6 = (I / x / "results.json" for x in ("TRIV", "E1", "E2", "E5", "E7", "SCAN", "E6"))
+    tr, e1, e2, e5, e7, sc, e6 = map(load, (pt, p1, p2, p5, p7, ps, p6))
+    rows = []
+    rr = {x["h_max"]: x for x in sc["scan"]["reltype"]}; rn = sc["scan"]["norm_reltype"]
+    rows.append(["scan", r"\texttt{reltype} frac$>$0.99 at $h_{max}$ 0.2 / 0.3 / 0.45", " / ".join(f"{rr[h]['frac_above_0.99']:.4f}" for h in (0.2, 0.3, 0.45))])
+    rows.append(["scan", r"\texttt{norm\_reltype} largest frac$>$0.99 over scan; max belief at 0.45", f"{max(x['frac_above_0.99'] for x in rn):.4f}; {rn[-1]['max']:.4f}"])
+    rows.append(["scan", r"fixed $h_{max}$ raw / normalised; draw-0 ratio raw", f"{sc['chosen_h_max']['reltype']} / {sc['chosen_h_max']['norm_reltype']}; {rr[0.2]['coupling_ratio']:.3f}"])
+    rows.append(["triv.", "dev draws: base rate", " / ".join(f(x["metrics"]["base_rate_AP_approx"]) for x in tr["runs"])])
+    rows.append(["triv.", r"dev draws: \texttt{two\_hop\_count} AP", " / ".join(f(x["metrics"]["two_hop_count"]["AP"]) for x in tr["runs"])])
+    rows.append(["triv.", r"dev draws: \texttt{degree} AP", " / ".join(f(x["metrics"]["degree"]["AP"]) for x in tr["runs"])])
+    g = [x["graph"] for x in e1["runs"]]
+    rows.append(["reach", "held-out entities per draw", str(e1["runs"][0]["metrics"]["n_heldout_full"])])
+    rows.append(["reach", "within 2 hops, hub rule (min--max, 10 draws)", f"{min(a['reachable_2hop_with_hub_rule'] for a in g)}--{max(a['reachable_2hop_with_hub_rule'] for a in g)}"])
+    rows.append(["reach", "within 2 hops, no hub rule (min--max)", f"{min(a['reachable_2hop_ignoring_hub_rule'] for a in g)}--{max(a['reachable_2hop_ignoring_hub_rule'] for a in g)}"])
+    rows.append(["graph", "working graph nodes / edges (min--max)", f"{min(a['n_nodes'] for a in g):,}--{max(a['n_nodes'] for a in g):,} / {min(a['n_edges'] for a in g):,}--{max(a['n_edges'] for a in g):,}".replace(",", "{,}")])
+    rows.append(["graph", "mean / median degree (mean over draws)", f"{np.mean([a['degree_mean'] for a in g]):.2f} / {np.mean([a['degree_median'] for a in g]):.1f}"])
+    fr = sorted(e2["by_fraction"], key=float)
+    for m in ("lbp_reltype", "max_direct_edge"):
+        rows.append(["E2", tt(m) + r" AP at 25\%, 50\%, 75\% seeds", " / ".join(f(np.mean([x["metrics"][m]["AP"] for x in e2["by_fraction"][fq]["runs"]])) for fq in fr)])
+    rows.append(["E2", "base rate at 25\\%, 50\\%, 75\\%", " / ".join(f(np.mean([x["metrics"]["base_rate_AP_approx"] for x in e2["by_fraction"][fq]["runs"]])) for fq in fr)])
+    for name, v in e5["by_method"].items():
+        sm = v["summary"]
+        rows.append(["E5", tt(name) + f" ($h_{{max}}$ {v['h_max']}): max err mean, max; corr cycles", f"{sm['max_err_mean']:.4f}, {sm['max_err_max']:.4f}; {sm['corr_max_err_cycles']:.2f}"])
+    lv = ("0.0", "2.0")
+    for m in ("lbp_reltype", "max_direct_edge", "shortest_path"):
+        rows.append(["E6", tt(m) + r" AP at 0\% / 200\% added edges", " / ".join(f(np.mean([x["metrics"][m]["AP"] for x in e6["by_level"][l]["runs"]])) for l in lv)])
+    rows.append(["E6", r"\texttt{lbp\_reltype} ratio; frac$>$0.99 at 0\% / 200\%", " / ".join(f(np.mean([x["lbp"]["lbp_reltype"]["coupling_ratio_2h_mean_weighted_degree"] for x in e6["by_level"][l]["runs"]])) for l in lv) + "; " + " / ".join(f(np.mean([x["lbp"]["lbp_reltype"]["frac_unlabelled_above_0.99"] for x in e6["by_level"][l]["runs"]])) for l in lv)])
+    held = sum(1 for x in e7["paths"] if x["target_status"].startswith("held-out"))
+    rows.append(["E7", f"{e7['method'].replace('_', chr(92) + '_')}, test draw {e7['draw']}: held out in top 10", str(held)])
+    rows.append(["E7", "top 10: one-hop / two-hop paths / two moderate links", f"{sum(1 for x in e7['paths'] if x['hops'] == 1)} / {sum(1 for x in e7['paths'] if x['hops'] == 2)} / {sum(1 for x in e7['paths'] if x['two_moderate_links_not_one_strong'])}"])
+    rows.append(["E7", "top 10: targets with two seed neighbours", str(sum(1 for x in e7["paths"] if x["n_seed_neighbours"] >= 2))])
+    body = tabular("lll", ["exp.", "quantity", "value"], rows, midrules_after=(2, 5, 8, 10, 13, 15, 19))
+    write("icij_more", "tab:icij_more", [ps, pt, p1, p2, p5, p6, p7], body, wide=False, colsep="2.5pt")
+
+
 # ---------------------------------------------------------------------------
 # Fixed configurations (both testbeds)
 # ---------------------------------------------------------------------------
@@ -352,13 +414,27 @@ def configs():
             ["ICIJ", "rel\\_type weight", ", ".join(f"{k} {v}" for k, v in iw["reltype_weight"].items()).replace("_", r"\_") + f", other {iw['default']}"],
             ["ICIJ", "date bonus / cap", f"{iw['date_bonus']} / {iw['cap']}"],
             ["ICIJ", "seed fraction / hops / hub percentile / addresses", f"{ri['config']['seed_fraction']} / {ri['config']['hops']} / {ri['config']['hub_percentile']} / {ri['config']['address_edges']}"]]
-    t2 = tabular("lll", ["testbed", "constant", "value"], crow, midrules_after=(2,))
+    ck = load(V.parent / "vast2020" / "checks.json")
+    lv = rv["labels_meta"]; li = ri["labels_meta"]; gi = ri["graph"]; raw = ri["raw_counts"]
+    vt = [x for x in rv["runs"] if x["split"] == "test"]
+    crow[3:3] = [
+        ["VAST 2020", "records kept / dropped; nodes with a record", f"{ck['graph']['rows']:,} / {ck['graph']['dropped_malformed_rows']:,}; {ck['graph']['nodes_with_any_record']:,}".replace(",", "{,}")],
+        ["VAST 2020", "positives (persons); seeds per draw", f"{lv['n_union']} ({lv['positives_by_type']['person']}); {vt[0]['graphs']['hop1']['n_seeds']}"],
+        ["VAST 2020", "working graph nodes / edges (test draws); held-out persons retained", f"{vt[0]['graphs']['hop1']['n_nodes']:,} / {min(x['graphs']['hop1']['n_edges'] for x in vt):,}--{max(x['graphs']['hop1']['n_edges'] for x in vt):,}; {np.mean([x['graphs']['hop1']['heldout_person_retained_fraction'] for x in vt]):.3f}".replace(",", "{,}")],
+    ]
+    dedup = gi["edge_filters"][0]["removed"]; addr = gi["edge_filters"][1]["removed"]
+    crow += [
+        ["ICIJ", "nodes / relationships; duplicate-record edges removed; address edges removed", f"{gi['nodes']:,} / {raw['relationships_raw']:,}; {dedup:,}; {addr:,}".replace(",", "{,}")],
+        ["ICIJ", "listed entities / ICIJ nodes; hub degree threshold / hubs", f"{li['entities']} / {li['icij_nodes']}; {gi['hub_degree_threshold']:.0f} / {gi['n_hubs']:,}".replace(",", "{,}")],
+    ]
+    crow.append(["both", "seed clamp probability; messages start uniform; synchronous schedule", "0.999; yes; yes"])
+    t2 = tabular("lll", ["testbed", "constant", "value"], crow, midrules_after=(5, len(crow) - 2))
     write("configs", "tab:configs", [pv, pi], t1 + "\n\n\\vspace{4pt}\n\n" + t2, wide=True, colsep="2.5pt")
 
 
 if __name__ == "__main__":
     for fn in (vast_e1_test, vast_e1_raw, vast_perdraw, vast_e2, vast_e3, vast_e4, vast_e5, vast_e6, vast_failure, vast_a1_a4,
-               icij_triv, icij_reach, icij_scan, icij_superadd, icij_e1_test, icij_perdraw, icij_e2, icij_e5, icij_e6, configs):
+               icij_triv, icij_reach, icij_scan, icij_superadd, icij_e1_test, icij_perdraw, icij_e2, icij_e5, icij_e6, vast_more, icij_more, configs):
         fn()
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print("tables written:")

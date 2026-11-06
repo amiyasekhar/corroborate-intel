@@ -120,6 +120,18 @@
   "source": "results/icij/E6/results.json"
  },
  {
+  "label": "tab:vast_more",
+  "file": "tables/vast_more.tex",
+  "wide": false,
+  "source": "results/vast2020/E2/results.json, results/vast2020/E3/results.json, results/vast2020/E4/results.json, results/vast2020/E5/results.json, results/vast2020/E6/results.json, results/vast2020/E7/results.json"
+ },
+ {
+  "label": "tab:icij_more",
+  "file": "tables/icij_more.tex",
+  "wide": false,
+  "source": "results/icij/SCAN/results.json, results/icij/TRIV/results.json, results/icij/E1/results.json, results/icij/E2/results.json, results/icij/E5/results.json, results/icij/E6/results.json, results/icij/E7/results.json"
+ },
+ {
   "label": "tab:configs",
   "file": "tables/configs.tex",
   "wide": true,

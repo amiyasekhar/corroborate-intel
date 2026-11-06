@@ -172,10 +172,20 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", str(s).lower())).strip()
 
 
+SCI_TEX = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot)\s*10\^\{?(-?\d+)\}?")
+POW10 = re.compile(r"(?<![\d.])10\^\{?(-?\d+)\}?")
+
+
+def latex_numbers(text: str) -> str:
+    """Rewrite 8.9 \\times 10^{-9} as 8.9e-9 and a bare 10^{-8} as 1e-8 so they are read as one number."""
+    text = SCI_TEX.sub(lambda m: f"{m.group(1)}e{m.group(2)}", text)
+    return POW10.sub(lambda m: f"1e{m.group(1)}", text)
+
+
 def main() -> int:
     lines = TEX.read_text().splitlines()
     flags = []
-    body = [strip_comments(l) for l in lines]
+    body = [latex_numbers(strip_comments(l)) for l in lines]
 
     # 1. numbers
     vals = collect_values()

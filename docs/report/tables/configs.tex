@@ -33,10 +33,17 @@ testbed & constant & value \\
 VAST 2020 & channel prior & phone 0.5, email 0.5, sell 0.7, buy 0.7, author\_of 0.9, financial 0.8, travel\_to 0.8 \\
 VAST 2020 & repeat $k$ / multi-channel bonus / evidence $k_{min}$ & 3.0 / 0.3 / 3 \\
 VAST 2020 & seed fraction / hops / no-expand node types & 0.2 / 2 / [4, 5] \\
+VAST 2020 & records kept / dropped; nodes with a record & 123{,}860{,}214 / 153{,}904; 200{,}944 \\
+VAST 2020 & positives (persons); seeds per draw & 135 (93); 19 \\
+VAST 2020 & working graph nodes / edges (test draws); held-out persons retained & 15{,}000 / 4{,}896{,}749--6{,}952{,}212; 0.454 \\
 \midrule
 ICIJ & rel\_type weight & officer\_of 0.8, intermediary\_of 0.8, connected\_to 0.5, underlying 0.5, other 0.3 \\
 ICIJ & date bonus / cap & 0.1 / 1.0 \\
 ICIJ & seed fraction / hops / hub percentile / addresses & 0.5 / 2 / 99.9 / drop \\
+ICIJ & nodes / relationships; duplicate-record edges removed; address edges removed & 2{,}016{,}523 / 3{,}339{,}267; 174{,}190; 832{,}721 \\
+ICIJ & listed entities / ICIJ nodes; hub degree threshold / hubs & 292 / 577; 84 / 1{,}592 \\
+\midrule
+both & seed clamp probability; messages start uniform; synchronous schedule & 0.999; yes; yes \\
 \bottomrule
 \end{tabular}%
 }
