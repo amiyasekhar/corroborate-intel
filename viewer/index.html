@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>corroborate-intel evidence viewer</title>
+  <meta name="description" content="Read-only viewer for a graphical-model ranking experiment: ranked nodes, corroboration scores and evidence paths.">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="masthead" id="masthead">
+    <div class="masthead__bar">
+      <h1 class="wordmark">corroborate-intel <span>evidence viewer</span></h1>
+      <div class="segmented" id="testbeds" role="group" aria-label="Testbed"></div>
+      <p class="context" id="context" aria-live="polite"></p>
+    </div>
+    <p class="standing">Corroboration scores are ranking scores, not probabilities. A connection to a seed is a reason to review a record, and nothing more.</p>
+  </header>
+
+  <main class="bench" id="bench">
+    <section class="panel panel--list" aria-labelledby="list-title">
+      <div class="panel__head">
+        <h2 class="panel__title" id="list-title">Ranked for review</h2>
+        <p class="panel__meta" id="list-meta"></p>
+      </div>
+      <div class="toolbar" id="toolbar">
+        <label class="field">
+          <span class="label">Method</span>
+          <select id="method"></select>
+        </label>
+        <div class="field" id="scope-field" hidden>
+          <span class="label" id="scope-label">Scope</span>
+          <div class="segmented" id="scope" role="group" aria-labelledby="scope-label"></div>
+        </div>
+        <label class="field">
+          <span class="label">Show</span>
+          <select id="status"></select>
+        </label>
+        <label class="field">
+          <span class="label">Node id</span>
+          <input id="q" type="search" inputmode="numeric" placeholder="Find an id" autocomplete="off">
+        </label>
+      </div>
+      <p class="notice" id="notice" hidden></p>
+      <div class="listhead cols" aria-hidden="true">
+        <span class="label num">Rank</span>
+        <span class="label">Node</span>
+        <span class="label">Status</span>
+        <span class="label num">Score</span>
+        <span class="strip-axis" id="strip-axis"></span>
+        <span class="label" title="An evidence path is exported for this node">Path</span>
+      </div>
+      <div class="list" id="list" role="listbox" tabindex="0" aria-labelledby="list-title">
+        <div class="list__spacer" id="list-spacer"></div>
+      </div>
+      <div class="listfoot" id="listfoot"></div>
+    </section>
+
+    <section class="panel panel--evidence" id="evidence" aria-labelledby="evidence-title">
+      <div class="panel__head">
+        <button class="back" id="back" type="button"><span aria-hidden="true">&larr;</span> Ranked list</button>
+        <h2 class="panel__title" id="evidence-title">Evidence</h2>
+        <p class="panel__meta" id="evidence-meta"></p>
+      </div>
+      <div class="evidence__scroll" id="evidence-body"></div>
+    </section>
+  </main>
+
+  <noscript><p class="state">This viewer needs JavaScript to read the exported results.</p></noscript>
+
+  <script src="vendor/d3.v7.9.0.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

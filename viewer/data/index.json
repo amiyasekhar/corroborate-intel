@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "id": "vast2020",
+      "file": "vast2020.json",
+      "source": "results/vast2020/E1/viewer.json",
+      "testbed": "vast2020",
+      "draw": 8,
+      "method": "lbp_norm",
+      "n_ranked": 2013,
+      "n_paths": 10,
+      "bytes": 1166677,
+      "sha256": "3b5b4c73c5726b835d822dab13b3604e7b5ff1b563da1d3b454810f38c23cc4a"
+    },
+    {
+      "id": "icij",
+      "file": "icij.json",
+      "source": "results/icij/E1/viewer.json",
+      "testbed": "icij",
+      "draw": 5,
+      "method": "lbp_reltype",
+      "n_ranked": 1577,
+      "n_paths": 10,
+      "bytes": 607738,
+      "sha256": "863a45c1d2b365e367a64d5a8fee3636b6f54d4b348fc3ffc2018caf2539e964"
+    }
+  ]
+}

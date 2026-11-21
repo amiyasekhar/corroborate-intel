@@ -5,10 +5,31 @@ on:
     paths:
       - "docs/report/**"
       - "scripts/check_claims.py"
+      - "viewer/**"
+      - "results/**/viewer.json"
+      - "scripts/lint_viewer.py"
+      - "scripts/validate_viewer.py"
+      - "scripts/sync_viewer_data.py"
       - ".github/workflows/report.yml"
   workflow_dispatch:
 
 jobs:
+  viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Viewer language lint
+        run: python scripts/lint_viewer.py
+
+      - name: Validate viewer data (keys, sync with results, privacy rule)
+        run: python scripts/validate_viewer.py
+
   build:
     runs-on: ubuntu-latest
     steps:
