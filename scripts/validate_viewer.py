@@ -23,7 +23,11 @@ Checks, for every file listed in viewer/data/index.json:
    the report table it names, to the table's three decimals; three orientation
    statements and at most eight glossary entries per testbed; the number of
    test runs equals the test draws in the file's config.
-6. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
+6. Analyst view sentences: scripts/check_analyst_sentences.mjs runs the viewer's
+   own "Why it is here" code over every queue row and fails if the numbers in a
+   sentence differ from the row's two numeric columns. It needs Node (22.7 or
+   later); a missing Node is reported as a failure, not skipped.
+7. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
    list carries a name. In the export such a node has status "unlabelled" in
    `ranked` and `path_subgraph.nodes`, and "not on list" in a path record's
    `target_status`; both spellings are checked, in every name-bearing field.
@@ -37,6 +41,8 @@ import hashlib
 import json
 import pathlib
 import re
+import shutil
+import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "viewer" / "data"
@@ -250,6 +256,22 @@ def check_analyst_content(files: list[dict], errors: list[str]) -> None:
                     errors.append(f"{tag}: {tb} unknown placeholder {{{ph}}}")
 
 
+def check_analyst_sentences(errors: list[str]) -> None:
+    """Run the Node check that compares each queue sentence with its row's columns."""
+    node = shutil.which("node")
+    if node is None:
+        errors.append("check_analyst_sentences: Node is not installed, so the Analyst view sentences were not checked")
+        return
+    out = subprocess.run([node, str(ROOT / "scripts" / "check_analyst_sentences.mjs")], capture_output=True, text=True)
+    lines = [ln for ln in (out.stdout + out.stderr).splitlines() if ln.strip()]
+    for ln in lines:
+        if not ln.startswith("FAIL "):
+            print("  " + ln)
+    if out.returncode != 0:
+        fails = [ln[5:] for ln in lines if ln.startswith("FAIL ")]
+        errors.extend(fails or [f"check_analyst_sentences: exited {out.returncode}: {' | '.join(lines[-3:])}"])
+
+
 def check_privacy(tag: str, d: dict, errors: list[str]) -> None:
     """No name on any ICIJ node that is not on the sanctions list."""
     unlisted_ids = set()
@@ -295,6 +317,8 @@ def main() -> int:
         check_file(entry, errors)
     if not errors:
         check_analyst_content(files, errors)
+    if not errors:
+        check_analyst_sentences(errors)
     for e in errors:
         print("FAIL " + e)
     print(f"validate_viewer: {len(files)} file(s), {len(errors)} failure(s)")

@@ -4,7 +4,7 @@ import { loadIndex, loadContent, loadAnalystContent, loadTestbed, viewRows, rete
 import { RankedList, stripAxisHtml } from "./list.js";
 import { renderEvidence, redrawPath } from "./evidence.js";
 import { renderConvergence, renderMethods } from "./panels.js";
-import { analystVars, renderBrief, renderTrust, renderGlossary, analystRowHtml, renderAnalystEvidence, redrawAnalystPath } from "./analyst.js";
+import { analystVars, shortLine, renderBrief, renderTrust, renderGlossary, analystRowHtml, renderAnalystEvidence, redrawAnalystPath } from "./analyst.js";
 import { TESTBEDS, statusLabel, methodGloss, candidateNoun } from "./labels.js";
 import { fmtInt, esc } from "./format.js";
 
@@ -17,11 +17,14 @@ const el = {
   convBody: $("convergence-body"), convMeta: $("convergence-meta"), methodsBody: $("methods-body"), methodsMeta: $("methods-meta"),
   views: $("views"), aStrip: $("a-strip"), glossary: $("glossary-list"), briefTitle: $("brief-title"), briefList: $("brief-list"),
   trustTitle: $("trust-title"), trustList: $("trust-list"), queueMeta: $("queue-meta"), queueLede: $("queue-lede"), queueLinked: $("queue-linked-head"), queueRecords: $("queue-records-head"),
+  brief: $("brief"), briefSummary: $("brief-summary"), briefToggle: $("brief-toggle"),
+  trust: $("trust"), trustSummary: $("trust-summary"), trustToggle: $("trust-toggle"),
   alist: $("alist"), alistSpacer: $("alist-spacer"), aBody: $("a-evidence-body"), aMeta: $("a-evidence-meta"), aBack: $("a-back"),
 };
 
 // view: "analyst" (the default, plain words, the file's method only) or "research" (everything).
-const state = { view: "analyst", testbed: null, method: null, scope: "all", status: "candidates", q: "", node: null };
+// brief, trust: whether the two Analyst panels above the queue are expanded (both are on first load).
+const state = { view: "analyst", brief: true, trust: true, testbed: null, method: null, scope: "all", status: "candidates", q: "", node: null };
 let index = [];
 let content = null;
 let analyst = null; // content/analyst.json
@@ -52,13 +55,17 @@ const alist = new RankedList(el.alist, el.alistSpacer, (row, how) => select(row,
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  return { view: p.get("view"), testbed: p.get("testbed"), method: p.get("method"), scope: p.get("scope"), status: p.get("show"), node: p.get("node") };
+  return { view: p.get("view"), brief: p.get("brief"), trust: p.get("trust"), testbed: p.get("testbed"), method: p.get("method"), scope: p.get("scope"), status: p.get("show"), node: p.get("node") };
 }
 
 function writeHash() {
   const p = new URLSearchParams();
   p.set("view", state.view);
   p.set("testbed", state.testbed);
+  if (state.view === "analyst") {
+    if (!state.brief) p.set("brief", "0");
+    if (!state.trust) p.set("trust", "0");
+  }
   if (state.view === "research") {
     p.set("method", state.method);
     if (model.scopes.length > 1) p.set("scope", state.scope);
@@ -98,6 +105,21 @@ function setView(view) {
   renderAll(true);
 }
 
+/** Collapse or expand the two panels above the queue. Collapsed, each is its title and one line. */
+function renderFolds() {
+  for (const [key, panel, toggle] of [["brief", el.brief, el.briefToggle], ["trust", el.trust, el.trustToggle]]) {
+    panel.classList.toggle("is-collapsed", !state[key]);
+    toggle.setAttribute("aria-expanded", String(state[key]));
+    toggle.textContent = state[key] ? "Hide" : "Show";
+  }
+}
+
+function toggleFold(key) {
+  state[key] = !state[key];
+  renderFolds();
+  if (model) writeHash();
+}
+
 function renderAnalyst() {
   const c = analyst && analyst[state.testbed];
   if (!c) {
@@ -111,6 +133,9 @@ function renderAnalyst() {
   renderGlossary(el.glossary, c);
   renderBrief(el.briefTitle, el.briefList, c, vars);
   renderTrust(el.trustTitle, el.trustList, c, vars);
+  el.briefSummary.textContent = shortLine(c.orientation_short, vars);
+  el.trustSummary.textContent = shortLine(c.trust_short, vars);
+  renderFolds();
   el.queueLede.textContent = c.words.queue_lede;
   el.queueLinked.textContent = c.words.linked_head;
   el.queueRecords.textContent = c.words.records_head;
@@ -264,7 +289,7 @@ function clearPanels(message) {
   el.alistSpacer.style.height = "auto";
   el.alistSpacer.innerHTML = message;
   for (const b of [el.evidenceBody, el.convBody, el.methodsBody, el.aBody, el.briefList, el.trustList, el.glossary]) b.innerHTML = "";
-  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta, el.aMeta, el.queueMeta, el.aStrip, el.briefTitle, el.trustTitle]) m.textContent = "";
+  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta, el.aMeta, el.queueMeta, el.aStrip, el.briefTitle, el.trustTitle, el.briefSummary, el.trustSummary, el.queueLede]) m.textContent = "";
 }
 
 async function showTestbed(id, wanted = {}) {
@@ -323,6 +348,8 @@ el.spacer.addEventListener("click", (e) => {
 });
 el.back.addEventListener("click", closeSheet);
 el.aBack.addEventListener("click", closeSheet);
+el.briefToggle.addEventListener("click", () => toggleFold("brief"));
+el.trustToggle.addEventListener("click", () => toggleFold("trust"));
 el.views.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]");
   if (b) setView(b.dataset.view);
@@ -381,6 +408,8 @@ new ResizeObserver((entries) => {
   }
   const h = readHash();
   state.view = h.view === "research" ? "research" : "analyst";
+  state.brief = h.brief !== "0";
+  state.trust = h.trust !== "0";
   renderViews();
   const known = (id) => index.some((f) => f.id === id);
   await showTestbed(known(h.testbed) ? h.testbed : index[0].id, h);

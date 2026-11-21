@@ -9,6 +9,8 @@ on:
       - "results/**/viewer.json"
       - "scripts/lint_viewer.py"
       - "scripts/validate_viewer.py"
+      - "scripts/check_analyst_sentences.mjs"
+      - "docs/report/tables/**"
       - "scripts/sync_viewer_data.py"
       - ".github/workflows/report.yml"
   workflow_dispatch:
@@ -23,6 +25,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # Node is used by one check only: it runs the viewer's own sentence code
+      # (scripts/check_analyst_sentences.mjs). The viewer has no build step.
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Viewer language lint
         run: python scripts/lint_viewer.py

@@ -41,6 +41,9 @@ for tb in ("vast2020", "icij"):
             (f"{tb}-research-convergence-{w}", w, h, f"#view=research&testbed={tb}", "#convergence"),
             (f"{tb}-research-methods-{w}", w, h, f"#view=research&testbed={tb}", "#methods"),
         ]
+# Both panels above the queue collapsed, at 1440 by 850: at least ten queue rows must be visible.
+for tb in ("vast2020", "icij"):
+    SHOTS.append((f"{tb}-analyst-collapsed-850", 1440, 850, f"#view=analyst&testbed={tb}&brief=0&trust=0", "viewport"))
 SHOTS += [
     ("vast2020-analyst-1920", 1920, 1080, "#view=analyst&testbed=vast2020", "viewport"),
     ("vast2020-analyst-glossary-1440", 1440, 900, "#view=analyst&testbed=vast2020", "open-glossary"),
@@ -144,6 +147,33 @@ def main() -> int:
                 for word in ("lbp", "belief", "weight", "score", "max_direct_edge", "two_hop"):
                     if word in text:
                         problems.append(f"{name}: Analyst view shows the word '{word}'")
+            if "-analyst-collapsed-" in name:
+                got = page.evaluate("""() => {
+                  const list = document.querySelector('#alist').getBoundingClientRect();
+                  const rows = [...document.querySelectorAll('.arow')].filter((r) => {
+                    const b = r.getBoundingClientRect();
+                    return b.top >= list.top - 0.5 && b.bottom <= Math.min(list.bottom, window.innerHeight) + 0.5;
+                  }).length;
+                  const h = (id) => Math.round(document.getElementById(id).getBoundingClientRect().height);
+                  const one = (id) => { const e = document.getElementById(id); return e.scrollHeight <= e.clientHeight + 1 && e.getBoundingClientRect().height < 24; };
+                  return { rows, brief: h('brief'), trust: h('trust'), briefOne: one('brief-summary'), trustOne: one('trust-summary'), hash: location.hash,
+                           cut: [...document.querySelectorAll('.arow__status')].filter((s) => s.scrollWidth > s.clientWidth + 1).length };
+                }""")
+                print(f"  {name}: {got['rows']} full queue rows visible; collapsed panels {got['brief']}px and {got['trust']}px tall; {got['cut']} status labels cut off")
+                if got["rows"] < 10:
+                    problems.append(f"{name}: only {got['rows']} queue rows are fully visible; at least 10 are required")
+                if not (got["briefOne"] and got["trustOne"]) or max(got["brief"], got["trust"]) > 56:
+                    problems.append(f"{name}: a collapsed panel is not one line ({got['brief']}px, {got['trust']}px)")
+                if "brief=0" not in got["hash"] or "trust=0" not in got["hash"]:
+                    problems.append(f"{name}: the collapsed state is not kept in the URL hash ({got['hash']})")
+                if got["cut"]:
+                    problems.append(f"{name}: {got['cut']} status labels do not fit on one line")
+            if name.endswith("-analyst-1440"):
+                cut = page.evaluate("[...document.querySelectorAll('.arow__status')].filter((s) => s.scrollWidth > s.clientWidth + 1).length")
+                if cut:
+                    problems.append(f"{name}: {cut} status labels do not fit on one line at 1440")
+                if "brief=0" in page.evaluate("location.hash") or page.locator(".fold.is-collapsed").count():
+                    problems.append(f"{name}: the panels are not expanded by default")
             overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             if overflow > 0:
                 problems.append(f"{name}: page scrolls sideways by {overflow}px")

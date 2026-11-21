@@ -85,12 +85,17 @@ export function whySentence(testbed, row, words) {
     const k = s.n_seeds_two_hop;
     if (k === null || k === undefined) return "No direct link.";
     if (k === 0) return `No direct link, and none within two links.`;
-    return testbed === "icij"
-      ? `No direct link; within two links of ${plural(k, ["record on the sanctions list", "records on the sanctions list"])}.`
-      : `No direct link; within two links of ${plural(k, [words.seed_one, words.seed_many])}.`;
+    // The unit of the two-link count is whatever the file carries: known members on VAST,
+    // list entries (seed nodes, not entities) on ICIJ. The wording names it; it is never mixed.
+    return `No direct link; within two links of ${plural(k, [words.two_link_one, words.two_link_many])}.`;
   }
   if (testbed === "icij") {
-    return `Directly linked to ${plural(n, [words.seed_one, words.seed_many])}: ${joinAnd(relCounts(s.rel_types))}.`;
+    // The columns beside this sentence show entities linked and link records. The sentence
+    // counts links; when the records behind them are a different number it says both, so the
+    // sentence and the Records column never disagree (scripts/check_analyst_sentences.mjs).
+    const links = Object.values(s.rel_types).reduce((a, b) => a + b, 0);
+    const records = s.records === links ? "" : `, ${plural(s.records, ["record", "records"])}`;
+    return `Directly linked to ${plural(n, [words.seed_one, words.seed_many])}: ${joinAnd(relCounts(s.rel_types))}${records}.`;
   }
   const by = joinAnd(ordered(s.channels).map(([c]) => CHANNEL_BY[c] || typeLabel(c)));
   return `Direct contact with ${plural(n, [words.seed_one, words.seed_many])}: ${plural(s.records, ["record", "records"])} by ${by}.`;

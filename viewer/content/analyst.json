@@ -47,20 +47,27 @@
       },
       "role_seed": "known member",
       "records_head": "Records",
-      "queue_lede": "Every other person, in the order the system ranked them: most strongly connected to the known members first. Position 1 is first in line for review."
+      "queue_lede": "Every other person, in the order the system ranked them: most strongly connected to the known members first. Position 1 is first in line for review.",
+      "status_short": {
+        "seed": "known member",
+        "held-out positive": "hidden member (test)",
+        "unlabelled": "not in answer key"
+      },
+      "two_link_one": "known member",
+      "two_link_many": "known members"
     },
     "glossary": [
       [
         "Known member",
-        "A person the system was told belongs to the group. The paper calls these seeds."
+        "A person the system was told belongs to the group: \"known member (given to the system)\". The paper calls these seeds."
       ],
       [
-        "Hidden member",
-        "A person who belongs to the group but was kept from the system, to test whether the ranking would find them."
+        "Hidden member (test)",
+        "In full, \"member hidden from the system as a test\": a person who belongs to the group but was kept from the system, to test whether the ranking would find them."
       ],
       [
-        "Answer key",
-        "The list of group members published with the challenge. \"Not in the answer key\" means the person is not on that list."
+        "Not in answer key",
+        "The answer key is the list of group members published with the challenge. \"Not in the answer key\" means the person is not on that list."
       ],
       [
         "Record",
@@ -80,9 +87,11 @@
       ],
       [
         "Research view",
-        "The same data with every method, score and diagnostic, for readers of the paper."
+        "The same data with every method and diagnostic, for readers of the paper."
       ]
-    ]
+    ],
+    "orientation_short": "Synthetic test data. The system was given {seeds} known members of a planted group and ranked every other person.",
+    "trust_short": "In testing, {model_hits} of the first 25 entries were hidden members. Entries are leads for review, not findings."
   },
   "icij": {
     "strip": "This page shows a tested ranking experiment, not a deployed tool. Entries are leads for review, not findings.",
@@ -131,28 +140,35 @@
       },
       "role_seed": "on sanctions list",
       "records_head": "Link records",
-      "queue_lede": "The other records, in the order the system ranked them: most strongly connected to the entities on the sanctions list first. Position 1 is first in line for review."
+      "queue_lede": "The other records, in the order the system ranked them: most strongly connected to the entities on the sanctions list first. Direct links are counted in entities on the list. The two-link count is in list entries, the only unit the file has for it: one entity can appear as several entries.",
+      "status_short": {
+        "seed": "on list, given",
+        "held-out positive": "on list, hidden (test)",
+        "unlabelled": "not on list"
+      },
+      "two_link_one": "list entry",
+      "two_link_many": "list entries"
     },
     "glossary": [
       [
-        "Given to the system",
-        "An entity on the sanctions list that the system was told about. The paper calls these seeds."
+        "On list, given",
+        "In full, \"on sanctions list (given to the system)\": an entity on the sanctions list that the system was told about. The paper calls these seeds."
       ],
       [
-        "Hidden as a test",
-        "An entity on the sanctions list that was kept from the system, to test whether the ranking would find it."
+        "On list, hidden (test)",
+        "In full, \"on sanctions list, hidden as a test\": an entity on the sanctions list that was kept from the system, to test whether the ranking would find it."
       ],
       [
-        "Answer key",
-        "The sanctions list in the OpenSanctions snapshot. \"Not on list\" means only that the record is not on it."
+        "Not on list",
+        "The answer key is the sanctions list in the OpenSanctions snapshot. \"Not on list\" means only that the record is not on it."
       ],
       [
-        "Record",
-        "One entry in the leaked database: a company, an officer or an intermediary. A link is one relationship between two of them."
+        "Record and list entry",
+        "A record is one entry in the leaked database: a company, an officer or an intermediary. An entity on the sanctions list can appear as several such entries; each is a list entry. Direct links are counted in entities, the two-link count in list entries."
       ],
       [
-        "Relationship type",
-        "The kind of link, such as officer of a company or intermediary for it."
+        "Link and link record",
+        "A link joins two records, for example an officer to a company. One link can rest on several rows of the database; each row is a link record."
       ],
       [
         "Queue position",
@@ -164,8 +180,10 @@
       ],
       [
         "Research view",
-        "The same data with every method, score and diagnostic, for readers of the paper."
+        "The same data with every method and diagnostic, for readers of the paper."
       ]
-    ]
+    ],
+    "orientation_short": "Real leaked corporate records. The starting set is {seeds} entities on a sanctions list; the system ranked the other records.",
+    "trust_short": "In testing, {model_hits} of the first 25 entries were hidden listed entities. A listing is list membership and nothing more."
   }
 }

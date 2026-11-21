@@ -39,6 +39,12 @@ export function analystVars(model, c, ret) {
   return vars;
 }
 
+/** The one line a panel shows when it is collapsed. */
+export function shortLine(text, vars) {
+  const s = fill(text || "", vars);
+  return /\{\w+\}/.test(s) ? "" : s;
+}
+
 export function renderBrief(titleEl, listEl, c, vars) {
   titleEl.textContent = c.orientation_title;
   listEl.innerHTML = c.orientation.map((s) => `<li>${esc(fill(s, vars))}</li>`).join("");
@@ -71,13 +77,15 @@ export function analystRowHtml(r, k, list) {
   const s = r.seed_links || { n_seeds_direct: 0, records: 0 };
   const why = whySentence(testbed, r, words);
   const hasPath = model.pathByTarget.has(r.node);
+  // The queue shows the short status label; the full wording is in the row's accessible name,
+  // in the evidence panel and in the glossary.
   const label = `Position ${pos.text}. ${entryLabel(r)}, ${words.status[r.status]}. ${why}`;
   return `<div class="arow" role="option" id="arow-${r.i}" data-i="${r.i}" data-path="${hasPath ? 1 : 0}"`
     + ` aria-selected="${r.i === list.selected}" aria-posinset="${k + 1}" aria-setsize="${list.items.length}" aria-label="${esc(label)}"`
     + ` style="transform:translateY(${k * list.rowH}px)">`
     + `<span class="arow__pos mono">${pos.html}</span>`
     + `<span class="arow__entry"><span class="arow__name${r.name ? "" : " mono"}">${esc(entryLabel(r))}</span>`
-    + `<span class="arow__status status--${sk}"><span class="glyph glyph--${sk}"></span>${esc(words.status[r.status])}</span></span>`
+    + `<span class="arow__status status--${sk}" title="${esc(words.status[r.status])}"><span class="glyph glyph--${sk}"></span>${esc(words.status_short[r.status])}</span></span>`
     + `<span class="arow__why">${esc(why)}</span>`
     + `<span class="arow__n mono" data-label="${esc(words.linked_head)}">${fmtInt(s.n_seeds_direct)}</span>`
     + `<span class="arow__n mono" data-label="${esc(words.records_head)}">${fmtInt(s.records)}</span>`

@@ -33,13 +33,21 @@
   </header>
 
   <main class="analyst" id="analyst">
-    <section class="panel brief" aria-labelledby="brief-title">
-      <div class="panel__head"><h2 class="panel__title" id="brief-title"></h2></div>
+    <section class="panel brief fold" id="brief" aria-labelledby="brief-title">
+      <div class="panel__head">
+        <h2 class="panel__title" id="brief-title"></h2>
+        <p class="fold__summary" id="brief-summary"></p>
+        <button class="fold__toggle" id="brief-toggle" type="button" aria-expanded="true" aria-controls="brief-list">Hide</button>
+      </div>
       <ol class="brief__list" id="brief-list"></ol>
     </section>
 
-    <section class="panel trust" aria-labelledby="trust-title">
-      <div class="panel__head"><h2 class="panel__title" id="trust-title"></h2></div>
+    <section class="panel trust fold" id="trust" aria-labelledby="trust-title">
+      <div class="panel__head">
+        <h2 class="panel__title" id="trust-title"></h2>
+        <p class="fold__summary" id="trust-summary"></p>
+        <button class="fold__toggle" id="trust-toggle" type="button" aria-expanded="true" aria-controls="trust-list">Hide</button>
+      </div>
       <ul class="trust__list" id="trust-list"></ul>
     </section>
 
