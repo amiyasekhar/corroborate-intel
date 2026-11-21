@@ -80,7 +80,7 @@ Scale in px: 11 (axis), 12 (labels, uppercase with 0.06em tracking), 13 (table b
 
 ## 5. Layout
 
-One page. Top to bottom: header, bench, then full-width sections.
+One page, two views chosen in the header. Analyst view (the default) is described in section 9. Research view, top to bottom: header, bench, then full-width sections.
 
 - **Header**: wordmark, testbed selector (segmented control), then one line of context for the loaded file (testbed, draw, seeds, working-graph size). Under it, the standing sentence (scores are ranking scores, and a connection is a reason to review a record), one sentence specific to the loaded testbed, and three anchor links to the sections.
 - **Bench** (the screen built first): ranked list on the left, evidence for the selected node on the right. Both scroll inside a bench that fills the viewport.
@@ -139,21 +139,64 @@ js/model.js     load, true ranks from the file, retention
 js/list.js      virtualised ranked list, rank strip
 js/evidence.js  detail panel, path diagram
 js/panels.js    convergence, methods and caveats
+js/analyst.js   Analyst view: orientation, trust, queue rows, evidence in plain words
+js/plain.js     plain-language sentences and counts
 js/format.js    number and id formatting
 js/labels.js    testbed, status, method and type labels
 vendor/         D3 7.9.0, loaded as a plain script
 data/           written by scripts/sync_viewer_data.py; do not edit
-content/        methods.json: findings, caveats and one paragraph per method
+content/        methods.json: findings, caveats and one paragraph per method (Research view)
+                analyst.json: orientation, trust statements with sourced numbers, wording, glossary
 screenshots/    written by scripts/screenshot_viewer.py
 ```
 
 Run: `python -m http.server` in this folder. No build step.
 
-## 9. Status
+## 9. Analyst view
 
-Built, on both testbeds: header and testbed selector, ranked list with true ranks and denominators, retention line, evidence panel (path diagram, other links, per-method table), convergence panel, methods and caveats panel with `content/methods.json`. The ICIJ view uses its own status labels and shows a name only where the file carries one.
+The default view, for a reader who has never seen the paper. It is the same product with a simpler front door: the same tokens, type, panels, glyphs, list and path diagram as the Research view, with plain wording and fewer parts. The Research view (bench, convergence, methods and caveats) is unchanged and one click away in the header; the choice is in the URL hash (`view=analyst` or `view=research`).
 
-Checked in rendered screenshots (`scripts/screenshot_viewer.py`): every panel on both testbeds at 1440 and 1024 wide, plus 1920, a tablet at 820 and a phone at 390, the no-path state, a two-hop path, the all-types scope and the seeds view. The script fails on a console error, a request to another host, sideways page scroll, or the context line naming the other testbed.
+What it shows, top to bottom: a strip saying this is a tested ranking experiment and not a deployed tool, with the "What the words mean" disclosure (eight entries at most); "What you are looking at", three numbered statements for the loaded testbed; "How far to trust this", five statements; the review queue; and "Why this entry is here".
+
+What it leaves out, on purpose: method names, the method selector, the rank strip, scores, beliefs, weights, path cost and search counts. There is no score bar and no raw score: on ICIJ the top scores are all above 0.99 and on VAST they differ in the fourth decimal, so either would read as certainty. Queue position and two counts are the visible cue, and both the queue and the evidence panel say that position is an order, not a measure of certainty. `scripts/screenshot_viewer.py` fails if the Analyst view shows the words score, weight, belief or a method name.
+
+**Review queue.** Columns: position (the true rank under the file's method; a range when tied), entry with its status under it, the "Why it is here" sentence, then two right-aligned numeric columns to scan, how many of the starting set it links to directly and how many records are behind those links. Rows are 62px, two or three lines. One sentence under the title says what the list is.
+
+**Why it is here.** Built in `js/plain.js` from the row's `seed_links` in the file: "Direct contact with 5 known members: 91 records by phone and email." A row with no direct link says so and gives the number within two links. On ICIJ the wording is "Directly linked to 2 entities on the sanctions list: 2 officer links", neutral about which record is the officer, because the collapsed edge keeps no direction.
+
+**Evidence panel.** One sentence naming both ends and the records between them, then the path diagram with "known member" and "selected person" (ICIJ: "on sanctions list" and "selected record") and counts written out, then the entry's total direct links, then "Also linked to". When the file holds no path for the entry, the panel shows its strongest direct link and says so, so no selection gives an empty panel.
+
+**Status wording.** VAST: "known member (given to the system)", "member hidden from the system as a test", "not in the answer key". ICIJ: "on sanctions list (given to the system)", "on sanctions list, hidden as a test", "not on list".
+
+**Numbers in "How far to trust this".** Two sources, kept apart. From the report: the P@25 of the file's method and of one baseline, stored in `content/analyst.json` with the table each comes from and checked against that table by `scripts/validate_viewer.py`. P@25 is a fraction of the first 25 entries, so the sentence shows P@25 times 25 to one decimal, which keeps the table's three digits. From the file on screen: the number of seeds, and how many held-out positives are in or outside the working graph.
+
+| Sentence | Value | Source |
+|---|---|---|
+| VAST, hidden members in the first 25 | 12.0 | `tables/vast_e1_test.tex`, lbp_norm, P@25 0.480 |
+| VAST, the simple rule | 12.4 | `tables/vast_e1_test.tex`, max_direct_edge, P@25 0.497 |
+| VAST, hidden members outside the graph | 43 of 74 | viewer file, `graph.heldout_person_dropped` and `heldout_person_total` |
+| ICIJ, hidden listed entities in the first 25 | 2.4 | `tables/icij_e1_test.tex`, lbp_reltype, P@25 0.097 |
+| ICIJ, counting within two links | 4.4 | `tables/icij_e1_test.tex`, two_hop_count, P@25 0.177 |
+| ICIJ, hidden listed entities reachable | 49 of 146 | viewer file, `graph.retained_in_working_graph` and `n_heldout_entities` |
+| Test runs | 7 | the file's `config.test_draws` |
+
+**Layout.** At 1280 and up the view fills the viewport: orientation above the queue, trust above the evidence panel, in the bench's two columns. From 1024 to 1279 the same two columns with a 600px lower row, and the page scrolls. Below 1024 one column: orientation, trust, queue, with the evidence panel as the same full-height sheet the Research view uses. On phones a queue row is position, entry and status, then the sentence; the two numeric columns are dropped because the sentence states both.
+
+**Acceptance test.** A first-time reader at 1440 wide, without scrolling or hovering, can answer five questions. The answers below use only words visible in `screenshots/vast2020-analyst-1440.png` and `screenshots/icij-analyst-1440.png`; the screenshot script also fails if any of these elements is off screen at that size.
+
+1. *What is this?* VAST: "This page shows a tested ranking experiment, not a deployed tool." and "This is a synthetic test dataset: an invented communication network from the VAST 2020 challenge, with a group planted in it. It contains no real people." ICIJ: the same first sentence and "These are real leaked corporate records from the ICIJ Offshore Leaks database: companies, their officers and the intermediaries that set them up."
+2. *What did the system start from?* VAST: "The system was given 19 known members of that group, and nothing else about who belongs to it." ICIJ: "The starting set is 146 entities on a sanctions list in the OpenSanctions snapshot of 2026-11-04. A listing is list membership and nothing more."
+3. *What is this list?* VAST: "Review queue", "Every other person, in the order the system ranked them: most strongly connected to the known members first. Position 1 is first in line for review." and "Showing 1,961 of the 14,948 people ranked". ICIJ: "Review queue", "The other records, in the order the system ranked them: most strongly connected to the entities on the sanctions list first. Position 1 is first in line for review." and "1,296 records ranked".
+4. *Why is this particular entry on it?* VAST, the selected row: "Direct contact with 5 known members: 91 records by phone and email." and beside it: "Person 649553 is connected to known member 636990 by 21 records: 12 phone calls and 9 emails." ICIJ: "Directly linked to 2 entities on the sanctions list: 2 officer links." and "Intermediary 80000191 is linked to AirBridge Bermuda 2 Limited, which is on the sanctions list, by 1 officer link dated 2010."
+5. *How far should I trust it?* VAST: "In testing, 12.0 of the first 25 entries were hidden members, on average across the 7 test runs.", "A simple rule does about as well: ranking by the strongest single link to a known member finds 12.4 of the first 25.", "On this run 43 of the 74 hidden members were outside the part of the network the system looked at, so they cannot appear in this queue.", "This page shows the most favourable of the 7 test runs.", "Entries are leads for review, not findings." ICIJ: "In testing, 2.4 of the first 25 entries were hidden listed entities, on average across the 7 test runs.", "A simpler rule ranks better than the model: counting listed entities within two links finds 4.4 of the first 25.", "On this run only 49 of the 146 hidden listed entities were reachable at all. The other 97 cannot appear in this queue.", "This page shows the model's most favourable test run.", "A sanctions listing is list membership and nothing more. Entries are leads for review, not findings."
+
+Found while building and fixed: question 3 was first answerable only by joining the queue title to orientation statement 3, so the queue got its own sentence; the status wording forced three-line rows that touched the row edges at 54px, so rows are 62px; channels were named in the order a row's links were read ("email and phone" on some rows), so they are always in the export's order; and the pointer to the Research view named the things this view leaves out.
+
+## 10. Status
+
+Built, on both testbeds, in two views. Analyst view (the default, section 9): strip and glossary, orientation, trust panel, review queue, evidence in plain words. Research view: header and testbed selector, ranked list with true ranks and denominators, retention line, evidence panel (path diagram, other links, per-method table), convergence panel, methods and caveats panel with `content/methods.json`. The ICIJ view uses its own status labels and shows a name only where the file carries one.
+
+Checked in rendered screenshots (`scripts/screenshot_viewer.py`): both views of both testbeds at 1440 and 1024 wide (the Analyst view, and the Research view's bench, convergence and methods panels), plus 1920, a tablet at 820 and a phone at 390, the glossary open, an entry with no exported path, a two-link path, another method and the all-types scope. The script fails on a console error, a request to another host, sideways page scroll, the context line naming the other testbed, an Analyst view that fails the acceptance test at 1440, or an Analyst view that shows a method name, score, belief or weight.
 
 Found in screenshots and fixed, so they are not reintroduced:
 
@@ -164,5 +207,5 @@ Found in screenshots and fixed, so they are not reintroduced:
 - On a three-node path, edge text collided with node labels. Edge facts go above the line and node facts below; under 170px per segment the path is vertical.
 - A long tie range overflowed the rank column. It is 102px.
 
-Not built: nothing in the brief is outstanding. Not done: no deployment; no automated test of the JavaScript beyond the screenshot run; keyboard use is implemented (arrow, page, Home and End keys in the list, Escape closes the sheet) but was not exercised in the screenshot run.
+Not built: nothing in the brief is outstanding. Not done: no deployment; no automated test of the JavaScript beyond the screenshot run. Keyboard use (arrow, page, Home and End keys in either list, Escape closes the sheet) was exercised once by hand in a browser for both views, with the evidence panel following the selection; it is not part of the screenshot run.
 

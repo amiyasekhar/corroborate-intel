@@ -38,6 +38,7 @@
   /* sizes */
   --radius: 2px;
   --row-h: 34px;
+  --arow-h: 62px;
   --header-h: 56px;
   --gutter: 24px;
   --pad: 16px;
@@ -51,14 +52,16 @@
 
 @media (max-width: 1279px) {
   :root, :root[data-testbed="icij"] { --strip-w: 112px; --gutter: 16px; }
+  :root { --arow-h: 70px; }
 }
 
 /* single column, evidence opens as a sheet */
 @media (max-width: 1023px) {
   :root, :root[data-testbed="icij"] { --strip-w: 180px; }
+  :root { --arow-h: 62px; }
 }
 
 /* phones: two-line rows */
 @media (max-width: 639px) {
-  :root { --gutter: 12px; --pad: 12px; }
+  :root { --gutter: 12px; --pad: 12px; --arow-h: 108px; }
 }

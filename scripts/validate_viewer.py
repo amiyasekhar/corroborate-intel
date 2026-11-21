@@ -14,7 +14,16 @@ Checks, for every file listed in viewer/data/index.json:
    (and in "person" exactly when it is a person). Under the file's own method
    the rows must be in non-decreasing rank order down to the export cut, and two
    rows with different scores must not share a range.
-4. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
+4. Direct links to seeds: every ranked row has `seed_links` (how many seeds it
+   links to directly, records, counts by channel or relationship type, the
+   strongest link, seeds within two hops). The counts must agree with each
+   other, the strongest link must point at a seed row, and a row has a direct
+   link exactly when its max_direct_edge score is positive.
+5. Analyst view text (viewer/content/analyst.json): each P@25 it quotes equals
+   the report table it names, to the table's three decimals; three orientation
+   statements and at most eight glossary entries per testbed; the number of
+   test runs equals the test draws in the file's config.
+6. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
    list carries a name. In the export such a node has status "unlabelled" in
    `ranked` and `path_subgraph.nodes`, and "not on list" in a path record's
    `target_status`; both spellings are checked, in every name-bearing field.
@@ -33,7 +42,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "viewer" / "data"
 
 TOP_KEYS = ["testbed", "draw", "method", "config", "graph", "ranked", "path_subgraph", "residuals", "n_candidates"]
-RANKED_KEYS = ["rank", "node", "type", "status", "scores", "ranks"]
+RANKED_KEYS = ["rank", "node", "type", "status", "scores", "ranks", "seed_links"]
 SUBGRAPH_KEYS = ["nodes", "edges", "paths"]
 SUB_NODE_KEYS = ["node", "belief", "type", "status"]
 SUB_EDGE_KEYS = ["source", "target", "weight", "records"]
@@ -83,6 +92,7 @@ def check_file(entry: dict, errors: list[str]) -> None:
         if set(r["scores"]) != methods:
             errors.append(f"{tag}: ranked[{i}] score keys differ from ranked[0]"); break
     check_ranks(tag, d, methods, errors)
+    check_seed_links(tag, d, errors)
     ps = d["path_subgraph"]
     m = missing(ps, SUBGRAPH_KEYS)
     if m:
@@ -153,6 +163,93 @@ def check_ranks(tag: str, d: dict, methods: set, errors: list[str]) -> None:
         errors.append(f"{tag}: n_heldout_entities missing (needed for the retention line)")
 
 
+def check_seed_links(tag: str, d: dict, errors: list[str]) -> None:
+    """The per-row summary of direct links to seeds is complete and self-consistent."""
+    kind = "rel_types" if d["testbed"] == "icij" else "channels"
+    seeds = {r["node"] for r in d["ranked"] if r["status"] == "seed"}
+    for i, r in enumerate(d["ranked"]):
+        s = r["seed_links"]
+        where = f"{tag}: ranked[{i}] node {r['node']} seed_links"
+        m = missing(s, ["n_seeds_direct", "records", kind, "strongest", "n_seeds_two_hop"])
+        if m:
+            errors.append(f"{where} missing {m}"); return
+        n, rec, st = s["n_seeds_direct"], s["records"], s["strongest"]
+        if n == 0:
+            if rec != 0 or st is not None or s[kind]:
+                errors.append(f"{where}: no direct link but records, strongest or {kind} are set"); return
+        else:
+            if rec < n or st is None or not s[kind]:
+                errors.append(f"{where}: {n} direct links but records {rec}, strongest {st is not None}, {kind} {bool(s[kind])}"); return
+            if st["seed"] not in seeds:
+                errors.append(f"{where}: strongest link points at {st['seed']}, which is not a seed row"); return
+            if not (1 <= st["records"] <= rec) or kind not in st or not st[kind]:
+                errors.append(f"{where}: strongest link records or {kind} are inconsistent"); return
+        if kind == "channels" and sum(s["channels"].values()) != rec:
+            errors.append(f"{where}: channel counts sum to {sum(s['channels'].values())}, records is {rec}"); return
+        if kind == "rel_types" and s.get("n_seed_nodes_direct", 0) < n:
+            errors.append(f"{where}: fewer seed nodes than seed entities"); return
+        if r["status"] != "seed" and "max_direct_edge" in r["scores"] and (n > 0) != (r["scores"]["max_direct_edge"] > 0):
+            errors.append(f"{where}: n_seeds_direct = {n} disagrees with max_direct_edge = {r['scores']['max_direct_edge']}"); return
+        if s["n_seeds_two_hop"] is not None and r["status"] != "seed" and s["n_seeds_two_hop"] < n:
+            errors.append(f"{where}: fewer seeds within two hops than directly linked"); return
+    for i, p in enumerate(d["path_subgraph"]["paths"]):
+        row = next((r for r in d["ranked"] if r["node"] == p["target"]), None)
+        if row and len(p["path"]) == 2 and row["seed_links"]["n_seeds_direct"] < 1:
+            errors.append(f"{tag}: path {i} is one hop but its target has no direct seed link")
+
+
+TABLE_FOR = {"vast2020": "vast_e1_test.tex", "icij": "icij_e1_test.tex"}
+
+
+def table_p_at_25(table: pathlib.Path, method: str) -> float | None:
+    """Mean P@25 of a method from a generated report table (second numeric column)."""
+    key = "\\texttt{" + method.replace("_", "\\_") + "}"
+    for line in table.read_text().splitlines():
+        if line.strip().startswith(key + " &"):
+            cells = [c.strip() for c in line.split("&")]
+            m = re.search(r"[-+]?\d+\.\d+", cells[2])
+            return float(m.group(0)) if m else None
+    return None
+
+
+def check_analyst_content(files: list[dict], errors: list[str]) -> None:
+    path = ROOT / "viewer" / "content" / "analyst.json"
+    tag = "content/analyst.json"
+    if not path.exists():
+        errors.append(f"{tag}: missing"); return
+    c = json.loads(path.read_text())
+    for entry in files:
+        tb = entry["testbed"]
+        if tb not in c:
+            errors.append(f"{tag}: no text for testbed {tb}"); continue
+        block = c[tb]
+        if len(block.get("orientation", [])) != 3:
+            errors.append(f"{tag}: {tb} must have exactly three orientation statements")
+        if not 1 <= len(block.get("glossary", [])) <= 8:
+            errors.append(f"{tag}: {tb} glossary must have 1 to 8 entries")
+        nums = block.get("numbers", {})
+        table = ROOT / "docs" / "report" / "tables" / TABLE_FOR[tb]
+        for name in ("p_at_25_model", "p_at_25_baseline"):
+            n = nums.get(name)
+            if not n or "source" not in n or "method" not in n:
+                errors.append(f"{tag}: {tb} numbers.{name} needs value, method and source"); continue
+            got = table_p_at_25(table, n["method"]) if table.exists() else None
+            if got is None:
+                errors.append(f"{tag}: {tb} numbers.{name}: no P@25 for {n['method']} in {table.relative_to(ROOT)}")
+            elif abs(got - n["value"]) > 1e-9:
+                errors.append(f"{tag}: {tb} numbers.{name} = {n['value']} but {table.relative_to(ROOT)} has {got} for {n['method']}")
+        d = json.loads((DATA / entry["file"]).read_text())
+        if nums.get("p_at_25_model", {}).get("method") != d["method"]:
+            errors.append(f"{tag}: {tb} model P@25 is quoted for {nums.get('p_at_25_model', {}).get('method')}, the file's method is {d['method']}")
+        runs = nums.get("test_runs", {}).get("value")
+        if runs != len(d["config"].get("test_draws", [])):
+            errors.append(f"{tag}: {tb} test_runs = {runs} but the file's config has {len(d['config'].get('test_draws', []))} test draws")
+        for s in block.get("trust", []) + block.get("orientation", []):
+            for ph in re.findall(r"\{(\w+)\}", s):
+                if ph not in {"seeds", "test_runs", "model_hits", "baseline_hits", "total", "inside", "outside"}:
+                    errors.append(f"{tag}: {tb} unknown placeholder {{{ph}}}")
+
+
 def check_privacy(tag: str, d: dict, errors: list[str]) -> None:
     """No name on any ICIJ node that is not on the sanctions list."""
     unlisted_ids = set()
@@ -170,6 +267,12 @@ def check_privacy(tag: str, d: dict, errors: list[str]) -> None:
         node_row(f"ranked[{i}]", r)
     for i, r in enumerate(d["path_subgraph"]["nodes"]):
         node_row(f"path_subgraph.nodes[{i}]", r)
+    for i, r in enumerate(d["ranked"]):
+        st = (r.get("seed_links") or {}).get("strongest")
+        if st and st["seed"] in unlisted_ids:
+            errors.append(f"{tag}: ranked[{i}] strongest link names node {st['seed']}, which is not on the list, as a seed")
+        if st and st["seed"] in unlisted_ids and st.get("seed_name") is not None:
+            errors.append(f"{tag}: ranked[{i}] strongest link carries a name for a node that is not on the list")
     for i, p in enumerate(d["path_subgraph"]["paths"]):
         if p.get("target_status") in UNLISTED or p["target"] in unlisted_ids:
             if p.get("target_name") is not None:
@@ -190,6 +293,8 @@ def main() -> int:
     files = json.loads(idx.read_text())["files"]
     for entry in files:
         check_file(entry, errors)
+    if not errors:
+        check_analyst_content(files, errors)
     for e in errors:
         print("FAIL " + e)
     print(f"validate_viewer: {len(files)} file(s), {len(errors)} failure(s)")

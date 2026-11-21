@@ -13,14 +13,65 @@
     <div class="masthead__bar">
       <h1 class="wordmark">corroborate-intel <span>evidence viewer</span></h1>
       <div class="segmented" id="testbeds" role="group" aria-label="Testbed"></div>
+      <div class="segmented" id="views" role="group" aria-label="View">
+        <button type="button" data-view="analyst" aria-pressed="true">Analyst view</button>
+        <button type="button" data-view="research" aria-pressed="false">Research view</button>
+      </div>
       <p class="context" id="context" aria-live="polite"></p>
     </div>
-    <div class="standing">
+    <div class="standing standing--analyst">
+      <p id="a-strip"></p>
+      <details class="glossary" id="glossary">
+        <summary>What the words mean</summary>
+        <dl id="glossary-list"></dl>
+      </details>
+    </div>
+    <div class="standing standing--research">
       <p>Corroboration scores are ranking scores, not probabilities. A connection to a seed is a reason to review a record, and nothing more. <span id="standing"></span></p>
       <nav aria-label="Sections"><a href="#bench">Ranking</a><a href="#convergence">Convergence</a><a href="#methods">Methods and caveats</a></nav>
     </div>
   </header>
 
+  <main class="analyst" id="analyst">
+    <section class="panel brief" aria-labelledby="brief-title">
+      <div class="panel__head"><h2 class="panel__title" id="brief-title"></h2></div>
+      <ol class="brief__list" id="brief-list"></ol>
+    </section>
+
+    <section class="panel trust" aria-labelledby="trust-title">
+      <div class="panel__head"><h2 class="panel__title" id="trust-title"></h2></div>
+      <ul class="trust__list" id="trust-list"></ul>
+    </section>
+
+    <section class="panel panel--list queue" aria-labelledby="queue-title">
+      <div class="panel__head">
+        <h2 class="panel__title" id="queue-title">Review queue</h2>
+        <p class="panel__meta" id="queue-meta"></p>
+      </div>
+      <p class="queue__lede" id="queue-lede"></p>
+      <div class="acols ahead" aria-hidden="true">
+        <span class="label num">Position</span>
+        <span class="label">Entry</span>
+        <span class="label">Why it is here</span>
+        <span class="label num" id="queue-linked-head"></span>
+        <span class="label num" id="queue-records-head"></span>
+      </div>
+      <div class="list" id="alist" role="listbox" tabindex="0" aria-labelledby="queue-title">
+        <div class="list__spacer" id="alist-spacer"></div>
+      </div>
+    </section>
+
+    <section class="panel panel--evidence" id="a-evidence" aria-labelledby="a-evidence-title">
+      <div class="panel__head">
+        <button class="back" id="a-back" type="button"><span aria-hidden="true">&larr;</span> Review queue</button>
+        <h2 class="panel__title" id="a-evidence-title">Why this entry is here</h2>
+        <p class="panel__meta" id="a-evidence-meta"></p>
+      </div>
+      <div class="evidence__scroll" id="a-evidence-body"></div>
+    </section>
+  </main>
+
+  <div id="research">
   <main class="bench" id="bench">
     <section class="panel panel--list" aria-labelledby="list-title">
       <div class="panel__head">
@@ -85,6 +136,8 @@
     </div>
     <div class="sheet__body" id="methods-body"></div>
   </section>
+
+  </div>
 
   <noscript><p class="state">This viewer needs JavaScript to read the exported results.</p></noscript>
 

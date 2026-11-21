@@ -12,9 +12,10 @@
         "person": 14948,
         "all": 14981
       },
+      "has_seed_links": true,
       "n_paths": 10,
-      "bytes": 2893714,
-      "sha256": "cd8d90b6b794fe8d4ecb582b1d53da49bdf775848ce5ef8cb6fe6a099315ba49"
+      "bytes": 3324864,
+      "sha256": "7f8f6fd46a265b4b299468ae0712772d512c7b8e77616fe93f9059e8c6e81a79"
     },
     {
       "id": "icij",
@@ -27,9 +28,10 @@
       "n_candidates": {
         "all": 1296
       },
+      "has_seed_links": true,
       "n_paths": 10,
-      "bytes": 1077694,
-      "sha256": "060f5c309f14710d4357f515952ae6522ecac74868b3e7151611bb16b04ac837"
+      "bytes": 1348080,
+      "sha256": "3b46653c61a760f88c829880a5c6d343de023fb1f7c6ca520b5df12a3cf9f2cd"
     }
   ]
 }

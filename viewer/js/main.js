@@ -1,9 +1,10 @@
 // State, wiring and the URL hash. One testbed is loaded at a time; switching replaces every panel.
 
-import { loadIndex, loadContent, loadTestbed, viewRows, retention } from "./model.js";
+import { loadIndex, loadContent, loadAnalystContent, loadTestbed, viewRows, retention } from "./model.js";
 import { RankedList, stripAxisHtml } from "./list.js";
 import { renderEvidence, redrawPath } from "./evidence.js";
 import { renderConvergence, renderMethods } from "./panels.js";
+import { analystVars, renderBrief, renderTrust, renderGlossary, analystRowHtml, renderAnalystEvidence, redrawAnalystPath } from "./analyst.js";
 import { TESTBEDS, statusLabel, methodGloss, candidateNoun } from "./labels.js";
 import { fmtInt, esc } from "./format.js";
 
@@ -14,13 +15,19 @@ const el = {
   axis: $("strip-axis"), list: $("list"), spacer: $("list-spacer"), foot: $("listfoot"),
   evidenceBody: $("evidence-body"), evidenceMeta: $("evidence-meta"), back: $("back"), masthead: $("masthead"),
   convBody: $("convergence-body"), convMeta: $("convergence-meta"), methodsBody: $("methods-body"), methodsMeta: $("methods-meta"),
+  views: $("views"), aStrip: $("a-strip"), glossary: $("glossary-list"), briefTitle: $("brief-title"), briefList: $("brief-list"),
+  trustTitle: $("trust-title"), trustList: $("trust-list"), queueMeta: $("queue-meta"), queueLede: $("queue-lede"), queueLinked: $("queue-linked-head"), queueRecords: $("queue-records-head"),
+  alist: $("alist"), alistSpacer: $("alist-spacer"), aBody: $("a-evidence-body"), aMeta: $("a-evidence-meta"), aBack: $("a-back"),
 };
 
-const state = { testbed: null, method: null, scope: "all", status: "candidates", q: "", node: null };
+// view: "analyst" (the default, plain words, the file's method only) or "research" (everything).
+const state = { view: "analyst", testbed: null, method: null, scope: "all", status: "candidates", q: "", node: null };
 let index = [];
 let content = null;
+let analyst = null; // content/analyst.json
 let model = null;
 let items = [];
+let aitems = [];
 let redrawConvergence = null;
 const narrow = window.matchMedia("(max-width: 1023px)");
 const phone = window.matchMedia("(max-width: 639px)");
@@ -37,20 +44,26 @@ function applyRowMode() {
 }
 
 const list = new RankedList(el.list, el.spacer, (row, how) => select(row, how));
+const alist = new RankedList(el.alist, el.alistSpacer, (row, how) => select(row, how), {
+  rowHtml: analystRowHtml, rowVar: "--arow-h", rowSelector: ".arow", idPrefix: "arow",
+});
 
 // ------------------------------------------------------------------ hash
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  return { testbed: p.get("testbed"), method: p.get("method"), scope: p.get("scope"), status: p.get("show"), node: p.get("node") };
+  return { view: p.get("view"), testbed: p.get("testbed"), method: p.get("method"), scope: p.get("scope"), status: p.get("show"), node: p.get("node") };
 }
 
 function writeHash() {
   const p = new URLSearchParams();
+  p.set("view", state.view);
   p.set("testbed", state.testbed);
-  p.set("method", state.method);
-  if (model.scopes.length > 1) p.set("scope", state.scope);
-  if (state.status !== "candidates") p.set("show", state.status);
+  if (state.view === "research") {
+    p.set("method", state.method);
+    if (model.scopes.length > 1) p.set("scope", state.scope);
+    if (state.status !== "candidates") p.set("show", state.status);
+  }
   if (state.node !== null) p.set("node", String(state.node));
   history.replaceState(null, "", `#${p.toString()}`);
 }
@@ -62,6 +75,58 @@ function ctx() {
     model, method: model.methodByName.get(state.method), scope: state.scope, testbed: state.testbed,
     n: model.raw.n_candidates[state.scope], noun: candidateNoun(state.testbed, state.scope),
   };
+}
+
+/** The Analyst view always shows the file's method in its primary scope. */
+function actx() {
+  const scope = model.scopes.includes("person") ? "person" : model.scopes[0];
+  return { model, testbed: state.testbed, scope, n: model.raw.n_candidates[scope], words: analyst[state.testbed].words };
+}
+
+function renderViews() {
+  document.documentElement.dataset.view = state.view;
+  el.views.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+}
+
+function setView(view) {
+  if (view === state.view) return;
+  state.view = view;
+  document.body.classList.remove("sheet-open");
+  renderViews();
+  if (!model) return;
+  renderContext();
+  renderAll(true);
+}
+
+function renderAnalyst() {
+  const c = analyst && analyst[state.testbed];
+  if (!c) {
+    el.alistSpacer.style.height = "auto";
+    el.alistSpacer.innerHTML = `<p class="state">The plain-language text for this dataset could not be loaded (content/analyst.json). The Research view still works.</p>`;
+    return;
+  }
+  const a = actx();
+  const vars = analystVars(model, c, retention(model, a.scope));
+  el.aStrip.textContent = c.strip;
+  renderGlossary(el.glossary, c);
+  renderBrief(el.briefTitle, el.briefList, c, vars);
+  renderTrust(el.trustTitle, el.trustList, c, vars);
+  el.queueLede.textContent = c.words.queue_lede;
+  el.queueLinked.textContent = c.words.linked_head;
+  el.queueRecords.textContent = c.words.records_head;
+  aitems = viewRows(model, { method: model.fileMethod, scope: a.scope, status: "candidates", q: "" });
+  alist.setItems(aitems, a);
+  const shown = model.exported[a.scope];
+  el.queueMeta.textContent = shown === a.n
+    ? `${fmtInt(a.n)} ${c.words.entries} ranked`
+    : `Showing ${fmtInt(shown)} of the ${fmtInt(a.n)} ${c.words.entries} ranked`;
+}
+
+function renderAnalystEvidencePanel() {
+  if (!analyst || !analyst[state.testbed]) return;
+  const row = state.node !== null ? model.rowByNode.get(state.node) : null;
+  renderAnalystEvidence(el.aBody, el.aMeta, actx(), row || null, () => setView("research"));
+  el.aBody.scrollTop = 0;
 }
 
 function renderTestbeds() {
@@ -77,8 +142,10 @@ function renderContext() {
   const seeds = g.n_seed_entities !== undefined
     ? `${fmtInt(g.n_seed_entities)} seed entities<span class="wide"> (${fmtInt(g.n_seed_nodes_in_graph)} nodes)</span>`
     : `${fmtInt(g.n_seeds)} seeds`;
-  el.context.innerHTML = `<b>${esc(t.label)}</b>, ${esc(t.kind)}<span class="wide"> &middot; test draw ${model.raw.draw}</span>`
-    + ` &middot; ${seeds} &middot; working graph of ${fmtInt(g.n_nodes)} nodes<span class="wide">, ${fmtInt(g.n_edges)} edges</span>`;
+  el.context.innerHTML = state.view === "analyst"
+    ? `<b>${esc(t.label)}</b>, ${esc(t.plain || t.kind)} &middot; one test run`
+    : `<b>${esc(t.label)}</b>, ${esc(t.kind)}<span class="wide"> &middot; test draw ${model.raw.draw}</span>`
+      + ` &middot; ${seeds} &middot; working graph of ${fmtInt(g.n_nodes)} nodes<span class="wide">, ${fmtInt(g.n_edges)} edges</span>`;
   el.standing.textContent = t.standing || "";
 }
 
@@ -149,13 +216,16 @@ function renderSections() {
 function renderAll(reveal) {
   renderControls();
   renderList();
+  renderAnalyst();
   const row = state.node !== null ? model.rowByNode.get(state.node) : null;
   list.setSelected(row ? row.i : null, reveal);
+  alist.setSelected(row ? row.i : null, reveal);
   renderEvidencePanel();
+  renderAnalystEvidencePanel();
   renderSections();
   writeHash();
-  // The retention line can change the list's height; reveal the selection once layout has settled.
-  if (reveal && row) requestAnimationFrame(() => list.setSelected(row.i, true));
+  // A line above a list can change its height; reveal the selection once layout has settled.
+  if (reveal && row) requestAnimationFrame(() => { list.setSelected(row.i, true); alist.setSelected(row.i, true); });
 }
 
 // ------------------------------------------------------------------ actions
@@ -163,22 +233,25 @@ function renderAll(reveal) {
 function select(row, how) {
   state.node = row.node;
   list.setSelected(row.i, how === "keyboard");
+  alist.setSelected(row.i, how === "keyboard");
   renderEvidencePanel();
+  renderAnalystEvidencePanel();
   writeHash();
   if (narrow.matches && how === "pointer") {
     document.body.classList.add("sheet-open");
-    el.back.focus();
+    (state.view === "analyst" ? el.aBack : el.back).focus();
   }
 }
 
 function closeSheet() {
   document.body.classList.remove("sheet-open");
-  el.list.focus();
+  (state.view === "analyst" ? el.alist : el.list).focus();
 }
 
 function defaultNode() {
-  const withPath = items.find((r) => model.pathByTarget.has(r.node));
-  return (withPath || items[0] || { node: null }).node;
+  const from = state.view === "analyst" && aitems.length ? aitems : items;
+  const withPath = from.find((r) => model.pathByTarget.has(r.node));
+  return (withPath || from[0] || { node: null }).node;
 }
 
 function clearPanels(message) {
@@ -188,8 +261,10 @@ function clearPanels(message) {
   el.retention.hidden = true;
   el.spacer.style.height = "auto";
   el.spacer.innerHTML = message;
-  for (const b of [el.evidenceBody, el.convBody, el.methodsBody]) b.innerHTML = "";
-  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta]) m.textContent = "";
+  el.alistSpacer.style.height = "auto";
+  el.alistSpacer.innerHTML = message;
+  for (const b of [el.evidenceBody, el.convBody, el.methodsBody, el.aBody, el.briefList, el.trustList, el.glossary]) b.innerHTML = "";
+  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta, el.aMeta, el.queueMeta, el.aStrip, el.briefTitle, el.trustTitle]) m.textContent = "";
 }
 
 async function showTestbed(id, wanted = {}) {
@@ -215,6 +290,7 @@ async function showTestbed(id, wanted = {}) {
   renderContext();
   renderControls();
   renderList();
+  renderAnalyst();
   const node = wanted.node !== null && wanted.node !== undefined ? Number(wanted.node) : NaN;
   state.node = model.rowByNode.has(node) ? node : defaultNode();
   renderAll(true);
@@ -246,6 +322,11 @@ el.spacer.addEventListener("click", (e) => {
   renderAll(true);
 });
 el.back.addEventListener("click", closeSheet);
+el.aBack.addEventListener("click", closeSheet);
+el.views.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-view]");
+  if (b) setView(b.dataset.view);
+});
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheet(); });
 narrow.addEventListener("change", () => { document.body.classList.remove("sheet-open"); });
 phone.addEventListener("change", applyRowMode);
@@ -265,6 +346,14 @@ new ResizeObserver((entries) => {
   const row = state.node !== null ? model.rowByNode.get(state.node) : null;
   redrawPath(el.evidenceBody, ctx(), row);
 }).observe(el.evidenceBody);
+let lastA = 0;
+new ResizeObserver((entries) => {
+  const w = Math.round(entries[0].contentRect.width);
+  if (!model || !analyst || w === lastA) return;
+  lastA = w;
+  const row = state.node !== null ? model.rowByNode.get(state.node) : null;
+  redrawAnalystPath(el.aBody, actx(), row);
+}).observe(el.aBody);
 let lastC = 0;
 new ResizeObserver((entries) => {
   const w = Math.round(entries[0].contentRect.width);
@@ -285,7 +374,14 @@ new ResizeObserver((entries) => {
   } catch (err) {
     content = null; // the methods panel says so; the rest of the page still works
   }
+  try {
+    analyst = await loadAnalystContent();
+  } catch (err) {
+    analyst = null; // the Analyst view says so; the Research view still works
+  }
   const h = readHash();
+  state.view = h.view === "research" ? "research" : "analyst";
+  renderViews();
   const known = (id) => index.some((f) => f.id === id);
   await showTestbed(known(h.testbed) ? h.testbed : index[0].id, h);
 })();

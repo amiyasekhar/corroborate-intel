@@ -5,11 +5,13 @@ export const TESTBEDS = {
   vast2020: {
     label: "VAST 2020 MC1",
     kind: "synthetic graph",
+    plain: "synthetic test data",
     standing: "Synthetic data with planted groups. A held-out positive is a planted-group node that was not used as a seed.",
   },
   icij: {
     label: "ICIJ Offshore Leaks",
     kind: "real records",
+    plain: "real leaked records",
     standing: "A sanctions listing is list membership and nothing more. A node that is not on the list is shown by its node type and id, never by name.",
   },
 };

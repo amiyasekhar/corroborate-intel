@@ -659,9 +659,40 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
     ranges = {m: tie_rank_ranges(s, not_seed) for m, s in scores.items()}
     def row_ranks(i):
         return {m: {"all": ([int(ranges[m][0][i]), int(ranges[m][1][i])] if not_seed[i] else None)} for m in scores}
+    # Direct links to seed nodes (additive key `seed_links`, docs/notes.md section 5): for each
+    # exported row, every working-graph edge that joins it to a seed node. Seed nodes are on
+    # the sanctions list, so under the privacy rule their names may be shown. The collapsed
+    # edge keeps no direction, so a link says which relationship types join the two nodes,
+    # not which of them is the officer. Our choice: "strongest" is the link with the largest
+    # weight under the file's method (ties broken by more records, then smaller seed id).
+    is_seed = np.zeros(wg.n, bool); is_seed[wg.seeds_local] = True
+    keepset = set(keep)
+    by_node: dict = {}
+    for k, (a, b) in enumerate(wg.ce.pairs):
+        a, b = int(a), int(b)
+        if is_seed[b] and a in keepset:
+            by_node.setdefault(a, []).append((b, k))
+        if is_seed[a] and b in keepset:
+            by_node.setdefault(b, []).append((a, k))
+    def edge_types(k):
+        return [rt for j, rt in enumerate(wg.ce.rel_types) if (int(wg.ce.reltype_mask[k]) >> j) & 1]
+    def seed_links(i):
+        links = by_node.get(i, [])
+        rel_types: dict = {}
+        for _, k in links:
+            for rt in edge_types(k):
+                rel_types[rt] = rel_types.get(rt, 0) + 1
+        strongest = None
+        if links:
+            sd, k = max(links, key=lambda t: (float(w_main[t[1]]), int(wg.ce.count[t[1]]), -gid(t[0])))
+            strongest = {"seed": gid(sd), "seed_name": names.get(gid(sd)) if gid(sd) in ctx.lab.node_entity else None,
+                         "seed_display": display_name(ctx, gid(sd), names), "records": int(wg.ce.count[k]), "weight": float(w_main[k]), "rel_types": edge_types(k)}
+        return {"n_seeds_direct": len({ctx.lab.node_entity.get(gid(sd)) for sd, _ in links}), "n_seed_nodes_direct": len({sd for sd, _ in links}),
+                "records": int(sum(int(wg.ce.count[k]) for _, k in links)), "rel_types": rel_types, "strongest": strongest,
+                "n_seeds_two_hop": int(scores["two_hop_count"][i]) if "two_hop_count" in scores else None}
     rows = [{"rank": r + 1, "node": gid(i), "name": names.get(gid(i)) if gid(i) in ctx.lab.node_entity else None, "display": display_name(ctx, gid(i), names),
              "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i),
-             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i)} for r, i in enumerate(keep)]
+             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i)} for r, i in enumerate(keep)]
     pn = {n for p in paths for n in p["path"]}
     pos_local = {gid(i): i for i in range(wg.n) if gid(i) in pn}
     sub_edges = [{"source": gid(a), "target": gid(b), "weight": float(w_main[k]), "records": int(wg.ce.count[k]),

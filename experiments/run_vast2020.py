@@ -740,11 +740,40 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
     ranges = {m: {sc: tie_rank_ranges(s, mask) for sc, mask in scopes.items()} for m, s in scores.items()}
     def row_ranks(i):
         return {m: {sc: ([int(ranges[m][sc][0][i]), int(ranges[m][sc][1][i])] if scopes[sc][i] else None) for sc in scopes} for m in scores}
+    # Direct links to seeds (additive key `seed_links`, docs/notes.md section 4b): for each
+    # exported row, every working-graph edge that joins it to a seed. Supplied data: the
+    # record counts per channel. Our choice: "strongest" is the link with the largest weight
+    # under the file's method (ties broken by more records, then smaller seed id).
+    is_seed = np.zeros(wg.n, bool); is_seed[wg.seeds_local] = True
+    ea, eb = wg.local_edges[:, 0], wg.local_edges[:, 1]
+    touch = [(int(a), int(b), int(k)) for a, b, k in zip(ea[is_seed[eb]], eb[is_seed[eb]], np.flatnonzero(is_seed[eb]))]
+    touch += [(int(b), int(a), int(k)) for a, b, k in zip(ea[is_seed[ea]], eb[is_seed[ea]], np.flatnonzero(is_seed[ea]))]
+    keepset = set(keep)
+    by_node: dict = {}
+    for nd, sd, k in touch:
+        if nd in keepset:
+            by_node.setdefault(nd, []).append((sd, k))
+    def edge_channels(k):
+        cbe = wg.ce.count_by_etype[k]
+        return {ETYPE_NAMES[c]: int(cbe[c]) for c in range(7) if cbe[c]}
+    def seed_links(i):
+        links = by_node.get(i, [])
+        channels: dict = {}
+        for _, k in links:
+            for name, cnt in edge_channels(k).items():
+                channels[name] = channels.get(name, 0) + cnt
+        strongest = None
+        if links:
+            sd, k = max(links, key=lambda t: (float(w_main[t[1]]), int(wg.ce.count[t[1]]), -int(wg.nodes[t[0]])))
+            strongest = {"seed": int(wg.nodes[sd]), "records": int(wg.ce.count[k]), "weight": float(w_main[k]), "channels": edge_channels(k)}
+        return {"n_seeds_direct": len({sd for sd, _ in links}), "records": int(sum(int(wg.ce.count[k]) for _, k in links)),
+                "channels": channels, "strongest": strongest,
+                "n_seeds_two_hop": int(scores["two_hop_count"][i]) if "two_hop_count" in scores else None}
     rows = []
     for rank, i in enumerate(keep):
         rows.append({"rank": rank + 1, "node": int(wg.nodes[i]), "type": NODE_TYPE_NAMES.get(int(wg.ntype_local[i]), "unknown"),
                      "status": "seed" if i in seeds else ("held-out positive" if i in heldout else "unlabelled"),
-                     "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i)})
+                     "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i)})
     path_nodes = sorted({n for p in paths for n in p["path"]})
     loc = wg.local(np.array(path_nodes))
     pn = set(path_nodes)

@@ -64,7 +64,7 @@ export function redrawPath(body, ctx, row) {
   if (path) drawPath(svg, ctx.model, ctx.testbed, path);
 }
 
-function nodeInfo(model, id) {
+export function nodeInfo(model, id) {
   const n = model.subNodes.get(id) || model.rowByNode.get(id) || { node: id, type: "node", status: "unlabelled" };
   return n;
 }
@@ -105,16 +105,34 @@ function truncate(s, max) {
 }
 
 /**
- * Fixed layered layout: seed first, selected node last. Horizontal when the panel
- * is at least 520px wide, vertical below that. Two nodes use the full width.
+ * Fixed layered layout: seed first, selected node last. Horizontal when every segment
+ * has at least 170px for its node label, vertical otherwise. Two nodes use the full width.
+ * Edge facts sit above the line and node facts below it, so they cannot collide.
+ *
+ * opts (all optional; the defaults are the Research view's):
+ *   role(d, n)   label for a node's place in the path
+ *   status(d)    status wording under a node
+ *   belief       false hides the belief line
+ *   top(step)    lines for what the link is made of
+ *   facts(step)  further lines for the link (records, weight, dates)
  */
-function drawPath(svgEl, model, testbed, path) {
+export function drawPath(svgEl, model, testbed, path, opts = {}) {
+  const DOT = "  ·  ";
   const width = Math.max(280, Math.floor(svgEl.getBoundingClientRect().width || svgEl.parentNode.clientWidth));
   const svg = d3.select(svgEl);
   svg.selectAll("*").remove();
   const n = path.path.length;
   const nodes = path.path.map((id, k) => ({ ...nodeInfo(model, id), belief: path.path_beliefs[k], k }));
-  const steps = path.steps.map((s) => ({ ...s, parts: edgeParts(s) }));
+  const topOf = opts.top || edgeParts;
+  const factsOf = opts.facts || ((s) => {
+    const f = [`${fmtInt(s.records)} record${s.records === 1 ? "" : "s"}${DOT}weight ${fmtWeight(s.weight)}`];
+    if (stepDates(s)) f.push(stepDates(s));
+    return f;
+  });
+  const statusOf = opts.status || ((d) => statusLabel(testbed, d.status));
+  const showBelief = opts.belief !== false;
+  const role = opts.role ? (d) => opts.role(d, n) : (d) => (d.k === 0 ? "nearest seed" : (d.k === n - 1 ? "selected node" : "via"));
+  const steps = path.steps.map((s) => ({ ...s, parts: topOf(s), facts: factsOf(s) }));
   const R = 10;
 
   const glyph = (g, d) => {
@@ -122,24 +140,15 @@ function drawPath(svgEl, model, testbed, path) {
     if (sk === "seed") g.append("rect").attr("x", -R).attr("y", -R).attr("width", 2 * R).attr("height", 2 * R).attr("class", "g-seed");
     else g.append("circle").attr("r", sk === "held" ? R : R - 1).attr("class", sk === "held" ? "g-held" : "g-none");
   };
-  const role = (d) => (d.k === 0 ? "nearest seed" : (d.k === n - 1 ? "selected node" : "via"));
 
-  // Horizontal needs room for each node's label under its glyph; otherwise go vertical.
   if (width >= 520 && (width - 2 * R - 8) / (n - 1) >= 170) {
     const seg = (width - 2 * R - 8) / (n - 1);
-    // Edge facts sit above the line, node facts below it, so they cannot collide.
-    // The channel or relationship counts go on one line when the segment is long enough.
-    const oneLine = (s) => s.parts.join("  \u00b7  ").length * 7 < seg - 48;
-    const edgeLines = (s) => {
-      const top = oneLine(s) ? [s.parts.join("  \u00b7  ")] : s.parts;
-      const facts = [`${fmtInt(s.records)} record${s.records === 1 ? "" : "s"}  \u00b7  weight ${fmtWeight(s.weight)}`];
-      if (stepDates(s)) facts.push(stepDates(s));
-      return { top, facts };
-    };
-    const laid = steps.map(edgeLines);
+    // What the link is made of goes on one line when the segment is long enough.
+    const oneLine = (s) => s.parts.join(DOT).length * 7 < seg - 48;
+    const laid = steps.map((s) => ({ top: oneLine(s) ? [s.parts.join(DOT)] : s.parts, facts: s.facts }));
     const above = Math.max(...laid.map((l) => l.top.length + l.facts.length));
     const y = 14 + above * 17 + 8;
-    const height = y + R + 80;
+    const height = y + R + (showBelief ? 80 : 62);
     svg.attr("viewBox", `0 0 ${width} ${height}`).attr("height", height);
     const x = (k) => R + 4 + k * seg;
 
@@ -162,13 +171,12 @@ function drawPath(svgEl, model, testbed, path) {
     g.append("text").attr("class", "d-role").attr("x", lx).attr("y", R + 18).attr("text-anchor", anchor).text(role);
     g.append("text").attr("class", "d-id").attr("x", lx).attr("y", R + 36).attr("text-anchor", anchor).text((d) => truncate(nodeName(d), maxChars))
       .append("title").text((d) => nodeName(d));
-    g.append("text").attr("class", (d) => `d-sub d-${statusKey(d.status)}`).attr("x", lx).attr("y", R + 54).attr("text-anchor", anchor)
-      .text((d) => statusLabel(testbed, d.status));
-    g.append("text").attr("class", "d-num").attr("x", lx).attr("y", R + 71).attr("text-anchor", anchor).text((d) => `belief ${fmtBelief(d.belief)}`);
+    g.append("text").attr("class", (d) => `d-sub d-${statusKey(d.status)}`).attr("x", lx).attr("y", R + 54).attr("text-anchor", anchor).text(statusOf);
+    if (showBelief) g.append("text").attr("class", "d-num").attr("x", lx).attr("y", R + 71).attr("text-anchor", anchor).text((d) => `belief ${fmtBelief(d.belief)}`);
   } else {
     // Vertical: nodes down the left edge, labels to the right.
     const nodeH = 50;
-    const gaps = steps.map((s) => Math.max(48, 14 + (s.parts.length + 1) * 17));
+    const gaps = steps.map((s) => Math.max(40, 14 + (s.parts.length + (s.facts.length ? 1 : 0)) * 17));
     const ys = [18];
     for (let k = 0; k < gaps.length; k += 1) ys.push(ys[k] + nodeH + gaps[k]);
     const height = ys[n - 1] + nodeH;
@@ -183,8 +191,7 @@ function drawPath(svgEl, model, testbed, path) {
       const g = d3.select(this);
       const top = ys[k] + nodeH - 2;
       d.parts.forEach((t, j) => g.append("text").attr("x", tx).attr("y", top + j * 17).text(t));
-      g.append("text").attr("class", "d-num").attr("x", tx).attr("y", top + d.parts.length * 17)
-        .text(`${fmtInt(d.records)} record${d.records === 1 ? "" : "s"}  ·  weight ${fmtWeight(d.weight)}${stepDates(d) ? `  ·  ${stepDates(d)}` : ""}`);
+      if (d.facts.length) g.append("text").attr("class", "d-num").attr("x", tx).attr("y", top + d.parts.length * 17).text(d.facts.join(DOT));
     });
 
     const g = svg.selectAll("g.node").data(nodes).join("g").attr("class", "node").attr("transform", (d) => `translate(${cx},${ys[d.k]})`);
@@ -193,7 +200,7 @@ function drawPath(svgEl, model, testbed, path) {
     g.append("text").attr("class", "d-role").attr("x", dx).attr("y", -6).text(role);
     g.append("text").attr("class", "d-id").attr("x", dx).attr("y", 11).text((d) => truncate(nodeName(d), maxChars));
     g.append("text").attr("class", (d) => `d-sub d-${statusKey(d.status)}`).attr("x", dx).attr("y", 28)
-      .text((d) => `${statusLabel(testbed, d.status)}  ·  belief ${fmtBelief(d.belief)}`);
+      .text((d) => (showBelief ? `${statusOf(d)}${DOT}belief ${fmtBelief(d.belief)}` : statusOf(d)));
   }
 }
 

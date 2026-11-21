@@ -1,6 +1,9 @@
 """Screenshot the viewer with Playwright (development-only tool).
 
-Usage: python scripts/screenshot_viewer.py
+Usage: python scripts/screenshot_viewer.py [substring]
+
+With a substring, only the shots whose name contains it are taken (for quick checks);
+with none, the folder is cleared and every shot is retaken.
 
 Serves viewer/ on a local port, opens it in headless Chromium and writes PNGs to
 viewer/screenshots/. Fails if the page logs a console error or requests anything
@@ -14,6 +17,7 @@ from __future__ import annotations
 import functools
 import http.server
 import pathlib
+import sys
 import threading
 
 from playwright.sync_api import sync_playwright
@@ -22,32 +26,38 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 VIEWER = ROOT / "viewer"
 OUT = VIEWER / "screenshots"
 
-# Every panel on both testbeds at 1440 and 1024 wide, then states and small screens.
+# Both views of both testbeds at 1440 and 1024 wide, then states and small screens.
 # Each shot: name, width, height, url hash, what to capture.
-#   "viewport"      the screen as loaded (the bench)
+#   "viewport"      the screen as loaded, with no scrolling (what a first-time reader sees)
 #   "#id"           one panel, scrolled into view and captured whole
 #   "open-sheet"    tap the first row that has a path, then capture the viewport
+#   "open-glossary" open "What the words mean", then capture the viewport
 SHOTS = []
 for tb in ("vast2020", "icij"):
     for w, h in ((1440, 900), (1024, 768)):
         SHOTS += [
-            (f"{tb}-bench-{w}", w, h, f"#testbed={tb}", "viewport"),
-            (f"{tb}-convergence-{w}", w, h, f"#testbed={tb}", "#convergence"),
-            (f"{tb}-methods-{w}", w, h, f"#testbed={tb}", "#methods"),
+            (f"{tb}-analyst-{w}", w, h, f"#view=analyst&testbed={tb}", "viewport"),
+            (f"{tb}-research-bench-{w}", w, h, f"#view=research&testbed={tb}", "viewport"),
+            (f"{tb}-research-convergence-{w}", w, h, f"#view=research&testbed={tb}", "#convergence"),
+            (f"{tb}-research-methods-{w}", w, h, f"#view=research&testbed={tb}", "#methods"),
         ]
 SHOTS += [
-    ("vast2020-bench-1920", 1920, 1080, "#testbed=vast2020", "viewport"),
-    ("vast2020-nopath-other-method-1440", 1440, 900, "#testbed=vast2020&method=max_direct_edge&scope=person&node=462290", "viewport"),
-    ("vast2020-all-types-1440", 1440, 900, "#testbed=vast2020&scope=all", "viewport"),
-    ("icij-two-hop-path-1440", 1440, 900, "#testbed=icij&node={icij_two_hop}", "viewport"),
-    ("icij-seeds-1440", 1440, 900, "#testbed=icij&show=seed", "viewport"),
-    ("vast2020-tablet-820", 820, 1180, "#testbed=vast2020", "viewport"),
-    ("icij-tablet-evidence-820", 820, 1180, "#testbed=icij", "open-sheet"),
-    ("vast2020-mobile-list-390", 390, 844, "#testbed=vast2020", "viewport"),
-    ("vast2020-mobile-evidence-390", 390, 844, "#testbed=vast2020", "open-sheet"),
-    ("icij-mobile-list-390", 390, 844, "#testbed=icij", "viewport"),
-    ("icij-mobile-evidence-390", 390, 844, "#testbed=icij", "open-sheet"),
-    ("icij-mobile-methods-390", 390, 844, "#testbed=icij", "#methods"),
+    ("vast2020-analyst-1920", 1920, 1080, "#view=analyst&testbed=vast2020", "viewport"),
+    ("vast2020-analyst-glossary-1440", 1440, 900, "#view=analyst&testbed=vast2020", "open-glossary"),
+    ("vast2020-analyst-no-exported-path-1440", 1440, 900, "#view=analyst&testbed=vast2020&node=462290", "viewport"),
+    ("icij-analyst-two-link-path-1440", 1440, 900, "#view=analyst&testbed=icij&node={icij_two_hop}", "viewport"),
+    ("vast2020-research-other-method-1440", 1440, 900, "#view=research&testbed=vast2020&method=max_direct_edge&scope=person&node=462290", "viewport"),
+    ("vast2020-research-all-types-1440", 1440, 900, "#view=research&testbed=vast2020&scope=all", "viewport"),
+    ("icij-research-two-hop-path-1440", 1440, 900, "#view=research&testbed=icij&node={icij_two_hop}", "viewport"),
+    ("vast2020-analyst-tablet-820", 820, 1180, "#view=analyst&testbed=vast2020", "viewport"),
+    ("icij-analyst-tablet-evidence-820", 820, 1180, "#view=analyst&testbed=icij", "open-sheet"),
+    ("vast2020-analyst-mobile-390", 390, 844, "#view=analyst&testbed=vast2020", "viewport"),
+    ("vast2020-analyst-mobile-queue-390", 390, 844, "#view=analyst&testbed=vast2020", ".queue"),
+    ("vast2020-analyst-mobile-evidence-390", 390, 844, "#view=analyst&testbed=vast2020", "open-sheet"),
+    ("icij-analyst-mobile-queue-390", 390, 844, "#view=analyst&testbed=icij", ".queue"),
+    ("icij-analyst-mobile-evidence-390", 390, 844, "#view=analyst&testbed=icij", "open-sheet"),
+    ("vast2020-research-mobile-list-390", 390, 844, "#view=research&testbed=vast2020", "viewport"),
+    ("icij-research-mobile-evidence-390", 390, 844, "#view=research&testbed=icij", "open-sheet"),
 ]
 
 
@@ -69,30 +79,71 @@ def main() -> int:
         import json
         icij = json.loads((VIEWER / "data" / "icij.json").read_text())
         two_hop = next((p["target"] for p in icij["path_subgraph"]["paths"] if len(p["path"]) >= 3), icij["path_subgraph"]["paths"][0]["target"])
-        for old in OUT.glob("*.png"):
-            old.unlink()
+        if len(sys.argv) <= 1:
+            for old in OUT.glob("*.png"):
+                old.unlink()
+        only = sys.argv[1] if len(sys.argv) > 1 else ""
         for name, w, h, frag, action in SHOTS:
+            if only and only not in name:
+                continue
             frag = frag.replace("{icij_two_hop}", str(two_hop))
-            # 2x only for the two 1440 bench shots (the ones shown in talks); 1x elsewhere keeps the repo small
-            page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=2 if name.endswith("-bench-1440") else 1)
+            # 2x only for the 1440 Analyst view and bench shots (the ones shown in talks); 1x elsewhere keeps the repo small
+            page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=2 if name.endswith(("-analyst-1440", "-research-bench-1440")) else 1)
             page.on("console", lambda m, n=name: problems.append(f"{n}: console {m.type}: {m.text}") if m.type == "error" else None)
             page.on("pageerror", lambda e, n=name: problems.append(f"{n}: page error: {e}"))
             page.on("request", lambda r, n=name: problems.append(f"{n}: off-host request {r.url}") if not r.url.startswith(base) else None)
             page.goto(base + frag)
-            page.wait_for_selector(".row")
-            page.wait_for_selector("#methods-body .method")
+            analyst = "view=analyst" in frag
+            row = ".arow" if analyst else ".row"
+            page.wait_for_selector(row)
+            page.wait_for_selector("#methods-body .method", state="attached")
             path = OUT / f"{name}.png"
             if action == "open-sheet":
-                page.click(".row[data-path='1']")
+                page.click(f"{row}[data-path='1']")
                 page.wait_for_timeout(300)
+            if action == "open-glossary":
+                page.click("#glossary summary")
             page.wait_for_timeout(150)
-            if action.startswith("#"):
+            if action[0] in "#.":
                 loc = page.locator(action)
                 loc.scroll_into_view_if_needed()
                 page.wait_for_timeout(150)
                 loc.screenshot(path=str(path))
             else:
                 page.screenshot(path=str(path))
+            if name.endswith("-analyst-1440"):
+                # Acceptance test (viewer/DESIGN_SYSTEM.md, Analyst view): everything a first-time reader
+                # needs to answer the five questions is on screen at 1440 wide with no scrolling.
+                missing = page.evaluate("""() => {
+                  const need = {
+                    'what this is (strip)': ['#a-strip'],
+                    'what this is and what it started from (orientation)': [...document.querySelectorAll('#brief-list li')],
+                    'how far to trust it': [...document.querySelectorAll('#trust-list li')],
+                    'what the list is': ['#queue-title', '#queue-lede', '#queue-meta'],
+                    'why this entry (queue row)': ['.arow[aria-selected="true"] .arow__why'],
+                    'why this entry (evidence sentence)': ['#a-evidence-body .lead'],
+                  };
+                  const bad = [];
+                  for (const [what, els] of Object.entries(need)) {
+                    if (!els.length) bad.push(what + ': nothing rendered');
+                    for (const e of els) {
+                      const el = typeof e === 'string' ? document.querySelector(e) : e;
+                      if (!el || !el.textContent.trim()) { bad.push(what + ': empty'); continue; }
+                      const r = el.getBoundingClientRect();
+                      if (r.bottom > window.innerHeight || r.top < 0 || r.width === 0) bad.push(what + ': not fully on screen');
+                    }
+                  }
+                  const n = { orientation: document.querySelectorAll('#brief-list li').length, trust: document.querySelectorAll('#trust-list li').length };
+                  if (n.orientation !== 3) bad.push('orientation has ' + n.orientation + ' statements, not 3');
+                  if (n.trust < 4) bad.push('trust panel has only ' + n.trust + ' statements');
+                  return bad;
+                }""")
+                problems += [f"{name}: acceptance: {m}" for m in missing]
+                # the Analyst view shows no method name, score or weight
+                text = page.locator("#analyst").inner_text().lower()
+                for word in ("lbp", "belief", "weight", "score", "max_direct_edge", "two_hop"):
+                    if word in text:
+                        problems.append(f"{name}: Analyst view shows the word '{word}'")
             overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             if overflow > 0:
                 problems.append(f"{name}: page scrolls sideways by {overflow}px")

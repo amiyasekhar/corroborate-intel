@@ -1,0 +1,171 @@
+{
+  "note": "Text and numbers for the Analyst view. Every number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py; nothing here is rounded beyond the table. Counts that belong to the run on screen (seeds, hidden members in or outside the graph) are not stored here: they are read from the viewer file when the page is drawn. Wording follows the language rule and the privacy rule in CLAUDE.md.",
+  "vast2020": {
+    "strip": "This page shows a tested ranking experiment, not a deployed tool. Entries are leads for review, not findings.",
+    "orientation_title": "What you are looking at",
+    "orientation": [
+      "This is a synthetic test dataset: an invented communication network from the VAST 2020 challenge, with a group planted in it. It contains no real people.",
+      "The system was given {seeds} known members of that group, and nothing else about who belongs to it.",
+      "It ranked every other person by how strongly the records connect them to those known members. Select a person to see the records."
+    ],
+    "numbers": {
+      "test_runs": {
+        "value": 7,
+        "source": "docs/report/main.tex, Protocol: test draws 3 to 9"
+      },
+      "p_at_25_model": {
+        "value": 0.48,
+        "method": "lbp_norm",
+        "source": "docs/report/tables/vast_e1_test.tex, row lbp_norm, column P@25"
+      },
+      "p_at_25_baseline": {
+        "value": 0.497,
+        "method": "max_direct_edge",
+        "source": "docs/report/tables/vast_e1_test.tex, row max_direct_edge, column P@25"
+      }
+    },
+    "trust_title": "How far to trust this",
+    "trust": [
+      "In testing, {model_hits} of the first 25 entries were hidden members, on average across the {test_runs} test runs.",
+      "A simple rule does about as well: ranking by the strongest single link to a known member finds {baseline_hits} of the first 25.",
+      "On this run {outside} of the {total} hidden members were outside the part of the network the system looked at, so they cannot appear in this queue.",
+      "This page shows the most favourable of the {test_runs} test runs.",
+      "Entries are leads for review, not findings."
+    ],
+    "words": {
+      "queue_title": "Review queue",
+      "entries": "people",
+      "seed_one": "known member",
+      "seed_many": "known members",
+      "selected": "selected person",
+      "via": "through",
+      "linked_head": "Known members linked",
+      "status": {
+        "seed": "known member (given to the system)",
+        "held-out positive": "member hidden from the system as a test",
+        "unlabelled": "not in the answer key"
+      },
+      "role_seed": "known member",
+      "records_head": "Records",
+      "queue_lede": "Every other person, in the order the system ranked them: most strongly connected to the known members first. Position 1 is first in line for review."
+    },
+    "glossary": [
+      [
+        "Known member",
+        "A person the system was told belongs to the group. The paper calls these seeds."
+      ],
+      [
+        "Hidden member",
+        "A person who belongs to the group but was kept from the system, to test whether the ranking would find them."
+      ],
+      [
+        "Answer key",
+        "The list of group members published with the challenge. \"Not in the answer key\" means the person is not on that list."
+      ],
+      [
+        "Record",
+        "One logged event between two entries, such as one phone call or one email."
+      ],
+      [
+        "Channel",
+        "The kind of record: phone, email, purchase, travel and so on."
+      ],
+      [
+        "Queue position",
+        "Where the entry falls when everyone is ordered by the ranking, 1 being first. It is an order, not a measure of certainty."
+      ],
+      [
+        "Lead",
+        "An entry worth a person's review. It is not a finding about the entry."
+      ],
+      [
+        "Research view",
+        "The same data with every method, score and diagnostic, for readers of the paper."
+      ]
+    ]
+  },
+  "icij": {
+    "strip": "This page shows a tested ranking experiment, not a deployed tool. Entries are leads for review, not findings.",
+    "orientation_title": "What you are looking at",
+    "orientation": [
+      "These are real leaked corporate records from the ICIJ Offshore Leaks database: companies, their officers and the intermediaries that set them up.",
+      "The starting set is {seeds} entities on a sanctions list in the OpenSanctions snapshot of 2026-11-04. A listing is list membership and nothing more.",
+      "The system ranked the other records in the leaked-records graph by how strongly the records connect them to that starting set. Select a record to see the links."
+    ],
+    "numbers": {
+      "test_runs": {
+        "value": 7,
+        "source": "docs/report/main.tex, Protocol: test draws 3 to 9"
+      },
+      "p_at_25_model": {
+        "value": 0.097,
+        "method": "lbp_reltype",
+        "source": "docs/report/tables/icij_e1_test.tex, row lbp_reltype, column P@25"
+      },
+      "p_at_25_baseline": {
+        "value": 0.177,
+        "method": "two_hop_count",
+        "source": "docs/report/tables/icij_e1_test.tex, row two_hop_count, column P@25"
+      }
+    },
+    "trust_title": "How far to trust this",
+    "trust": [
+      "In testing, {model_hits} of the first 25 entries were hidden listed entities, on average across the {test_runs} test runs.",
+      "A simpler rule ranks better than the model: counting listed entities within two links finds {baseline_hits} of the first 25.",
+      "On this run only {inside} of the {total} hidden listed entities were reachable at all. The other {outside} cannot appear in this queue.",
+      "This page shows the model's most favourable test run.",
+      "A sanctions listing is list membership and nothing more. Entries are leads for review, not findings."
+    ],
+    "words": {
+      "queue_title": "Review queue",
+      "entries": "records",
+      "seed_one": "entity on the sanctions list",
+      "seed_many": "entities on the sanctions list",
+      "selected": "selected record",
+      "via": "through",
+      "linked_head": "Listed entities linked",
+      "status": {
+        "seed": "on sanctions list (given to the system)",
+        "held-out positive": "on sanctions list, hidden as a test",
+        "unlabelled": "not on list"
+      },
+      "role_seed": "on sanctions list",
+      "records_head": "Link records",
+      "queue_lede": "The other records, in the order the system ranked them: most strongly connected to the entities on the sanctions list first. Position 1 is first in line for review."
+    },
+    "glossary": [
+      [
+        "Given to the system",
+        "An entity on the sanctions list that the system was told about. The paper calls these seeds."
+      ],
+      [
+        "Hidden as a test",
+        "An entity on the sanctions list that was kept from the system, to test whether the ranking would find it."
+      ],
+      [
+        "Answer key",
+        "The sanctions list in the OpenSanctions snapshot. \"Not on list\" means only that the record is not on it."
+      ],
+      [
+        "Record",
+        "One entry in the leaked database: a company, an officer or an intermediary. A link is one relationship between two of them."
+      ],
+      [
+        "Relationship type",
+        "The kind of link, such as officer of a company or intermediary for it."
+      ],
+      [
+        "Queue position",
+        "Where the entry falls when all records are ordered by the ranking, 1 being first. It is an order, not a measure of certainty."
+      ],
+      [
+        "Lead",
+        "An entry worth a person's review. It is not a finding about the entry."
+      ],
+      [
+        "Research view",
+        "The same data with every method, score and diagnostic, for readers of the paper."
+      ]
+    ]
+  }
+}

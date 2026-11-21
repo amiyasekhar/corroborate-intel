@@ -7,10 +7,18 @@ import { statusLabel, statusKey, typeLabel } from "./labels.js";
 const OVERSCAN = 8;
 
 export class RankedList {
-  constructor(listEl, spacerEl, onSelect) {
+  /**
+   * opts.rowHtml(row, k, list): markup for one row, for a list that is not the research table.
+   * opts.rowVar: the CSS custom property that holds this list's row height.
+   */
+  constructor(listEl, spacerEl, onSelect, opts = {}) {
     this.el = listEl;
     this.spacer = spacerEl;
     this.onSelect = onSelect;
+    this.customRow = opts.rowHtml || null;
+    this.rowVar = opts.rowVar || "--row-h";
+    this.rowSel = opts.rowSelector || ".row";
+    this.idPrefix = opts.idPrefix || "row";
     this.items = [];
     this.ctx = null;
     this.selected = null; // row index in the model
@@ -22,7 +30,7 @@ export class RankedList {
     // Once the reader scrolls the list themselves, stop pulling the selection back into view.
     for (const ev of ["wheel", "touchmove"]) this.el.addEventListener(ev, () => { this.keepInView = false; }, { passive: true });
     this.el.addEventListener("click", (e) => {
-      const row = e.target.closest(".row");
+      const row = e.target.closest(this.rowSel);
       if (row) this.onSelect(this.ctx.model.rows[Number(row.dataset.i)], "pointer");
     });
     this.el.addEventListener("keydown", (e) => this.onKey(e));
@@ -31,7 +39,7 @@ export class RankedList {
   }
 
   measure() {
-    const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--row-h"));
+    const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(this.rowVar));
     if (h > 0) this.rowH = h;
   }
 
@@ -49,7 +57,7 @@ export class RankedList {
     this.selected = rowIndex;
     this.keepInView = Boolean(reveal) || this.keepInView;
     if (reveal) this.reveal();
-    this.el.setAttribute("aria-activedescendant", rowIndex === null ? "" : `row-${rowIndex}`);
+    this.el.setAttribute("aria-activedescendant", rowIndex === null ? "" : `${this.idPrefix}-${rowIndex}`);
     this.render();
   }
 
@@ -84,6 +92,7 @@ export class RankedList {
   }
 
   rowHtml(r, k) {
+    if (this.customRow) return this.customRow(r, k, this);
     const { model, method, scope, testbed } = this.ctx;
     const sk = statusKey(r.status);
     const hasPath = model.pathByTarget.has(r.node);
