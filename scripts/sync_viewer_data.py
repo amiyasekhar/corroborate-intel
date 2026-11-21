@@ -7,7 +7,8 @@ results/icij/E1/viewer.json. The copies are byte-identical, so the privacy rule
 that holds for the sources (CLAUDE.md) holds for the copies. index.json lists
 each copy with its testbed, draw, method, row count, candidate-pool sizes
 (`n_candidates`, the denominators of the true ranks), whether every row
-carries `seed_links` (the Analyst view's "Why it is here" needs it), size and sha256;
+carries `seed_links` (the Analyst view's "Why it is here" needs it) and `direct_links`
+(its centred diagram), how many picks the story subgraph holds, size and sha256;
 scripts/validate_viewer.py uses the hash to check the copies are current.
 """
 
@@ -44,6 +45,8 @@ def main() -> int:
             "n_ranked": len(d["ranked"]),
             "n_candidates": d["n_candidates"],
             "has_seed_links": all("seed_links" in r for r in d["ranked"]),
+            "has_direct_links": all("direct_links" in r for r in d["ranked"]),
+            "n_story_picks": len(d.get("story_subgraph", {}).get("picks", [])),
             "n_paths": len(d["path_subgraph"]["paths"]),
             "bytes": len(raw),
             "sha256": hashlib.sha256(raw).hexdigest(),

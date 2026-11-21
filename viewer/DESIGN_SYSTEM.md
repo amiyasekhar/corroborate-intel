@@ -42,7 +42,7 @@ Rules that follow from the direction:
 - Colour carries status and selection only. Everything else is ink on paper.
 - Status is never colour alone: seed is a filled square, a held-out positive a filled circle, an unlabelled node a hollow circle.
 - No icon library. The four glyphs in use (status marks, path mark) are drawn in CSS or SVG.
-- Motion is limited to a 120ms background change on rows and the 180ms slide of the mobile sheet. `prefers-reduced-motion` removes both.
+- Motion is limited to a 120ms background change on rows and the 180ms slide of the mobile sheet. `prefers-reduced-motion` removes both. The story adds none: nothing animates on scroll, the page never scrolls on its own, and the map's layout is computed to rest before it is drawn.
 
 ## 4. Tokens (`css/tokens.css`)
 
@@ -80,7 +80,7 @@ Scale in px: 11 (axis), 12 (labels, uppercase with 0.06em tracking), 13 (table b
 
 ## 5. Layout
 
-One page, two views chosen in the header. Analyst view (the default) is described in section 9. Research view, top to bottom: header, bench, then full-width sections.
+One page, two views chosen in the header. Analyst view (the default) is described in sections 9 and 10; it opens on the story, with the queue below. Research view, top to bottom: header, bench, then full-width sections.
 
 - **Header**: wordmark, testbed selector (segmented control), then one line of context for the loaded file (testbed, draw, seeds, working-graph size). Under it, the standing sentence (scores are ranking scores, and a connection is a reason to review a record), one sentence specific to the loaded testbed, and three anchor links to the sections.
 - **Bench** (the screen built first): ranked list on the left, evidence for the selected node on the right. Both scroll inside a bench that fills the viewport.
@@ -140,6 +140,8 @@ js/list.js      virtualised ranked list, rank strip
 js/evidence.js  detail panel, path diagram
 js/panels.js    convergence, methods and caveats
 js/analyst.js   Analyst view: orientation, trust, queue rows, evidence in plain words
+js/story.js     the six-section story and its graphics (scale, marks, map, centred diagram, bar)
+js/storydata.js the story's facts and headlines, computed from the file; no DOM, so Node can run it
 js/plain.js     plain-language sentences and counts
 js/format.js    number and id formatting
 js/labels.js    testbed, status, method and type labels
@@ -147,6 +149,7 @@ vendor/         D3 7.9.0, loaded as a plain script
 data/           written by scripts/sync_viewer_data.py; do not edit
 content/        methods.json: findings, caveats and one paragraph per method (Research view)
                 analyst.json: orientation, trust statements with sourced numbers, wording, glossary
+                story.json: the six sections' sentence templates, wording and sourced dataset sizes
 screenshots/    written by scripts/screenshot_viewer.py
 ```
 
@@ -156,7 +159,7 @@ Run: `python -m http.server` in this folder. No build step.
 
 The default view, for a reader who has never seen the paper. It is the same product with a simpler front door: the same tokens, type, panels, glyphs, list and path diagram as the Research view, with plain wording and fewer parts. The Research view (bench, convergence, methods and caveats) is unchanged and one click away in the header; the choice is in the URL hash (`view=analyst` or `view=research`).
 
-What it shows, top to bottom: a strip saying this is a tested ranking experiment and not a deployed tool, with the "What the words mean" disclosure (eight entries at most); "What you are looking at", three numbered statements for the loaded testbed; "How far to trust this", five statements; the review queue; and "Why this entry is here".
+The view opens on the story (section 10). Under it, headed "Explore the queue yourself", is everything this section describes. What that part shows, top to bottom: a strip saying this is a tested ranking experiment and not a deployed tool, with the "What the words mean" disclosure (eight entries at most); "What you are looking at", three numbered statements for the loaded testbed; "How far to trust this", five statements; the review queue; and "Why this entry is here".
 
 **Collapsible panels.** "What you are looking at" and "How far to trust this" each fold to one line: the title, a one-line summary and a Show control. Both are expanded on first load, so a first-time reader meets the orientation and the limits before the queue. The state is in the URL hash (`brief=0`, `trust=0`; absent means expanded), so a presenter can open the page with the queue given the room. With both collapsed at 1440 by 850, ten full queue rows are visible on either testbed; the screenshot script fails below ten, or if a collapsed panel is taller than one line.
 
@@ -170,7 +173,7 @@ What it leaves out, on purpose: method names, the method selector, the rank stri
 
 **One unit, and where the file has only another.** On ICIJ direct links are counted in entities on the sanctions list. The file carries the two-link count in seed nodes only, and one listed entity can be several nodes, so that count cannot be worded as entities. It is called "list entries" everywhere it appears ("No direct link; within two links of 13 list entries."), the note above the columns says the two counts use different units and why, and the glossary defines a list entry. The earlier wording called them "records on the sanctions list" beside "entities on the sanctions list" with no explanation.
 
-**Evidence panel.** One sentence naming both ends and the records between them, then the path diagram with "known member" and "selected person" (ICIJ: "on sanctions list" and "selected record") and counts written out, then the entry's total direct links, then "Also linked to". When the file holds no path for the entry, the panel shows its strongest direct link and says so, so no selection gives an empty panel.
+**Evidence panel.** An entry with direct links to the starting set shows all of them at once: one sentence with the totals, then the centred diagram of section 10 (the entry in the middle, one square per known member or listed entity, line thickness and a number for the records), then the same links written out one per line, then "Also linked to". An entry with no direct link keeps the path diagram, with "known member" and "selected person" (ICIJ: "on sanctions list" and "selected record") and counts written out. The single-path line was replaced for linked entries because it showed one link of several and hid the difference between repeated contact with a few members and single contacts with many.
 
 **Status wording.** Full, used in the evidence panel, in each row's accessible name and in the glossary. VAST: "known member (given to the system)", "member hidden from the system as a test", "not in the answer key". ICIJ: "on sanctions list (given to the system)", "on sanctions list, hidden as a test", "not on list". Short, used in the queue so a status fits on one line at 1440: "known member", "hidden member (test)", "not in answer key"; ICIJ "on list, given", "on list, hidden (test)", "not on list". The screenshot script fails if a status label is cut off at 1440.
 
@@ -188,23 +191,81 @@ What it leaves out, on purpose: method names, the method selector, the rank stri
 
 **Layout.** At 1280 and up the view fills the viewport: orientation above the queue, trust above the evidence panel, in the bench's two columns. From 1024 to 1279 the same two columns with a 600px lower row, and the page scrolls. Below 1024 one column: orientation, trust, queue, with the evidence panel as the same full-height sheet the Research view uses. On phones a queue row is position, entry and status, then the sentence; the two numeric columns are dropped because the sentence states both.
 
-**Acceptance test.** A first-time reader at 1440 wide, without scrolling or hovering, can answer five questions. The answers below use only words visible in `screenshots/vast2020-analyst-1440.png` and `screenshots/icij-analyst-1440.png`; the screenshot script also fails if any of these elements is off screen at that size.
+**Acceptance test.** A first-time reader at 1440 wide, with "Explore the queue yourself" at the top of the screen and no further scrolling or hovering, can answer five questions. The answers below use only words visible in `screenshots/vast2020-analyst-1440.png` and `screenshots/icij-analyst-1440.png`; the screenshot script also fails if any of these elements is off screen at that size.
 
-1. *What is this?* VAST: "This page shows a tested ranking experiment, not a deployed tool." and "This is a synthetic test dataset: an invented communication network from the VAST 2020 challenge, with a group planted in it. It contains no real people." ICIJ: the same first sentence and "These are real leaked corporate records from the ICIJ Offshore Leaks database: companies, their officers and the intermediaries that set them up."
+1. *What is this?* VAST: "This is a tested ranking experiment, not a deployed tool." (the line under the heading) and "This is a synthetic test dataset: an invented communication network from the VAST 2020 challenge, with a group planted in it. It contains no real people." ICIJ: the same first sentence and "These are real leaked corporate records from the ICIJ Offshore Leaks database: companies, their officers and the intermediaries that set them up."
 2. *What did the system start from?* VAST: "The system was given 19 known members of that group, and nothing else about who belongs to it." ICIJ: "The starting set is 146 entities on a sanctions list in the OpenSanctions snapshot of 2026-11-04. A listing is list membership and nothing more."
 3. *What is this list?* VAST: "Review queue", "Every other person, in the order the system ranked them: most strongly connected to the known members first. Position 1 is first in line for review." and "Showing 1,961 of the 14,948 people ranked". ICIJ: "Review queue", "The other records, in the order the system ranked them: most strongly connected to the entities on the sanctions list first. Direct links are counted in entities on the list. The two-link count is in list entries, the only unit the file has for it: one entity can appear as several entries." and "1,296 records ranked".
-4. *Why is this particular entry on it?* VAST, the selected row: "Direct contact with 5 known members: 91 records by phone and email." and beside it: "Person 649553 is connected to known member 636990 by 21 records: 12 phone calls and 9 emails." ICIJ: "Directly linked to 2 entities on the sanctions list: 2 officer links." and "Intermediary 80000191 is linked to AirBridge Bermuda 2 Limited, which is on the sanctions list, by 1 officer link dated 2010."
+4. *Why is this particular entry on it?* VAST, the selected row: "Direct contact with 5 known members: 91 records by phone and email." and beside it: "Person 649553 has direct contact with 5 known members: 91 records (40 phone calls and 51 emails)." ICIJ: "Directly linked to 2 entities on the sanctions list: 2 officer links." and "Intermediary 80000191 is directly linked to 2 entities on the sanctions list: 2 officer links."
 5. *How far should I trust it?* VAST: "In testing, 12.0 of the first 25 entries were hidden members, on average across the 7 test runs.", "A simple rule does about as well: ranking by the strongest single link to a known member finds 12.4 of the first 25.", "On this run 43 of the 74 hidden members were outside the part of the network the system looked at, so they cannot appear in this queue.", "This page shows the most favourable of the 7 test runs.", "Entries are leads for review, not findings." ICIJ: "In testing, 2.4 of the first 25 entries were hidden listed entities, on average across the 7 test runs.", "A simpler rule ranks better than the model: counting listed entities within two links finds 4.4 of the first 25.", "On this run only 49 of the 146 hidden listed entities were reachable at all. The other 97 cannot appear in this queue.", "This page shows the model's most favourable test run.", "A sanctions listing is list membership and nothing more. Entries are leads for review, not findings."
 
 The check was re-run with both panels expanded after the three fixes of the second review (sentence and columns, one unit, row density): every quoted sentence above is on screen at 1440 in the retaken screenshots, and the queue rows now show the short status labels.
 
 Found while building and fixed: question 3 was first answerable only by joining the queue title to orientation statement 3, so the queue got its own sentence; the full status wording forced three-line rows, so the queue uses short labels and 46px rows; channels were named in the order a row's links were read ("email and phone" on some rows), so they are always in the export's order; and the pointer to the Research view named the things this view leaves out.
 
-## 10. Status
+## 10. Story
 
-Built, on both testbeds, in two views. Analyst view (the default, section 9): strip and glossary, orientation, trust panel, review queue, evidence in plain words. Research view: header and testbed selector, ranked list with true ranks and denominators, retention line, evidence panel (path diagram, other links, per-method table), convergence panel, methods and caveats panel with `content/methods.json`. The ICIJ view uses its own status labels and shows a name only where the file carries one.
+The landing of the Analyst view: six short sections read top to bottom, above the queue. Each is a numbered kicker, one headline sentence of at most 14 words, at most two supporting sentences, and one graphic with a caption. It exists because the queue alone is rows of facts: a first-time reader could not say what happened.
 
-Checked in rendered screenshots (`scripts/screenshot_viewer.py`): both views of both testbeds at 1440 and 1024 wide (the Analyst view, and the Research view's bench, convergence and methods panels), plus 1920, a tablet at 820 and a phone at 390, the glossary open, an entry with no exported path, a two-link path, another method and the all-types scope. The script fails on a console error, a request to another host, sideways page scroll, the context line naming the other testbed, an Analyst view that fails the acceptance test at 1440, shows a method name, score, belief or weight, cuts off a status label, or shows fewer than ten queue rows at 1440 by 850 with its panels collapsed.
+**Where the words and numbers come from.** Sentences are templates in `content/story.json`; every number in them is filled when the page is drawn. From the file on screen (`js/storydata.js` lists each key): the starting-set size, the 25 picks and their status, how many link directly, the two contrasted entries, and the three parts of the hidden set. From the report: the dataset sizes (`tables/configs.tex`, stored with their source in `story.json`) and the averages over the seven test runs (P@25 in `tables/vast_e1_test.tex` and `tables/icij_e1_test.tex`, via `analyst.json`). The VAST scenario is the challenge's own (the MC1 page and the reviewer guide, which says everything in it is fictitious) and is labelled as fictional with invented people. The ICIJ sentence paraphrases ICIJ's own description and disclaimer. Sources are recorded in `story.json`. A section whose numbers are missing is left out, never drawn with a gap.
+
+**Layout.** One reading column, 720px at most, centred on a desktop and full width on a phone. On a 390 by 844 phone each section is between 326 and 744px tall, about one screen; the screenshot script fails above 900. No scroll hijacking and no motion.
+
+**Graphics.** All use the status marks of section 3 (filled square, filled circle, hollow circle), ink lines and the two status colours.
+
+| Section | Graphic | Notes |
+|---|---|---|
+| 1 The case | Two nested squares with three numerals | Area in proportion: every entry with a record, and the part the system looked at |
+| 2 What the system was given | One square per member of the starting set | 19 on VAST, 146 on ICIJ |
+| 3 What it did | The first 25 picks as 25 marks in queue order | One row on a desktop, five by five on a phone; each mark is a button |
+| 4 The picture | Network map of the starting set and the 25 picks | Line thickness is records (square-root scale). A force layout run to rest from fixed starting positions, so it is the same on every load. On ICIJ only the 14 list entries that link to a pick are drawn, and the caption says how many are not |
+| 5 Why a lead is not a finding | Two centred diagrams side by side | The entry in the middle, each directly linked member on a ring, a number for the records, one thickness scale for both |
+| 6 What it missed | One bar in three parts | Solid, hatched and empty, so the parts differ in pattern as well as colour |
+
+**The two contrasted entries are chosen by rule, never by id:** the first pick that is a hidden positive, and the highest-placed pick that is not in the answer key. On VAST that is pick 1 (91 records with 5 known members) beside pick 9 (one record with each of 9). On ICIJ it is pick 3 beside pick 1, and the two diagrams are the same shape: 2 officer links each. That is the point of the section there.
+
+**Selecting.** A pick in section 3 or in the map selects that entry in the queue and the evidence panel below, and a line under the graphic names it with a "See it in the queue below" control. The page does not move until the reader uses that control. On a phone it does not open the evidence sheet.
+
+**Privacy.** A mark carries a name only where the file has one, and the file has one only for a node on the sanctions list. Unlisted picks are their node type and id in every label, tooltip and accessible name.
+
+**Checks.** `scripts/check_story.mjs` (run by the validator) builds the headlines with the page's own code and fails if one has more than 14 words or is not one sentence, if a section has more than two supporting sentences, if the three parts do not add up to the hidden set, if the contrasted entries break the rule, or if a pick is not at its place in the queue. The screenshot script fails if a section is over about one screen on a phone, if a label in a graphic is under 10px, if the first headline is not on the landing screen, or if selecting a pick in the map does not select it in the queue.
+
+**The six headlines, VAST 2020** (draw 8, from `screenshots/vast2020-story-1-390.png` to `-6-390.png` and the 1440 set):
+
+1. A fictional case: find the group that accidentally caused a global internet outage.
+2. The system was given 19 known members and nothing else.
+3. It ranked everyone else, and 13 of its first 25 picks were hidden members.
+4. All 25 picks are in direct contact with known members.
+5. A lead is not a finding: pick 9 is not in the answer key.
+6. 43 of the 74 hidden members were out of the system's reach.
+
+**The six headlines, ICIJ** (draw 5, from `screenshots/icij-story-1-390.png` to `-6-390.png` and the 1440 set):
+
+1. The case: real leaked offshore company records and entities on a sanctions list.
+2. The system was given 146 entities on a sanctions list as its starting set.
+3. It ranked the other records; 4 of its first 25 were hidden listed entities.
+4. 23 of the 25 picks link directly to entities on the sanctions list.
+5. A lead is not a finding: pick 1 is not on the list.
+6. 97 of the 146 hidden listed entities could not be reached at all.
+
+**Acceptance test.** Someone who reads only the six headlines in order can retell six things. Checked against the screenshots above, headline by headline:
+
+| Question | VAST headline | ICIJ headline | Verdict |
+|---|---|---|---|
+| What was the case? | 1 | 1 | Yes. VAST says it is fictional and what is sought. ICIJ names the two sources; that the task is to find other listed entities is only in the supporting sentence |
+| What was known? | 2 | 2 | Yes |
+| What did the system do? | 3, first half | 3, first half | Yes: it ranked everyone or everything else |
+| How did it turn out? | 3, second half | 3, second half | Yes for this run. That it is the most favourable run, and the averages (12.0 and 2.4 of 25, against 12.4 and 4.4 for a simple rule), are in the two sentences directly under the headline, not in it |
+| Why is a lead not a finding? | 5 | 5 | Partly. The headline gives the fact (a high pick is not in the answer key or not on the list); the reason is carried by the two diagrams and the supporting sentences |
+| What did it miss? | 6 | 6 | Yes |
+
+Headline 4 answers none of the six on its own; it says what the picks have in common and introduces the map. The two weak spots, stated plainly: the headlines alone report the favourable run without its context, and headline 5 states the case without the reason.
+
+## 11. Status
+
+Built, on both testbeds, in two views. Analyst view (the default): the six-section story (section 10), then under "Explore the queue yourself" (section 9) the strip and glossary, orientation, trust panel, review queue, evidence in plain words. Research view: header and testbed selector, ranked list with true ranks and denominators, retention line, evidence panel (path diagram, other links, per-method table), convergence panel, methods and caveats panel with `content/methods.json`. The ICIJ view uses its own status labels and shows a name only where the file carries one.
+
+Checked in rendered screenshots (`scripts/screenshot_viewer.py`): both views of both testbeds at 1440 and 1024 wide (the Analyst view, and the Research view's bench, convergence and methods panels), plus 1920, a tablet at 820 and a phone at 390, the glossary open, an entry with no exported path, a two-link path, another method and the all-types scope, and every story section at 390 and 1440 wide with the landing screen and a pick selected in the map. The script fails on a console error, a request to another host, sideways page scroll, the context line naming the other testbed, an Analyst view that fails the acceptance test at 1440, shows a method name, score, belief or weight, cuts off a status label, or shows fewer than ten queue rows at 1440 by 850 with its panels collapsed.
 
 Found in screenshots and fixed, so they are not reintroduced:
 

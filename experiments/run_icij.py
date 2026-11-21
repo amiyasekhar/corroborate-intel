@@ -690,19 +690,43 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
         return {"n_seeds_direct": len({ctx.lab.node_entity.get(gid(sd)) for sd, _ in links}), "n_seed_nodes_direct": len({sd for sd, _ in links}),
                 "records": int(sum(int(wg.ce.count[k]) for _, k in links)), "rel_types": rel_types, "strongest": strongest,
                 "n_seeds_two_hop": int(scores["two_hop_count"][i]) if "two_hop_count" in scores else None}
+    # Every direct link of a row to a seed node (additive row key `direct_links`, docs/notes.md
+    # section 5), most records first, then smaller seed id. A seed node is on the sanctions
+    # list, so its name may be shown (privacy rule). `entity` is the seed's canonical entity:
+    # one listed entity can be several seed nodes. No weight, no direction (the collapsed
+    # edge keeps none).
+    def direct_links(i):
+        out = [{"seed": gid(sd), "seed_name": names.get(gid(sd)) if gid(sd) in ctx.lab.node_entity else None,
+                "seed_display": display_name(ctx, gid(sd), names), "entity": ctx.lab.node_entity.get(gid(sd)),
+                "records": int(wg.ce.count[k]), "rel_types": edge_types(k)} for sd, k in by_node.get(i, [])]
+        return sorted(out, key=lambda d: (-d["records"], d["seed"]))
     rows = [{"rank": r + 1, "node": gid(i), "name": names.get(gid(i)) if gid(i) in ctx.lab.node_entity else None, "display": display_name(ctx, gid(i), names),
              "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i),
-             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i)} for r, i in enumerate(keep)]
+             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i), "direct_links": direct_links(i)} for r, i in enumerate(keep)]
     pn = {n for p in paths for n in p["path"]}
     pos_local = {gid(i): i for i in range(wg.n) if gid(i) in pn}
     sub_edges = [{"source": gid(a), "target": gid(b), "weight": float(w_main[k]), "records": int(wg.ce.count[k]),
                   "rel_types": [rt for rt in wg.ce.rel_types if (int(wg.ce.reltype_mask[k]) >> wg.ce.rel_types.index(rt)) & 1]}
                  for k, (a, b) in enumerate(wg.ce.pairs) if gid(a) in pn and gid(b) in pn]
+    # Story subgraph (additive top-level key `story_subgraph`, docs/notes.md section 5): the
+    # seed nodes and the first 25 picks under the file's method, with every working-graph
+    # edge among them. "First 25 picks" are the first 25 non-seed nodes in the experiment's
+    # rank order. They are nodes; the paper's P@25 is over canonical entities. A name is
+    # exported only for a node on the sanctions list, exactly as in `ranked`.
+    picks = [int(i) for i in order if not_seed[i]][:25]
+    story_local = sorted(seeds) + picks
+    story_set = set(story_local)
+    story_edges = [{"source": gid(a), "target": gid(b), "weight": float(w_main[k]), "records": int(wg.ce.count[k]), "rel_types": edge_types(k)}
+                   for k, (a, b) in enumerate(wg.ce.pairs) if int(a) in story_set and int(b) in story_set]
+    story = {"scope": "all", "picks": [gid(i) for i in picks],
+             "nodes": [{"node": gid(i), "name": names.get(gid(i)) if gid(i) in ctx.lab.node_entity else None, "display": display_name(ctx, gid(i), names),
+                        "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i), "entity": ctx.lab.node_entity.get(gid(i))} for i in story_local],
+             "edges": story_edges}
     viewer = {"testbed": "icij", "draw": wg.draw, "method": main_name, "config": cfg, "graph": graph_summary(ctx, wg), "ranked": rows,
               "path_subgraph": {"nodes": [{"node": n, "name": names.get(n) if n in ctx.lab.node_entity else None, "display": display_name(ctx, n, names), "belief": float(main[pos_local[n]]), "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[pos_local[n]]])],
                                            "status": status(pos_local[n])} for n in sorted(pn)], "edges": sub_edges, "paths": paths},
               "residuals": {k: v["residuals"] for k, v in info.items()},
-              "n_candidates": {"all": int(not_seed.sum())}, "n_heldout_entities": len(wg.split.heldout_entities)}
+              "n_candidates": {"all": int(not_seed.sum())}, "n_heldout_entities": len(wg.split.heldout_entities), "story_subgraph": story}
     p = OUT / "E1" / "viewer.json"; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(viewer))
     log(f"wrote {p} ({p.stat().st_size / 1e6:.2f} MB)")

@@ -44,6 +44,14 @@ def test_viewer_names_only_for_listed_nodes(listed):
     for nd in v["path_subgraph"]["nodes"]:
         if nd["node"] not in listed:
             assert nd["name"] is None, nd["node"]
+    # the story subgraph (seed nodes and the first 25 picks) and every row's direct links
+    for nd in v["story_subgraph"]["nodes"]:
+        if nd["node"] not in listed:
+            assert nd["name"] is None, nd["node"]
+            assert nd["display"].endswith(str(nd["node"]))
+    for row in v["ranked"]:
+        for link in row["direct_links"]:
+            assert link["seed"] in listed, link["seed"]  # a named seed must be on the list
 
 
 @pytest.mark.skipif(not (E7.exists() and NOTES.exists()), reason="artifacts missing")
@@ -67,7 +75,7 @@ def test_no_unlisted_name_appears_in_committed_artifacts(listed):
     sys.path.insert(0, str(ROOT / "experiments"))
     from run_icij import node_names
     r = json.loads(E7.read_text()); v = json.loads(VIEWER.read_text())
-    ids = {n for p in r["paths"] for n in p["path"]} | {p["target"] for p in r["paths"]} | {nd["node"] for nd in v["path_subgraph"]["nodes"]}
+    ids = {n for p in r["paths"] for n in p["path"]} | {p["target"] for p in r["paths"]} | {nd["node"] for nd in v["path_subgraph"]["nodes"]} | set(v["story_subgraph"]["picks"])
     unlisted = [i for i in ids if i not in listed]
     names = {k: nm for k, nm in node_names(unlisted).items() if nm and len(nm) >= 4}
     assert names, "expected some unlisted nodes with names"

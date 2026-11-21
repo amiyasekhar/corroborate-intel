@@ -13,9 +13,11 @@
         "all": 14981
       },
       "has_seed_links": true,
+      "has_direct_links": true,
+      "n_story_picks": 25,
       "n_paths": 10,
-      "bytes": 3324864,
-      "sha256": "7f8f6fd46a265b4b299468ae0712772d512c7b8e77616fe93f9059e8c6e81a79"
+      "bytes": 3731084,
+      "sha256": "0d2f5a80768c64d5a92c8711aefa0012443a82581e471d4d6410c3afeb49ab59"
     },
     {
       "id": "icij",
@@ -29,9 +31,11 @@
         "all": 1296
       },
       "has_seed_links": true,
+      "has_direct_links": true,
+      "n_story_picks": 25,
       "n_paths": 10,
-      "bytes": 1348080,
-      "sha256": "3b46653c61a760f88c829880a5c6d343de023fb1f7c6ca520b5df12a3cf9f2cd"
+      "bytes": 1502583,
+      "sha256": "4c18677e50b06859d9e85e0e0c0c57cc095b6d46c70235d6350817a9979d1a04"
     }
   ]
 }

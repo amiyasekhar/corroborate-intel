@@ -27,10 +27,24 @@ Checks, for every file listed in viewer/data/index.json:
    own "Why it is here" code over every queue row and fails if the numbers in a
    sentence differ from the row's two numeric columns. It needs Node (22.7 or
    later); a missing Node is reported as a failure, not skipped.
-7. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
+7. Every direct link: each ranked row has `direct_links`, one entry per seed it
+   is joined to (seed id, records, counts by channel or relationship type). The
+   entries must add up to the row's `seed_links` summary and point at seed rows.
+8. Story subgraph: `story_subgraph` holds 25 picks, the nodes (every seed and
+   the picks) and the edges among them. Each pick must be a candidate whose
+   rank range under the file's method contains its place in the list, the node
+   set must be exactly the seeds and the picks, and the edges between a pick
+   and the seeds must be that pick's `direct_links`.
+9. Story text (viewer/content/story.json): the dataset sizes it quotes are in
+   the report table it names (docs/report/tables/configs.tex), and
+   scripts/check_story.mjs builds the six headlines with the viewer's own code
+   and checks their length, their counts and the rule that picks the two
+   contrasted entries.
+10. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
    list carries a name. In the export such a node has status "unlabelled" in
-   `ranked` and `path_subgraph.nodes`, and "not on list" in a path record's
-   `target_status`; both spellings are checked, in every name-bearing field.
+   `ranked`, `path_subgraph.nodes` and `story_subgraph.nodes`, and "not on
+   list" in a path record's `target_status`; both spellings are checked, in
+   every name-bearing field, including the seed names on direct links.
 
 Exits 1 on any failure, 0 otherwise.
 """
@@ -47,8 +61,8 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "viewer" / "data"
 
-TOP_KEYS = ["testbed", "draw", "method", "config", "graph", "ranked", "path_subgraph", "residuals", "n_candidates"]
-RANKED_KEYS = ["rank", "node", "type", "status", "scores", "ranks", "seed_links"]
+TOP_KEYS = ["testbed", "draw", "method", "config", "graph", "ranked", "path_subgraph", "residuals", "n_candidates", "story_subgraph"]
+RANKED_KEYS = ["rank", "node", "type", "status", "scores", "ranks", "seed_links", "direct_links"]
 SUBGRAPH_KEYS = ["nodes", "edges", "paths"]
 SUB_NODE_KEYS = ["node", "belief", "type", "status"]
 SUB_EDGE_KEYS = ["source", "target", "weight", "records"]
@@ -99,6 +113,8 @@ def check_file(entry: dict, errors: list[str]) -> None:
             errors.append(f"{tag}: ranked[{i}] score keys differ from ranked[0]"); break
     check_ranks(tag, d, methods, errors)
     check_seed_links(tag, d, errors)
+    check_direct_links(tag, d, errors)
+    check_story_subgraph(tag, d, errors)
     ps = d["path_subgraph"]
     m = missing(ps, SUBGRAPH_KEYS)
     if m:
@@ -204,6 +220,130 @@ def check_seed_links(tag: str, d: dict, errors: list[str]) -> None:
             errors.append(f"{tag}: path {i} is one hop but its target has no direct seed link")
 
 
+def check_direct_links(tag: str, d: dict, errors: list[str]) -> None:
+    """Each row's list of direct links adds up to its `seed_links` summary."""
+    icij = d["testbed"] == "icij"
+    kind = "rel_types" if icij else "channels"
+    seeds = {r["node"] for r in d["ranked"] if r["status"] == "seed"}
+    for i, r in enumerate(d["ranked"]):
+        links, s = r["direct_links"], r["seed_links"]
+        where = f"{tag}: ranked[{i}] node {r['node']} direct_links"
+        for l in links:
+            m = missing(l, ["seed", "records", kind] + (["entity", "seed_display"] if icij else []))
+            if m:
+                errors.append(f"{where}: a link is missing {m}"); return
+            if l["seed"] not in seeds:
+                errors.append(f"{where}: {l['seed']} is not a seed row"); return
+            if l["records"] < 1 or not l[kind]:
+                errors.append(f"{where}: a link has no records or no {kind}"); return
+            if not icij and sum(l["channels"].values()) != l["records"]:
+                errors.append(f"{where}: channel counts of the link to {l['seed']} do not sum to its records"); return
+        if len({l["seed"] for l in links}) != len(links):
+            errors.append(f"{where}: a seed appears twice"); return
+        n_units = len({l["entity"] for l in links}) if icij else len(links)
+        if n_units != s["n_seeds_direct"] or (icij and len(links) != s.get("n_seed_nodes_direct")):
+            errors.append(f"{where}: {len(links)} links, {n_units} units, but seed_links says {s['n_seeds_direct']}"); return
+        if sum(l["records"] for l in links) != s["records"]:
+            errors.append(f"{where}: records sum to {sum(l['records'] for l in links)}, seed_links.records is {s['records']}"); return
+        total: dict = {}
+        for l in links:
+            for k in (l[kind] if icij else l[kind].items()):
+                name, cnt = (k, 1) if icij else k
+                total[name] = total.get(name, 0) + cnt
+        if total != s[kind]:
+            errors.append(f"{where}: {kind} over the links {total} differ from seed_links {s[kind]}"); return
+        if [l["records"] for l in links] != sorted((l["records"] for l in links), reverse=True):
+            errors.append(f"{where}: links are not ordered by records"); return
+
+
+def check_story_subgraph(tag: str, d: dict, errors: list[str]) -> None:
+    """The story subgraph is the seeds and the first 25 picks, with the edges among them."""
+    st = d["story_subgraph"]
+    m = missing(st, ["scope", "picks", "nodes", "edges"])
+    if m:
+        errors.append(f"{tag}: story_subgraph missing {m}"); return
+    kind = "rel_types" if d["testbed"] == "icij" else "channels"
+    by_node = {r["node"]: r for r in d["ranked"]}
+    seeds = {r["node"] for r in d["ranked"] if r["status"] == "seed"}
+    picks = st["picks"]
+    if st["scope"] not in d["n_candidates"]:
+        errors.append(f"{tag}: story_subgraph scope {st['scope']!r} is not a candidate scope"); return
+    if len(picks) != 25 or len(set(picks)) != 25:
+        errors.append(f"{tag}: story_subgraph has {len(picks)} picks, expected 25 distinct"); return
+    for k, n in enumerate(picks):
+        r = by_node.get(n)
+        rk = r["ranks"][d["method"]][st["scope"]] if r else None
+        if rk is None or not rk[0] <= k + 1 <= rk[1]:
+            errors.append(f"{tag}: story pick {k + 1} (node {n}) is not at that place under {d['method']} (rank range {rk})"); return
+    ids = [n["node"] for n in st["nodes"]]
+    if set(ids) != seeds | set(picks) or len(ids) != len(set(ids)):
+        errors.append(f"{tag}: story_subgraph nodes are not exactly the seeds and the 25 picks"); return
+    for i, n in enumerate(st["nodes"]):
+        m = missing(n, ["node", "type", "status"])
+        if m:
+            errors.append(f"{tag}: story_subgraph.nodes[{i}] missing {m}"); return
+        if n["status"] != by_node[n["node"]]["status"]:
+            errors.append(f"{tag}: story_subgraph.nodes[{i}] status differs from its ranked row"); return
+    link: dict = {}
+    for i, e in enumerate(st["edges"]):
+        m = missing(e, ["source", "target", "records", kind])
+        if m:
+            errors.append(f"{tag}: story_subgraph.edges[{i}] missing {m}"); return
+        if e["source"] not in by_node or e["target"] not in by_node or e["source"] not in set(ids) or e["target"] not in set(ids):
+            errors.append(f"{tag}: story_subgraph.edges[{i}] joins a node outside the subgraph"); return
+        for a, b in ((e["source"], e["target"]), (e["target"], e["source"])):
+            if b in seeds:
+                link[(a, b)] = e["records"]
+    for n in picks:
+        want = {(n, l["seed"]): l["records"] for l in by_node[n]["direct_links"]}
+        got = {k: v for k, v in link.items() if k[0] == n}
+        if want != got:
+            errors.append(f"{tag}: story edges between pick {n} and the seeds differ from its direct_links"); return
+
+
+def check_story_content(files: list[dict], errors: list[str]) -> None:
+    """Dataset sizes quoted in the story are in the report's configuration table."""
+    path = ROOT / "viewer" / "content" / "story.json"
+    tag = "content/story.json"
+    if not path.exists():
+        errors.append(f"{tag}: missing"); return
+    c = json.loads(path.read_text())
+    table = (ROOT / "docs" / "report" / "tables" / "configs.tex").read_text().splitlines()
+    for entry in files:
+        tb = entry["testbed"]
+        block = c.get(tb)
+        if not block:
+            errors.append(f"{tag}: no text for testbed {tb}"); continue
+        if len(block.get("sections", [])) != 6:
+            errors.append(f"{tag}: {tb} must have six sections")
+        for name in ("nodes", "records"):
+            n = block.get("numbers", {}).get(name)
+            if not n or "source" not in n:
+                errors.append(f"{tag}: {tb} numbers.{name} needs value and source"); continue
+            row = re.search(r"row '([^']+)'", n["source"])
+            tex = f"{n['value']:,}".replace(",", "{,}")
+            line = next((ln for ln in table if row and row.group(1) in ln.replace("\\_", "_")), None)
+            if line is None:
+                errors.append(f"{tag}: {tb} numbers.{name}: the row named in its source is not in configs.tex")
+            elif tex not in line:
+                errors.append(f"{tag}: {tb} numbers.{name} = {n['value']:,} is not in the configs.tex row '{row.group(1)}'")
+
+
+def run_node_check(script: str, errors: list[str]) -> None:
+    node = shutil.which("node")
+    if node is None:
+        errors.append(f"{script}: Node is not installed, so this check did not run")
+        return
+    out = subprocess.run([node, str(ROOT / "scripts" / script)], capture_output=True, text=True)
+    lines = [ln for ln in (out.stdout + out.stderr).splitlines() if ln.strip()]
+    for ln in lines:
+        if not ln.startswith("FAIL "):
+            print("  " + ln)
+    if out.returncode != 0:
+        fails = [ln[5:] for ln in lines if ln.startswith("FAIL ")]
+        errors.extend(fails or [f"{script}: exited {out.returncode}: {' | '.join(lines[-3:])}"])
+
+
 TABLE_FOR = {"vast2020": "vast_e1_test.tex", "icij": "icij_e1_test.tex"}
 
 
@@ -289,6 +429,12 @@ def check_privacy(tag: str, d: dict, errors: list[str]) -> None:
         node_row(f"ranked[{i}]", r)
     for i, r in enumerate(d["path_subgraph"]["nodes"]):
         node_row(f"path_subgraph.nodes[{i}]", r)
+    for i, r in enumerate(d.get("story_subgraph", {}).get("nodes", [])):
+        node_row(f"story_subgraph.nodes[{i}]", r)
+    for i, r in enumerate(d["ranked"]):
+        for l in r.get("direct_links", []):
+            if l["seed"] in unlisted_ids:
+                errors.append(f"{tag}: ranked[{i}] direct link names node {l['seed']}, which is not on the list, as a seed")
     for i, r in enumerate(d["ranked"]):
         st = (r.get("seed_links") or {}).get("strongest")
         if st and st["seed"] in unlisted_ids:
@@ -318,7 +464,11 @@ def main() -> int:
     if not errors:
         check_analyst_content(files, errors)
     if not errors:
+        check_story_content(files, errors)
+    if not errors:
         check_analyst_sentences(errors)
+    if not errors:
+        run_node_check("check_story.mjs", errors)
     for e in errors:
         print("FAIL " + e)
     print(f"validate_viewer: {len(files)} file(s), {len(errors)} failure(s)")

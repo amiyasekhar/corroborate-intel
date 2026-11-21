@@ -54,7 +54,9 @@
         "unlabelled": "not in answer key"
       },
       "two_link_one": "known member",
-      "two_link_many": "known members"
+      "two_link_many": "known members",
+      "direct_head": "Its direct contacts among the known members",
+      "direct_note": "The selected person is in the centre. Each square is a known member it has direct records with; the number is the records, and a thicker line means more."
     },
     "glossary": [
       [
@@ -147,7 +149,9 @@
         "unlabelled": "not on list"
       },
       "two_link_one": "list entry",
-      "two_link_many": "list entries"
+      "two_link_many": "list entries",
+      "direct_head": "Its direct links to entities on the sanctions list",
+      "direct_note": "The selected record is in the centre. Each square is an entity on the sanctions list it links to directly; the number is the link records, and a thicker line means more."
     },
     "glossary": [
       [

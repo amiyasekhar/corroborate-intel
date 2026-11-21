@@ -442,7 +442,7 @@ table.data td .glyph { margin-right: 5px; }
 
 :root[data-view="analyst"] #research,
 :root[data-view="analyst"] .standing--research,
-:root[data-view="research"] #analyst,
+:root[data-view="research"] #analyst-view,
 :root[data-view="research"] .standing--analyst { display: none; }
 
 .standing--analyst { flex-wrap: wrap; }
@@ -467,7 +467,8 @@ table.data td .glyph { margin-right: 5px; }
   grid-template-columns: minmax(0, 1.2fr) minmax(440px, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--s4);
-  height: calc(100dvh - var(--chrome-h, 96px));
+  /* Under the story the queue fills one screen, below the "Explore the queue yourself" heading. */
+  height: calc(100dvh - var(--explore-h, 84px));
   min-height: 640px;
 }
 
@@ -575,6 +576,114 @@ table.data td .glyph { margin-right: 5px; }
 .also li .mono, .also li span:not([class]) { color: var(--ink); }
 .section--foot { border-bottom: 0; }
 
+/* ---------------------------------------------------------------- story
+   Six sections above the queue: headline, one or two sentences, one graphic. One reading
+   column, centred on desktop and full width on a phone. Nothing here moves. */
+
+.story { max-width: 720px; margin: 0 auto; padding: var(--s4) var(--gutter) var(--s6); }
+.story__intro { color: var(--ink-2); padding-bottom: var(--s3); }
+.step { padding: var(--s5) 0 var(--s6); border-top: 1px solid var(--rule-strong); scroll-margin-top: var(--s2); }
+.step__kicker {
+  display: flex; align-items: center; gap: var(--s2);
+  font-size: var(--fs-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
+}
+.step__num {
+  width: 22px; height: 22px; line-height: 21px; text-align: center; flex: none;
+  border: 1px solid var(--ink); border-radius: 50%; color: var(--ink); letter-spacing: 0;
+}
+.step__headline {
+  font-family: var(--font-serif); font-size: var(--fs-node); font-weight: 500; line-height: 1.2;
+  margin: var(--s3) 0; text-wrap: balance;
+}
+.step__support { font-family: var(--font-serif); font-size: 17px; line-height: 1.45; color: var(--ink-2); max-width: 62ch; }
+.step__support + .step__support { margin-top: var(--s2); }
+.step__figure { margin: var(--s5) 0 0; }
+.step__figure figcaption { margin-top: var(--s3); color: var(--ink-2); max-width: 70ch; }
+.story .g-none, .story .e-halo { fill: var(--paper); }
+
+/* status marks, larger than the list's glyphs: shape and colour together */
+.mark { display: inline-block; width: 16px; height: 16px; flex: none; }
+.mark--seed { background: var(--accent); }
+.mark--held { background: var(--held); border-radius: 50%; }
+.mark--none { border: 2px solid var(--neutral); border-radius: 50%; }
+
+/* 1: scale, area in proportion */
+.scale { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s5); align-items: center; }
+.scale__sq { width: 100%; height: auto; display: block; overflow: visible; }
+.scale__all { fill: var(--surface); stroke: var(--rule-strong); }
+.scale__looked { fill: var(--accent); }
+.scale__facts { margin: 0; display: grid; gap: var(--s3); }
+.scale__facts dt { font-size: var(--fs-node); line-height: 1.15; }
+.scale__facts dd { margin: 2px 0 0; color: var(--ink-2); }
+
+/* 2: one mark per member of the starting set */
+.marks { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.marks--small { gap: 6px; }
+.marks--small .mark { width: 12px; height: 12px; }
+
+/* 3: the first 25 picks, in queue order */
+.picks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); }
+.pick {
+  appearance: none; width: 100%; padding: 6px 0 4px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s1);
+  background: none; border: 1px solid transparent; border-radius: var(--radius);
+}
+.pick:hover { background: var(--hover); }
+.pick[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); }
+.pick__n { font-size: var(--fs-axis); color: var(--ink-2); }
+.legend { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { color: var(--ink); font-weight: 600; }
+.legend .mark { width: 12px; height: 12px; }
+.legend--stack { flex-direction: column; gap: var(--s2); }
+.legend--stack li { align-items: baseline; }
+.legend__line { width: 28px; height: 10px; flex: none; }
+.legend__line line { stroke: var(--ink-3); stroke-linecap: round; }
+.story-picked { margin-top: var(--s2); min-height: 1.45em; color: var(--ink-2); }
+.story-picked b { color: var(--ink); font-weight: 600; }
+
+/* 4: network map */
+.map { width: 100%; display: block; }
+.m-edge { stroke: var(--ink); opacity: 0.2; stroke-linecap: round; }
+.m-edge.is-on { stroke: var(--accent); opacity: 0.85; }
+.m-hit { fill: transparent; }
+.m-pick { cursor: pointer; }
+.m-pick:focus-visible { outline: none; }
+.m-pick:focus-visible .m-hit { stroke: var(--accent); stroke-width: 2; }
+.m-node.is-selected .m-hit { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+.diagram .m-n { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
+
+/* 5 and the evidence panel: one entry in the centre, its direct links around it */
+.egos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.ego-card { min-width: 0; }
+.ego-card > .label { display: block; min-height: 2.9em; line-height: 1.4; }
+.e-line { stroke: var(--ink); opacity: 0.55; stroke-linecap: round; }
+.e-halo { fill: var(--surface); }
+.diagram .e-n { font-size: 11px; }
+.ego__who { margin-top: var(--s2); font-size: 14px; overflow-wrap: anywhere; }
+.ego__status { font-size: var(--fs-label); color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.ego__status .mark { width: 10px; height: 10px; }
+.ego__status.status--held { color: var(--held); }
+.ego__counts { margin-top: var(--s1); color: var(--ink-2); }
+
+/* 6: all hidden positives, in three parts. The parts differ in pattern as well as colour. */
+.bar { display: flex; height: 32px; border: 1px solid var(--rule-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.bar__seg { min-width: 4px; }
+.bar__seg + .bar__seg { border-left: 1px solid var(--rule-strong); }
+.bar__seg--top, .swatch--top { background: var(--held); }
+.bar__seg--lower, .swatch--lower { background: repeating-linear-gradient(135deg, var(--held) 0 2px, var(--surface) 2px 6px); }
+.bar__seg--outside, .swatch--outside { background: var(--surface); }
+.swatch { width: 14px; height: 14px; flex: none; border: 1px solid var(--rule-strong); align-self: center; }
+
+/* the heading between the story and the queue */
+.explore {
+  max-width: var(--content-max); margin: 0 auto; padding: var(--s4) var(--gutter) 0;
+  border-top: 1px solid var(--rule-strong); scroll-margin-top: 0;
+}
+.explore__title { font-family: var(--font-serif); font-size: var(--fs-node); font-weight: 500; line-height: 1.2; }
+.explore__lede { margin-top: 2px; color: var(--ink-2); font-family: var(--font-serif); font-size: 14px; }
+.explore + .analyst { padding-top: var(--s3); }
+
 /* ---------------------------------------------------------------- narrow desktop: 1024 to 1279 */
 
 @media (max-width: 1279px) {
@@ -646,6 +755,17 @@ table.data td .glyph { margin-right: 5px; }
 
 @media (max-width: 639px) {
   .standing p { font-size: 13px; }
+  .step { padding: var(--s4) 0 var(--s5); }
+  .step__support { font-size: var(--fs-prose); }
+  .step__figure { margin-top: var(--s4); }
+  .scale { grid-template-columns: 128px minmax(0, 1fr); gap: var(--s4); }
+  .scale__facts dt { font-size: 20px; }
+  .picks { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 300px; }
+  .pick { padding: 8px 0 6px; min-height: 48px; }
+  .pick .mark { width: 18px; height: 18px; }
+  .egos { gap: var(--s3); }
+  .ego-card > .label { min-height: 4.3em; }
+  .explore__title { font-size: 21px; }
   .glossary dl { grid-template-columns: minmax(0, 1fr); }
   .ahead { display: none; }
   .arow {

@@ -1,0 +1,183 @@
+{
+  "note": "Text and report numbers for the six-section story at the top of the Analyst view. Sentences are templates: every {placeholder} is filled when the page is drawn, either from the viewer file on screen (js/storydata.js says which key) or from a number below. Each number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py. The average hits in 25 are not repeated here: they are the P@25 values in content/analyst.json, which the same script checks. Scenario sources are in `sources`. Wording follows the language rule and the privacy rule in CLAUDE.md.",
+  "vast2020": {
+    "sources": {
+      "scenario": "https://vast-challenge.github.io/2020/MC1.html and data/processed/vast2020_mc1_reviewer_guide.txt (section Scenario, which also says all organizations, locations and events are fictitious). The guide says a white hat group accidentally launched a cyber event that took down the global Internet, that researchers used data donated by white hat groups, and that participants are asked to identify the groups that most closely resemble an identified profile. Nothing beyond that is stated here."
+    },
+    "numbers": {
+      "nodes": {
+        "value": 200944,
+        "source": "docs/report/tables/configs.tex, row 'records kept / dropped; nodes with a record'"
+      },
+      "records": {
+        "value": 123860214,
+        "source": "docs/report/tables/configs.tex, row 'records kept / dropped; nodes with a record'"
+      }
+    },
+    "words": {
+      "pick": "pick",
+      "hidden_short": "hidden members",
+      "none_short": "not in the answer key",
+      "scale_nodes": "people and other entries (products, documents, spending categories, countries) with at least one record",
+      "scale_records": "records between them: phone calls, emails, purchases, travel and more",
+      "scale_looked": "entries the system looked at on this run: the shaded square, drawn to scale",
+      "seed_mark": "known member",
+      "map_seed": "known member",
+      "map_line_one": "1 record",
+      "map_line_many": "{max} records",
+      "centre_a": "the first pick that is a hidden member",
+      "centre_b": "the highest-placed pick not in the answer key",
+      "bar_top": "in the first 25",
+      "bar_lower": "lower in the queue",
+      "bar_outside": "outside the part of the network the system looked at"
+    },
+    "explore_lede": "The same run, entry by entry: every person the system ranked, with the records behind each one. This is a tested ranking experiment, not a deployed tool.",
+    "sections": [
+      {
+        "kicker": "The case",
+        "headline": "A fictional case: find the group that accidentally caused a global internet outage.",
+        "support": [
+          "This is the VAST 2020 challenge's fictional scenario, with invented people: researchers hold records donated by white hat groups and are asked to find the groups that resemble a profile of the one behind the outage.",
+          "This experiment asks a narrower question than the challenge: given some known members of a planted group, can the records point to the rest?"
+        ],
+        "caption": "The size of the invented network."
+      },
+      {
+        "kicker": "What the system was given",
+        "headline": "The system was given {seeds} known members and nothing else.",
+        "support": [
+          "Each square is one person the system was told belongs to the planted group.",
+          "The other {total} people in the answer key were hidden from it, to test whether the ranking would find them."
+        ],
+        "caption": "{seeds} known members, one mark each."
+      },
+      {
+        "kicker": "What it did",
+        "headline": "It ranked everyone else, and {hits} of its first 25 picks {were} hidden members.",
+        "support": [
+          "This is the most favourable of the {test_runs} test runs; the average is {model_hits} of 25.",
+          "A simple rule, ranking by the strongest single link to a known member, averages {baseline_hits}."
+        ],
+        "caption": "Its first 25 picks out of {n} people, in queue order. Select one to select it in the queue below."
+      },
+      {
+        "kicker": "The picture",
+        "headline_all": "All 25 picks are in direct contact with known members.",
+        "headline": "{linked} of the 25 picks are in direct contact with known members.",
+        "support": [
+          "Each line joins two people who share records; a thicker line means more records.",
+          "Select a pick to select it in the queue below."
+        ],
+        "caption": "The {seed_nodes} known members and the first 25 picks, numbered by queue position."
+      },
+      {
+        "kicker": "Why a lead is not a finding",
+        "headline": "A lead is not a finding: pick {b_pos} is not in the answer key.",
+        "support": [
+          "Both entries were ranked on their records alone; the system never sees the answer key.",
+          "An entry in the queue is a reason to review the records, never a conclusion about the person."
+        ],
+        "caption": "Each diagram shows one pick in the centre and every known member it has direct records with. Line thickness is the number of records, on the same scale in both."
+      },
+      {
+        "kicker": "What it missed",
+        "headline": "{outside} of the {total} hidden members were out of the system's reach.",
+        "support": [
+          "{hits} {are} in the first 25 and {lower} {are_lower} lower in the queue.",
+          "The other {outside} are outside the part of the network the system looked at, so no ranking of it could list them."
+        ],
+        "caption": "All {total} hidden members."
+      }
+    ]
+  },
+  "icij": {
+    "sources": {
+      "scenario": "https://offshoreleaks.icij.org (About the data, and Disclaimer), read 2026-11-21. ICIJ describes the database as information on offshore entities that are part of the Pandora Papers, Paradise Papers, Bahamas Leaks, Panama Papers and Offshore Leaks investigations, and states that inclusion is not intended to suggest illegal or improper conduct. The sentence here paraphrases those two statements and adds nothing."
+    },
+    "numbers": {
+      "nodes": {
+        "value": 2016523,
+        "source": "docs/report/tables/configs.tex, row 'nodes / relationships; duplicate-record edges removed; address edges removed'"
+      },
+      "records": {
+        "value": 3339267,
+        "source": "docs/report/tables/configs.tex, row 'nodes / relationships; duplicate-record edges removed; address edges removed'"
+      }
+    },
+    "words": {
+      "pick": "pick",
+      "hidden_short": "hidden listed entities",
+      "none_short": "not on the list",
+      "scale_nodes": "records in the leaked database: companies, officers, intermediaries and addresses",
+      "scale_records": "relationships between them",
+      "scale_looked": "records the system looked at on this run: the small filled square, drawn to scale",
+      "seed_mark": "entity on the sanctions list",
+      "map_seed": "on the sanctions list, given to the system",
+      "map_line_one": "1 link record",
+      "map_line_many": "{max} link records",
+      "centre_a": "the first pick that is a hidden listed entity",
+      "centre_b": "the highest-placed pick that is not on the list",
+      "bar_top": "in the first 25",
+      "bar_lower": "lower in the queue",
+      "bar_outside": "not reachable from the starting set at all"
+    },
+    "explore_lede": "The same run, entry by entry: every record the system ranked, with the links behind each one. This is a tested ranking experiment, not a deployed tool.",
+    "sections": [
+      {
+        "kicker": "The case",
+        "headline": "The case: real leaked offshore company records and entities on a sanctions list.",
+        "support": [
+          "ICIJ describes its Offshore Leaks database as information on offshore entities from the Pandora Papers, Paradise Papers, Bahamas Leaks, Panama Papers and Offshore Leaks investigations, and says that inclusion is not meant to suggest improper conduct.",
+          "This experiment asks one narrow question: given some entities on a sanctions list, can the records point to other entities on that list?"
+        ],
+        "caption": "The size of the leaked database."
+      },
+      {
+        "kicker": "What the system was given",
+        "headline": "The system was given {seeds} entities on a sanctions list as its starting set.",
+        "support": [
+          "Each square is one listed entity; a listing is list membership and nothing more.",
+          "Another {total} listed entities were hidden from it, to test whether the ranking would find them."
+        ],
+        "caption": "{seeds} entities on the sanctions list, one mark each."
+      },
+      {
+        "kicker": "What it did",
+        "headline": "It ranked the other records; {hits} of its first 25 {were} hidden listed entities.",
+        "support": [
+          "This is the model's most favourable of the {test_runs} test runs; the average is {model_hits} of 25.",
+          "A simpler rule, counting listed entities within two links, averages {baseline_hits}, which is better."
+        ],
+        "caption": "Its first 25 picks out of {n} records, in queue order. Select one to select it in the queue below."
+      },
+      {
+        "kicker": "The picture",
+        "headline_all": "All 25 picks link directly to entities on the sanctions list.",
+        "headline": "{linked} of the 25 picks link directly to entities on the sanctions list.",
+        "support": [
+          "Each line joins two records that are linked in the database; a thicker line means more link records.",
+          "Select a pick to select it in the queue below."
+        ],
+        "caption": "The first 25 picks, numbered by queue position, and the {drawn} list entries they link to directly. The other {undrawn} list entries given to the system have no direct link to these picks and are not drawn."
+      },
+      {
+        "kicker": "Why a lead is not a finding",
+        "headline": "A lead is not a finding: pick {b_pos} is not on the list.",
+        "support": [
+          "Both entries were ranked on their links alone; the system never sees which entities were hidden.",
+          "An entry in the queue is a reason to review the records, never a conclusion about the entry."
+        ],
+        "caption": "Each diagram shows one pick in the centre and every listed entity it links to directly. Line thickness is the number of link records, on the same scale in both."
+      },
+      {
+        "kicker": "What it missed",
+        "headline": "{outside} of the {total} hidden listed entities could not be reached at all.",
+        "support": [
+          "{hits} {are} in the first 25 and {lower} {are_lower} lower in the queue.",
+          "The other {outside} are beyond the two links the system follows from the starting set, so no ranking here could list them."
+        ],
+        "caption": "All {total} hidden listed entities."
+      }
+    ]
+  }
+}

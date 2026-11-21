@@ -26,6 +26,12 @@ export async function loadAnalystContent() {
   return res.json();
 }
 
+export async function loadStoryContent() {
+  const res = await fetch("content/story.json", { cache: "no-cache" });
+  if (!res.ok) throw new Error(`content/story.json: HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function loadTestbed(entry) {
   const res = await fetch(`data/${entry.file}`, { cache: "no-cache" });
   if (!res.ok) throw new Error(`data/${entry.file}: HTTP ${res.status}`);

@@ -4,6 +4,8 @@
 import { fmtInt, esc } from "./format.js";
 import { statusKey } from "./labels.js";
 import { drawPath, nodeInfo } from "./evidence.js";
+import { drawEgo } from "./story.js";
+import { directLinks } from "./storydata.js";
 import { whySentence, linkCounts, linkDates, entryLabel, entryLabelLower, joinAnd, channelCounts, relCounts } from "./plain.js";
 
 /** Replace {name} in a sentence from content/analyst.json. */
@@ -92,8 +94,13 @@ export function analystRowHtml(r, k, list) {
     + `</div>`;
 }
 
-/** The link to show for a row: the exported path when there is one, else its strongest direct link. */
-function evidenceFor(model, row) {
+/**
+ * What to draw for a row. An entry with direct links to the starting set gets all of them,
+ * as one centred diagram; an entry with none keeps the exported path, when the file has one.
+ */
+function evidenceFor(model, row, testbed) {
+  const links = directLinks(testbed, row);
+  if (links.length) return { kind: "direct", links };
   const path = model.pathByTarget.get(row.node);
   if (path) return { kind: "path", path };
   const st = row.seed_links && row.seed_links.strongest;
@@ -126,15 +133,27 @@ function totalsSentence(testbed, row, words) {
   return `In total it has direct contact with ${who}: ${fmtInt(s.records)} record${s.records === 1 ? "" : "s"} (${joinAnd(channelCounts(s.channels))}).`;
 }
 
+/** The written-out list under the centred diagram: one line per member of the starting set. */
+function directList(testbed, ev, words) {
+  const shown = ev.links.slice(0, 20);
+  const items = shown.map((l) => `<li><span class="glyph glyph--seed"></span><span class="${l.name ? "" : "mono"}">${esc(l.label)}</span>`
+    + `: ${esc(joinAnd(linkCounts(l)))}${testbed === "icij" && l.records !== l.rel_types.length ? `, ${fmtInt(l.records)} records` : ""}</li>`).join("");
+  const more = ev.links.length - shown.length;
+  return `<div class="section"><span class="label">${esc(words.direct_head || "Its direct links")}</span><ul class="also">${items}</ul>`
+    + (more > 0 ? `<p class="caption">And ${fmtInt(more)} more.</p>` : "") + `</div>`;
+}
+
 function alsoLinked(model, testbed, row, ev, words) {
   if (!model.subNodes.has(row.node)) return "";
   const onPath = new Set();
-  if (ev) for (const s of ev.path.steps) onPath.add(`${Math.min(s.from, s.to)}-${Math.max(s.from, s.to)}`);
+  if (ev && ev.path) for (const s of ev.path.steps) onPath.add(`${Math.min(s.from, s.to)}-${Math.max(s.from, s.to)}`);
   const links = [];
   for (const e of model.subEdges) {
     if (e.source !== row.node && e.target !== row.node) continue;
     if (onPath.has(`${Math.min(e.source, e.target)}-${Math.max(e.source, e.target)}`)) continue;
-    links.push({ e, other: nodeInfo(model, e.source === row.node ? e.target : e.source) });
+    const other = nodeInfo(model, e.source === row.node ? e.target : e.source);
+    if (ev && ev.kind === "direct" && other.status === "seed") continue; // already in the list of direct links
+    links.push({ e, other });
   }
   if (!links.length) return "";
   links.sort((a, b) => b.e.records - a.e.records || b.e.weight - a.e.weight);
@@ -158,12 +177,23 @@ export function renderAnalystEvidence(body, metaEl, ctx, row, onResearch) {
   }
   const sk = statusKey(row.status);
   const pos = position(row, ctx);
-  const ev = evidenceFor(model, row);
+  const ev = evidenceFor(model, row, testbed);
   metaEl.textContent = "";
 
   let lead;
   let note = "";
-  if (ev) {
+  if (ev && ev.kind === "direct") {
+    // Every direct link at once: the sentence gives the totals, the diagram one line per member.
+    const s = row.seed_links;
+    const who = `${fmtInt(s.n_seeds_direct)} ${s.n_seeds_direct === 1 ? words.seed_one : words.seed_many}`;
+    if (testbed === "icij") {
+      const nLinks = Object.values(s.rel_types).reduce((a, b) => a + b, 0);
+      lead = `${entryLabel(row)} is directly linked to ${who}: ${joinAnd(relCounts(s.rel_types))}${s.records === nLinks ? "" : `, ${fmtInt(s.records)} records`}.`;
+    } else {
+      lead = `${entryLabel(row)} has direct contact with ${who}: ${fmtInt(s.records)} record${s.records === 1 ? "" : "s"} (${joinAnd(channelCounts(s.channels))}).`;
+    }
+    note = words.direct_note;
+  } else if (ev) {
     const seed = nodeInfo(model, ev.path.path[0]);
     const verb = testbed === "icij" ? "is linked to" : "is connected to";
     if (ev.path.steps.length === 1) {
@@ -187,25 +217,31 @@ export function renderAnalystEvidence(body, metaEl, ctx, row, onResearch) {
     + `</div></div>`;
 
   html += `<div class="section"><p class="lead">${esc(lead)}</p>`;
-  if (ev) html += `<svg class="diagram" id="a-diagram" role="img" aria-label="${esc(lead)}"></svg>`;
-  html += `<p class="caption">${esc(note)} ${esc(totalsSentence(testbed, row, words))}</p></div>`;
+  if (ev) html += `<svg class="diagram${ev.kind === "direct" ? " ego" : ""}" id="a-diagram" role="img" aria-label="${esc(lead)}"></svg>`;
+  html += ev && ev.kind === "direct"
+    ? `<p class="caption">${esc(note)}</p></div>${directList(testbed, ev, words)}`
+    : `<p class="caption">${esc(note)} ${esc(totalsSentence(testbed, row, words))}</p></div>`;
   html += alsoLinked(model, testbed, row, ev, words);
   html += `<div class="section section--foot"><p class="caption">Position is an order, not a measure of certainty. `
     + `<button class="linkish" type="button" data-research>The full technical detail for this entry is in the Research view.</button></p></div>`;
   body.innerHTML = html;
   body.querySelector("[data-research]").addEventListener("click", onResearch);
-  if (ev) drawAnalystPath(body.querySelector("#a-diagram"), ctx, ev);
+  if (ev) drawAnalystPath(body.querySelector("#a-diagram"), ctx, ev, row);
 }
 
 export function redrawAnalystPath(body, ctx, row) {
   const svg = body.querySelector("#a-diagram");
   if (!svg || !row) return;
-  const ev = evidenceFor(ctx.model, row);
-  if (ev) drawAnalystPath(svg, ctx, ev);
+  const ev = evidenceFor(ctx.model, row, ctx.testbed);
+  if (ev) drawAnalystPath(svg, ctx, ev, row);
 }
 
-function drawAnalystPath(svgEl, ctx, ev) {
+function drawAnalystPath(svgEl, ctx, ev, row) {
   const { model, testbed, words } = ctx;
+  if (ev.kind === "direct") {
+    drawEgo(svgEl, { status: row.status, links: ev.links, max: Math.max(...ev.links.map((l) => l.records)), maxSize: 240 });
+    return;
+  }
   drawPath(svgEl, model, testbed, ev.path, {
     belief: false,
     role: (d, n) => (d.k === 0 ? words.role_seed : (d.k === n - 1 ? words.selected : "through")),

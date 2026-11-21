@@ -769,11 +769,18 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
         return {"n_seeds_direct": len({sd for sd, _ in links}), "records": int(sum(int(wg.ce.count[k]) for _, k in links)),
                 "channels": channels, "strongest": strongest,
                 "n_seeds_two_hop": int(scores["two_hop_count"][i]) if "two_hop_count" in scores else None}
+    # Every direct link of a row to a seed (additive row key `direct_links`, docs/notes.md
+    # section 4b), strongest first by records, then smaller seed id. Supplied data only:
+    # the seed id and the record counts per channel. No weight, so the story and the
+    # Analyst view can draw all of a row's links without a modelling choice in them.
+    def direct_links(i):
+        out = [{"seed": int(wg.nodes[sd]), "records": int(wg.ce.count[k]), "channels": edge_channels(k)} for sd, k in by_node.get(i, [])]
+        return sorted(out, key=lambda d: (-d["records"], d["seed"]))
     rows = []
     for rank, i in enumerate(keep):
         rows.append({"rank": rank + 1, "node": int(wg.nodes[i]), "type": NODE_TYPE_NAMES.get(int(wg.ntype_local[i]), "unknown"),
                      "status": "seed" if i in seeds else ("held-out positive" if i in heldout else "unlabelled"),
-                     "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i)})
+                     "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i), "seed_links": seed_links(i), "direct_links": direct_links(i)})
     path_nodes = sorted({n for p in paths for n in p["path"]})
     loc = wg.local(np.array(path_nodes))
     pn = set(path_nodes)
@@ -784,6 +791,24 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
             cbe = wg.ce.count_by_etype[k]
             sub_edges.append({"source": ga, "target": gb, "weight": float(w_main[k]), "records": int(wg.ce.count[k]),
                               "channels": {ETYPE_NAMES[c]: int(cbe[c]) for c in range(7) if cbe[c]}})
+    # Story subgraph (additive top-level key `story_subgraph`, docs/notes.md section 4b):
+    # the seeds and the first 25 picks under the file's method, with every working-graph
+    # edge among them. "First 25 picks" are the first 25 candidate persons in the paper's
+    # rank order (D1: persons are the primary scope), the same order P@25 is computed on.
+    person_cand = scopes["person"]
+    picks = [int(i) for i in order if person_cand[i]][:25]
+    story_local = sorted(seeds) + picks
+    story_set = set(story_local)
+    def node_status(i):
+        return "seed" if i in seeds else ("held-out positive" if i in heldout else "unlabelled")
+    story_edges = []
+    for k, (a, b) in enumerate(wg.local_edges):
+        if int(a) in story_set and int(b) in story_set:
+            story_edges.append({"source": int(wg.nodes[a]), "target": int(wg.nodes[b]), "weight": float(w_main[k]),
+                                "records": int(wg.ce.count[k]), "channels": edge_channels(k)})
+    story = {"scope": "person", "picks": [int(wg.nodes[i]) for i in picks],
+             "nodes": [{"node": int(wg.nodes[i]), "type": NODE_TYPE_NAMES.get(int(wg.ntype_local[i]), "unknown"), "status": node_status(i)} for i in story_local],
+             "edges": story_edges}
     viewer = {
         "testbed": "vast2020", "draw": wg.draw, "method": main_name, "config": cfg, "graph": graph_summary(wg),
         "ranked": rows,
@@ -793,6 +818,7 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
                           "edges": sub_edges, "paths": paths},
         "residuals": {k: v["residuals"] for k, v in info.items()},
         "n_candidates": {sc: int(mask.sum()) for sc, mask in scopes.items()},
+        "story_subgraph": story,
     }
     p = OUT / "E1" / "viewer.json"
     p.parent.mkdir(parents=True, exist_ok=True)

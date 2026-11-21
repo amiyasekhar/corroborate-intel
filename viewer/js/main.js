@@ -1,10 +1,11 @@
 // State, wiring and the URL hash. One testbed is loaded at a time; switching replaces every panel.
 
-import { loadIndex, loadContent, loadAnalystContent, loadTestbed, viewRows, retention } from "./model.js";
+import { loadIndex, loadContent, loadAnalystContent, loadStoryContent, loadTestbed, viewRows, retention } from "./model.js";
 import { RankedList, stripAxisHtml } from "./list.js";
 import { renderEvidence, redrawPath } from "./evidence.js";
 import { renderConvergence, renderMethods } from "./panels.js";
 import { analystVars, shortLine, renderBrief, renderTrust, renderGlossary, analystRowHtml, renderAnalystEvidence, redrawAnalystPath } from "./analyst.js";
+import { renderStory } from "./story.js";
 import { TESTBEDS, statusLabel, methodGloss, candidateNoun } from "./labels.js";
 import { fmtInt, esc } from "./format.js";
 
@@ -19,6 +20,7 @@ const el = {
   trustTitle: $("trust-title"), trustList: $("trust-list"), queueMeta: $("queue-meta"), queueLede: $("queue-lede"), queueLinked: $("queue-linked-head"), queueRecords: $("queue-records-head"),
   brief: $("brief"), briefSummary: $("brief-summary"), briefToggle: $("brief-toggle"),
   trust: $("trust"), trustSummary: $("trust-summary"), trustToggle: $("trust-toggle"),
+  story: $("story"), explore: $("explore"), exploreLede: $("explore-lede"),
   alist: $("alist"), alistSpacer: $("alist-spacer"), aBody: $("a-evidence-body"), aMeta: $("a-evidence-meta"), aBack: $("a-back"),
 };
 
@@ -28,6 +30,8 @@ const state = { view: "analyst", brief: true, trust: true, testbed: null, method
 let index = [];
 let content = null;
 let analyst = null; // content/analyst.json
+let storyText = null; // content/story.json
+let story = null; // the rendered story: { redraw, setSelected }, or null
 let model = null;
 let items = [];
 let aitems = [];
@@ -129,6 +133,9 @@ function renderAnalyst() {
   }
   const a = actx();
   const vars = analystVars(model, c, retention(model, a.scope));
+  const sc = storyText && storyText[state.testbed];
+  story = renderStory(el.story, model, sc, c, state.testbed, (row) => select(row, "story"), jumpToQueue);
+  el.exploreLede.textContent = sc ? sc.explore_lede : c.strip;
   el.aStrip.textContent = c.strip;
   renderGlossary(el.glossary, c);
   renderBrief(el.briefTitle, el.briefList, c, vars);
@@ -145,6 +152,12 @@ function renderAnalyst() {
   el.queueMeta.textContent = shown === a.n
     ? `${fmtInt(a.n)} ${c.words.entries} ranked`
     : `Showing ${fmtInt(shown)} of the ${fmtInt(a.n)} ${c.words.entries} ranked`;
+}
+
+/** Go to the queue. A plain jump: the page never scrolls on its own, and nothing is animated. */
+function jumpToQueue() {
+  el.explore.scrollIntoView({ block: "start" });
+  el.alist.focus({ preventScroll: true });
 }
 
 function renderAnalystEvidencePanel() {
@@ -245,6 +258,7 @@ function renderAll(reveal) {
   const row = state.node !== null ? model.rowByNode.get(state.node) : null;
   list.setSelected(row ? row.i : null, reveal);
   alist.setSelected(row ? row.i : null, reveal);
+  if (story) story.setSelected(state.node);
   renderEvidencePanel();
   renderAnalystEvidencePanel();
   renderSections();
@@ -257,8 +271,10 @@ function renderAll(reveal) {
 
 function select(row, how) {
   state.node = row.node;
-  list.setSelected(row.i, how === "keyboard");
-  alist.setSelected(row.i, how === "keyboard");
+  // A pick chosen in the story is brought into view inside the queue; the page itself does not move.
+  list.setSelected(row.i, how === "keyboard" || how === "story");
+  alist.setSelected(row.i, how === "keyboard" || how === "story");
+  if (story) story.setSelected(row.node);
   renderEvidencePanel();
   renderAnalystEvidencePanel();
   writeHash();
@@ -288,8 +304,9 @@ function clearPanels(message) {
   el.spacer.innerHTML = message;
   el.alistSpacer.style.height = "auto";
   el.alistSpacer.innerHTML = message;
-  for (const b of [el.evidenceBody, el.convBody, el.methodsBody, el.aBody, el.briefList, el.trustList, el.glossary]) b.innerHTML = "";
-  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta, el.aMeta, el.queueMeta, el.aStrip, el.briefTitle, el.trustTitle, el.briefSummary, el.trustSummary, el.queueLede]) m.textContent = "";
+  story = null;
+  for (const b of [el.evidenceBody, el.convBody, el.methodsBody, el.aBody, el.briefList, el.trustList, el.glossary, el.story]) b.innerHTML = "";
+  for (const m of [el.evidenceMeta, el.convMeta, el.methodsMeta, el.aMeta, el.queueMeta, el.aStrip, el.exploreLede, el.briefTitle, el.trustTitle, el.briefSummary, el.trustSummary, el.queueLede]) m.textContent = "";
 }
 
 async function showTestbed(id, wanted = {}) {
@@ -381,6 +398,14 @@ new ResizeObserver((entries) => {
   const row = state.node !== null ? model.rowByNode.get(state.node) : null;
   redrawAnalystPath(el.aBody, actx(), row);
 }).observe(el.aBody);
+let lastS = 0;
+new ResizeObserver((entries) => {
+  const w = Math.round(entries[0].contentRect.width);
+  if (!model || !story || w === lastS) return;
+  lastS = w;
+  story.redraw();
+  story.setSelected(state.node);
+}).observe(el.story);
 let lastC = 0;
 new ResizeObserver((entries) => {
   const w = Math.round(entries[0].contentRect.width);
@@ -405,6 +430,11 @@ new ResizeObserver((entries) => {
     analyst = await loadAnalystContent();
   } catch (err) {
     analyst = null; // the Analyst view says so; the Research view still works
+  }
+  try {
+    storyText = await loadStoryContent();
+  } catch (err) {
+    storyText = null; // the story says so; the queue below it still works
   }
   const h = readHash();
   state.view = h.view === "research" ? "research" : "analyst";

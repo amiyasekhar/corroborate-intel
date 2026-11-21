@@ -4,8 +4,8 @@ Usage: python scripts/compare_viewer_exports.py OLD.json NEW.json
 
 Checks that every key of OLD is present in NEW with an identical value (floats
 compared exactly, not within a tolerance), with these allowances only:
-  - NEW may have extra top-level keys (n_candidates, n_heldout_entities);
-  - each ranked row of NEW may have extra `ranks` and `seed_links` keys.
+  - NEW may have extra top-level keys (n_candidates, n_heldout_entities, story_subgraph);
+  - each ranked row of NEW may have extra `ranks`, `seed_links` and `direct_links` keys.
 Whatever OLD already has is compared: when OLD carries `ranks`, every rank
 range must be unchanged too. Prints the number of scores and rank ranges
 compared and exits 1 on any difference.
@@ -16,8 +16,8 @@ from __future__ import annotations
 import json
 import sys
 
-ALLOWED_TOP = {"n_candidates", "n_heldout_entities"}
-ALLOWED_ROW = {"ranks", "seed_links"}
+ALLOWED_TOP = {"n_candidates", "n_heldout_entities", "story_subgraph"}
+ALLOWED_ROW = {"ranks", "seed_links", "direct_links"}
 
 
 def main() -> int:

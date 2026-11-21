@@ -28,7 +28,9 @@ OUT = VIEWER / "screenshots"
 
 # Both views of both testbeds at 1440 and 1024 wide, then states and small screens.
 # Each shot: name, width, height, url hash, what to capture.
-#   "viewport"      the screen as loaded, with no scrolling (what a first-time reader sees)
+#   "viewport"      Research view: the screen as loaded. Analyst view: the screen with
+#                   "Explore the queue yourself" brought to the top, with no further scrolling
+#   "landing"       Analyst view: the screen as loaded, which is the top of the story
 #   "#id"           one panel, scrolled into view and captured whole
 #   "open-sheet"    tap the first row that has a path, then capture the viewport
 #   "open-glossary" open "What the words mean", then capture the viewport
@@ -41,6 +43,13 @@ for tb in ("vast2020", "icij"):
             (f"{tb}-research-convergence-{w}", w, h, f"#view=research&testbed={tb}", "#convergence"),
             (f"{tb}-research-methods-{w}", w, h, f"#view=research&testbed={tb}", "#methods"),
         ]
+# The story: the landing screen, then every section on its own, on a phone and on a desktop.
+STORY_PHONE_MAX = 900  # a story section on a 390 by 844 phone must be about one screen
+for tb in ("vast2020", "icij"):
+    for w, h in ((390, 844), (1440, 900)):
+        SHOTS.append((f"{tb}-story-landing-{w}", w, h, f"#view=analyst&testbed={tb}", "landing"))
+        SHOTS += [(f"{tb}-story-{i}-{w}", w, h, f"#view=analyst&testbed={tb}", f"#story-{i}") for i in range(1, 7)]
+SHOTS.append(("vast2020-story-pick-selected-390", 390, 844, "#view=analyst&testbed=vast2020", "pick-9"))
 # Both panels above the queue collapsed, at 1440 by 850: at least ten queue rows must be visible.
 for tb in ("vast2020", "icij"):
     SHOTS.append((f"{tb}-analyst-collapsed-850", 1440, 850, f"#view=analyst&testbed={tb}&brief=0&trust=0", "viewport"))
@@ -106,20 +115,49 @@ def main() -> int:
                 page.wait_for_timeout(300)
             if action == "open-glossary":
                 page.click("#glossary summary")
+            if analyst:
+                page.wait_for_selector("#story-6")
+            if analyst and action == "viewport":
+                page.evaluate("document.getElementById('explore').scrollIntoView({block: 'start'})")
+            if action.startswith("pick-"):
+                # select a pick in the map: the queue below must follow, and the page must not jump
+                before = page.evaluate("window.scrollY")
+                page.locator("#story-4").scroll_into_view_if_needed()
+                page.locator(f"#story-map .m-pick >> nth={int(action[5:]) - 1}").click()
+                page.wait_for_timeout(150)
+                got = page.evaluate("""() => ({ sel: document.querySelector('.arow[aria-selected="true"]')?.getAttribute('aria-label') || '',
+                    picked: document.querySelector('#story-4 .story-picked').textContent, sheet: document.body.classList.contains('sheet-open') })""")
+                if not got["sel"].startswith(f"Position {action[5:]}.") or f"pick {action[5:]}" not in got["picked"] or got["sheet"]:
+                    problems.append(f"{name}: selecting a pick in the map did not select it in the queue ({got})")
             page.wait_for_timeout(150)
             if action[0] in "#.":
                 loc = page.locator(action)
                 loc.scroll_into_view_if_needed()
                 page.wait_for_timeout(150)
                 loc.screenshot(path=str(path))
+                if action.startswith("#story-"):
+                    box = loc.bounding_box()
+                    hw = page.evaluate("""(sel) => { const h = document.querySelector(sel + ' .step__headline'); return h ? h.textContent.trim().split(/\\s+/).length : 0; }""", action)
+                    print(f"  {name}: {round(box['height'])}px tall, headline {hw} words")
+                    if hw == 0 or hw > 14:
+                        problems.append(f"{name}: headline has {hw} words")
+                    if w == 390 and box["height"] > STORY_PHONE_MAX:
+                        problems.append(f"{name}: section is {round(box['height'])}px tall on a phone, more than about one screen")
+                    small = page.evaluate("""(sel) => [...document.querySelectorAll(sel + ' svg text')].filter((t) => parseFloat(getComputedStyle(t).fontSize) < 10).length""", action)
+                    if small:
+                        problems.append(f"{name}: {small} labels in the graphic are under 10px")
             else:
                 page.screenshot(path=str(path))
+            if "-story-landing-" in name:
+                top = page.evaluate("""() => { const r = document.querySelector('#story-1 .step__headline').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }""")
+                if not top or page.evaluate("window.scrollY") != 0:
+                    problems.append(f"{name}: the first story headline is not on the landing screen")
             if name.endswith("-analyst-1440"):
                 # Acceptance test (viewer/DESIGN_SYSTEM.md, Analyst view): everything a first-time reader
                 # needs to answer the five questions is on screen at 1440 wide with no scrolling.
                 missing = page.evaluate("""() => {
                   const need = {
-                    'what this is (strip)': ['#a-strip'],
+                    'what this is (line under the heading)': ['#explore-lede'],
                     'what this is and what it started from (orientation)': [...document.querySelectorAll('#brief-list li')],
                     'how far to trust it': [...document.querySelectorAll('#trust-list li')],
                     'what the list is': ['#queue-title', '#queue-lede', '#queue-meta'],
@@ -143,7 +181,7 @@ def main() -> int:
                 }""")
                 problems += [f"{name}: acceptance: {m}" for m in missing]
                 # the Analyst view shows no method name, score or weight
-                text = page.locator("#analyst").inner_text().lower()
+                text = page.locator("#analyst-view").inner_text().lower()
                 for word in ("lbp", "belief", "weight", "score", "max_direct_edge", "two_hop"):
                     if word in text:
                         problems.append(f"{name}: Analyst view shows the word '{word}'")
