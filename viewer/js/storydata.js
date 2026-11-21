@@ -83,7 +83,19 @@ export function storyFacts(raw) {
 
 const INT = new Intl.NumberFormat("en-US");
 
-/** Placeholder values for the sentences in content/story.json. `nums` are the report numbers. */
+/**
+ * The numbers the story takes from content/analyst.json: averages over the test runs (report
+ * tables), and three counts recomputed from results.json by scripts/validate_viewer.py: the
+ * lowest and highest count over the test runs, and the simple rule's count on the run shown.
+ */
+export function storyNums(ac) {
+  const n = ac.numbers;
+  const v = (k) => (n[k] ? n[k].value : undefined);
+  return { test_runs: v("test_runs"), p_model: v("p_at_25_model"), p_baseline: v("p_at_25_baseline"),
+    hits_min: v("hits25_min"), hits_max: v("hits25_max"), baseline_this_run: v("baseline_hits25_this_run") };
+}
+
+/** Placeholder values for the sentences in content/story.json. `nums` comes from storyNums. */
 export function storyVars(f, nums) {
   const hits25 = (p) => (p * 25).toFixed(1); // P@25 is a fraction of the first 25 entries
   return {
@@ -95,6 +107,9 @@ export function storyVars(f, nums) {
     b_pos: f.b ? String(f.b.pos) : "", a_pos: f.a ? String(f.a.pos) : "",
     drawn: INT.format(f.drawnSeeds.length), undrawn: INT.format(f.undrawn),
     test_runs: String(nums.test_runs), model_hits: hits25(nums.p_model), baseline_hits: hits25(nums.p_baseline),
+    hits_min: nums.hits_min === undefined ? "" : String(nums.hits_min),
+    hits_max: nums.hits_max === undefined ? "" : String(nums.hits_max),
+    baseline_this_run: nums.baseline_this_run === undefined ? "" : String(nums.baseline_this_run),
   };
 }
 

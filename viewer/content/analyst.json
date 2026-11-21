@@ -1,5 +1,5 @@
 {
-  "note": "Text and numbers for the Analyst view. Every number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py; nothing here is rounded beyond the table. Counts that belong to the run on screen (seeds, hidden members in or outside the graph) are not stored here: they are read from the viewer file when the page is drawn. Wording follows the language rule and the privacy rule in CLAUDE.md.",
+  "note": "Text and numbers for the Analyst view. Every number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py; nothing here is rounded beyond the table. Counts that belong to the run on screen (seeds, hidden members in or outside the graph) are not stored here: they are read from the viewer file when the page is drawn. Wording follows the language rule and the privacy rule in CLAUDE.md. The three counts hits25_min, hits25_max and baseline_hits25_this_run are not in a report table: each is recomputed from the results.json named in its source by the same script.",
   "vast2020": {
     "strip": "This page shows a tested ranking experiment, not a deployed tool. Entries are leads for review, not findings.",
     "orientation_title": "What you are looking at",
@@ -22,6 +22,22 @@
         "value": 0.497,
         "method": "max_direct_edge",
         "source": "docs/report/tables/vast_e1_test.tex, row max_direct_edge, column P@25"
+      },
+      "hits25_min": {
+        "value": 6,
+        "method": "lbp_norm",
+        "source": "results/vast2020/E1/results.json, runs[] with split 'test' (draws 3 to 9): minimum of 25 x runs[].metrics.primary_person.lbp_norm['P@25']"
+      },
+      "hits25_max": {
+        "value": 14,
+        "method": "lbp_norm",
+        "source": "results/vast2020/E1/results.json, runs[] with split 'test' (draws 3 to 9): maximum of 25 x runs[].metrics.primary_person.lbp_norm['P@25']"
+      },
+      "baseline_hits25_this_run": {
+        "value": 14,
+        "method": "max_direct_edge",
+        "draw": 8,
+        "source": "results/vast2020/E1/results.json, the run with draw 8 (the draw in viewer.json): 25 x runs[].metrics.primary_person.max_direct_edge['P@25']"
       }
     },
     "trust_title": "How far to trust this",
@@ -29,7 +45,7 @@
       "In testing, {model_hits} of the first 25 entries were hidden members, on average across the {test_runs} test runs.",
       "A simple rule does about as well: ranking by the strongest single link to a known member finds {baseline_hits} of the first 25.",
       "On this run {outside} of the {total} hidden members were outside the part of the network the system looked at, so they cannot appear in this queue.",
-      "This page shows the most favourable of the {test_runs} test runs.",
+      "This page shows the test run whose ranking as a whole scored highest, not the one with the most hidden members in the first 25.",
       "Entries are leads for review, not findings."
     ],
     "words": {
@@ -117,6 +133,22 @@
         "value": 0.177,
         "method": "two_hop_count",
         "source": "docs/report/tables/icij_e1_test.tex, row two_hop_count, column P@25"
+      },
+      "hits25_min": {
+        "value": 1,
+        "method": "lbp_reltype",
+        "source": "results/icij/E1/results.json, runs[] with split 'test' (draws 3 to 9): minimum of 25 x runs[].metrics.lbp_reltype['P@25']"
+      },
+      "hits25_max": {
+        "value": 4,
+        "method": "lbp_reltype",
+        "source": "results/icij/E1/results.json, runs[] with split 'test' (draws 3 to 9): maximum of 25 x runs[].metrics.lbp_reltype['P@25']"
+      },
+      "baseline_hits25_this_run": {
+        "value": 6,
+        "method": "two_hop_count",
+        "draw": 5,
+        "source": "results/icij/E1/results.json, the run with draw 5 (the draw in viewer.json): 25 x runs[].metrics.two_hop_count['P@25']"
       }
     },
     "trust_title": "How far to trust this",
@@ -124,7 +156,7 @@
       "In testing, {model_hits} of the first 25 entries were hidden listed entities, on average across the {test_runs} test runs.",
       "A simpler rule ranks better than the model: counting listed entities within two links finds {baseline_hits} of the first 25.",
       "On this run only {inside} of the {total} hidden listed entities were reachable at all. The other {outside} cannot appear in this queue.",
-      "This page shows the model's most favourable test run.",
+      "This page shows the model's best of the {test_runs} test runs.",
       "A sanctions listing is list membership and nothing more. Entries are leads for review, not findings."
     ],
     "words": {

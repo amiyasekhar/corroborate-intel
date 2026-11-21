@@ -1,5 +1,5 @@
 {
-  "note": "Text and report numbers for the six-section story at the top of the Analyst view. Sentences are templates: every {placeholder} is filled when the page is drawn, either from the viewer file on screen (js/storydata.js says which key) or from a number below. Each number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py. The average hits in 25 are not repeated here: they are the P@25 values in content/analyst.json, which the same script checks. Scenario sources are in `sources`. Wording follows the language rule and the privacy rule in CLAUDE.md.",
+  "note": "Text and report numbers for the six-section story at the top of the Analyst view. Sentences are templates: every {placeholder} is filled when the page is drawn, either from the viewer file on screen (js/storydata.js says which key) or from a number below. Each number under `numbers` is copied from the report table named in its `source` and is checked against that table by scripts/validate_viewer.py. The average hits in 25, their range over the test runs and the simple rule's count on the run shown are not repeated here: they are in content/analyst.json, which the same script checks. `bottom_line` is the two-sentence block after section 6. Scenario sources are in `sources`. Wording follows the language rule and the privacy rule in CLAUDE.md.",
   "vast2020": {
     "sources": {
       "scenario": "https://vast-challenge.github.io/2020/MC1.html and data/processed/vast2020_mc1_reviewer_guide.txt (section Scenario, which also says all organizations, locations and events are fictitious). The guide says a white hat group accidentally launched a cyber event that took down the global Internet, that researchers used data donated by white hat groups, and that participants are asked to identify the groups that most closely resemble an identified profile. Nothing beyond that is stated here."
@@ -55,8 +55,8 @@
         "kicker": "What it did",
         "headline": "It ranked everyone else, and {hits} of its first 25 picks {were} hidden members.",
         "support": [
-          "This is the most favourable of the {test_runs} test runs; the average is {model_hits} of 25.",
-          "A simple rule, ranking by the strongest single link to a known member, averages {baseline_hits}."
+          "Across the {test_runs} test runs this count ranged from {hits_min} to {hits_max} and averaged {model_hits}; the run shown is the one whose ranking as a whole scored highest.",
+          "A simple rule, ranking by the strongest single link to a known member, got {baseline_this_run} on this run and averages {baseline_hits}."
         ],
         "caption": "Its first 25 picks out of {n} people, in queue order. Select one to select it in the queue below."
       },
@@ -88,7 +88,14 @@
         ],
         "caption": "All {total} hidden members."
       }
-    ]
+    ],
+    "bottom_line": {
+      "kicker": "Bottom line",
+      "sentences": [
+        "On this run {hits} of the first 25 picks were hidden members, a one-line rule does about as well, and {outside} of the {total} hidden members were never in view.",
+        "Use the queue as a reading order for records, not as a list of members."
+      ]
+    }
   },
   "icij": {
     "sources": {
@@ -145,8 +152,8 @@
         "kicker": "What it did",
         "headline": "It ranked the other records; {hits} of its first 25 {were} hidden listed entities.",
         "support": [
-          "This is the model's most favourable of the {test_runs} test runs; the average is {model_hits} of 25.",
-          "A simpler rule, counting listed entities within two links, averages {baseline_hits}, which is better."
+          "Across the {test_runs} test runs this count ranged from {hits_min} to {hits_max} and averaged {model_hits}; the run shown is the model's best.",
+          "A simpler rule, counting listed entities within two links, got {baseline_this_run} on this run and averages {baseline_hits}, which is better."
         ],
         "caption": "Its first 25 picks out of {n} records, in queue order. Select one to select it in the queue below."
       },
@@ -178,6 +185,13 @@
         ],
         "caption": "All {total} hidden listed entities."
       }
-    ]
+    ],
+    "bottom_line": {
+      "kicker": "Bottom line",
+      "sentences": [
+        "On this run {hits} of the first 25 picks were hidden listed entities, a simple count does better, and {outside} of the {total} could not be reached.",
+        "On this data the model adds a record trail for each entry, not accuracy."
+      ]
+    }
   }
 }

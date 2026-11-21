@@ -8,7 +8,7 @@
 
 import { fmtInt, esc } from "./format.js";
 import { statusKey } from "./labels.js";
-import { storyFacts, storyVars, fillText, storyHeadlines, directLinks } from "./storydata.js";
+import { storyFacts, storyVars, storyNums, fillText, storyHeadlines, directLinks } from "./storydata.js";
 import { whySentence, entryLabel } from "./plain.js";
 
 const d3 = window.d3;
@@ -174,7 +174,35 @@ function drawMap(svgEl, layout, words, selected, onPick) {
     .attr("transform", (d) => `translate(${X(d)},${Y(d)})`);
   g.filter((d) => d.pick > 0).append("circle").attr("class", "m-hit").attr("r", 15);
   g.each(function (d) { svgMark(d3.select(this), d.status, d.pick ? 7 : 5.5); });
-  g.filter((d) => d.pick > 0).append("text").attr("class", "m-n").attr("x", 9).attr("y", -8).text((d) => d.pick);
+  // Pick numbers, placed in pick order. A label goes upper right of its node; if its box
+  // overlaps a label already placed or another node's mark, the other three corners are tried,
+  // and if none is free the label is hidden until its pick is selected.
+  const CH = 6.4, LH = 11, R = 8; // character width and line height at 10.5px mono; mark half-size
+  const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  // the selected pick has a ring of radius 15 around it, so it takes more room and its own label sits further out
+  const room = (d) => (d.node === selected ? 16 : R);
+  const marks = layout.nodes.map((d) => ({ node: d.node, x0: X(d) - room(d), x1: X(d) + room(d), y0: Y(d) - room(d), y1: Y(d) + room(d) }));
+  const placed = [];
+  const corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+  for (const d of layout.nodes.filter((n) => n.pick > 0).sort((a, b) => a.pick - b.pick)) {
+    const tw = CH * String(d.pick).length;
+    const ox = d.node === selected ? 13 : 9, oy = d.node === selected ? 12 : 8;
+    const boxAt = ([sx, sy]) => {
+      const x0 = X(d) + (sx > 0 ? ox : -ox - tw);
+      const y0 = Y(d) + (sy < 0 ? -oy - LH + 2 : oy);
+      return { x0, x1: x0 + tw, y0, y1: y0 + LH, sx, sy };
+    };
+    const free = (b) => b.x0 >= 0 && b.x1 <= width && b.y0 >= 0 && b.y1 <= height
+      && !placed.some((p) => hit(b, p)) && !marks.some((m) => m.node !== d.node && hit(b, m));
+    const box = corners.map(boxAt).find(free);
+    d.label = { ...(box || boxAt(corners[0])), hidden: !box, ox, oy };
+    if (box) placed.push(box);
+  }
+  g.filter((d) => d.pick > 0).append("text")
+    .attr("class", (d) => `m-n${d.label.hidden ? " is-hidden" : ""}`)
+    .attr("text-anchor", (d) => (d.label.sx > 0 ? "start" : "end"))
+    .attr("x", (d) => (d.label.sx > 0 ? d.label.ox : -d.label.ox)).attr("y", (d) => (d.label.sy < 0 ? -d.label.oy : d.label.oy + LH - 2))
+    .text((d) => d.pick);
   g.filter((d) => d.pick === 0).append("title").text((d) => (d.name ? `${d.name}: ${words.map_seed}` : `${d.type} ${d.node}: ${words.map_seed}`));
   const picks = g.filter((d) => d.pick > 0);
   picks.attr("tabindex", 0).attr("role", "button").attr("aria-pressed", (d) => String(d.node === selected))
@@ -198,9 +226,7 @@ export function renderStory(el, model, sc, ac, testbed, onPick, onJump) {
     return null;
   }
   const words = { ...ac.words, ...sc.words };
-  // Averages over the test runs: P@25 from the report tables, via content/analyst.json.
-  const nums = { test_runs: ac.numbers.test_runs.value, p_model: ac.numbers.p_at_25_model.value, p_baseline: ac.numbers.p_at_25_baseline.value };
-  const vars = storyVars(f, nums);
+  const vars = storyVars(f, storyNums(ac));
   const heads = storyHeadlines(f, sc.sections, vars);
   const layout = mapLayout(f, model.raw);
   const egoMax = Math.max(1, ...[f.a, f.b].filter(Boolean).flatMap((e) => directLinks(testbed, e.row).map((l) => l.records)));
@@ -227,6 +253,15 @@ export function renderStory(el, model, sc, ac, testbed, onPick, onJump) {
       + `<figure class="step__figure">${fig}${caption && !/\{\w+\}/.test(caption) ? `<figcaption>${esc(caption)}</figcaption>` : ""}</figure>`
       + `</section>`;
   });
+  // Bottom line: two sentences, no number badge and no graphic. Left out if a number is missing.
+  const bl = sc.bottom_line;
+  const blText = bl ? bl.sentences.map((t) => fillText(t, vars)) : [];
+  if (bl && blText.length && !blText.some((t) => /\{\w+\}/.test(t))) {
+    html += `<section class="step step--bottom" id="story-bottom" aria-labelledby="story-bottom-k">`
+      + `<p class="step__kicker" id="story-bottom-k">${esc(bl.kicker)}</p>`
+      + blText.map((t) => `<p class="step__support">${esc(t)}</p>`).join("")
+      + `</section>`;
+  }
   el.innerHTML = html;
 
   let selected = null;

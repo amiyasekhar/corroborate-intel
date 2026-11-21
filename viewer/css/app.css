@@ -598,6 +598,9 @@ table.data td .glyph { margin-right: 5px; }
 .step__support { font-family: var(--font-serif); font-size: 17px; line-height: 1.45; color: var(--ink-2); max-width: 62ch; }
 .step__support + .step__support { margin-top: var(--s2); }
 .step__figure { margin: var(--s5) 0 0; }
+/* Bottom line: the same rule and kicker as a section, no number badge, no graphic, text in full ink */
+.step--bottom .step__kicker { color: var(--ink); margin-bottom: var(--s3); }
+.step--bottom .step__support { color: var(--ink); }
 .step__figure figcaption { margin-top: var(--s3); color: var(--ink-2); max-width: 70ch; }
 .story .g-none, .story .e-halo { fill: var(--paper); }
 
@@ -651,6 +654,7 @@ table.data td .glyph { margin-right: 5px; }
 .m-pick:focus-visible { outline: none; }
 .m-pick:focus-visible .m-hit { stroke: var(--accent); stroke-width: 2; }
 .m-node.is-selected .m-hit { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
+.m-node:not(.is-selected) .m-n.is-hidden { display: none; }
 .diagram .m-n { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
 
 /* 5 and the evidence panel: one entry in the centre, its direct links around it */

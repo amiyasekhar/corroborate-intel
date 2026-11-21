@@ -7,6 +7,7 @@
 //   - all six headlines can be built (no number missing) and each is one sentence of at most
 //     14 words;
 //   - each section has at most two supporting sentences, each one sentence;
+//   - the bottom line after section 6 has a kicker and two sentences with every number filled;
 //   - the counts add up: hits + lower + outside = all hidden positives, and the hits are the
 //     picks in the file whose status is "held-out positive";
 //   - the two contrasted entries were chosen by rule: the first pick that is a hidden positive
@@ -20,7 +21,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const viewer = path.join(root, "viewer");
-const { storyFacts, storyVars, storyHeadlines, fillText } = await import(pathToFileURL(path.join(viewer, "js", "storydata.js")).href);
+const { storyFacts, storyVars, storyNums, storyHeadlines, fillText } = await import(pathToFileURL(path.join(viewer, "js", "storydata.js")).href);
 const story = JSON.parse(readFileSync(path.join(viewer, "content", "story.json"), "utf8"));
 const analyst = JSON.parse(readFileSync(path.join(viewer, "content", "analyst.json"), "utf8"));
 const index = JSON.parse(readFileSync(path.join(viewer, "data", "index.json"), "utf8")).files;
@@ -38,7 +39,7 @@ for (const entry of index) {
   const f = storyFacts(d);
   if (!f) { errors.push(`${tb}: the file has no usable story_subgraph`); continue; }
   if (sc.sections.length !== 6) errors.push(`${tb}: the story must have six sections, has ${sc.sections.length}`);
-  const vars = storyVars(f, { test_runs: ac.numbers.test_runs.value, p_model: ac.numbers.p_at_25_model.value, p_baseline: ac.numbers.p_at_25_baseline.value });
+  const vars = storyVars(f, storyNums(ac));
   const heads = storyHeadlines(f, sc.sections, vars);
   console.log(`${tb}:`);
   heads.forEach((h, i) => {
@@ -53,6 +54,16 @@ for (const entry of index) {
       if (sentences(t) !== 1) errors.push(`${tb}: section ${i + 1} sentence ${k + 1} is not one sentence: ${t}`);
     });
   });
+  const bl = sc.bottom_line;
+  if (!bl || !bl.kicker || !Array.isArray(bl.sentences) || bl.sentences.length !== 2) errors.push(`${tb}: bottom_line needs a kicker and exactly two sentences`);
+  else {
+    console.log(`  bottom line:`);
+    bl.sentences.map((t) => fillText(t, vars)).forEach((t, k) => {
+      console.log(`    ${t}`);
+      if (/\{\w+\}/.test(t)) errors.push(`${tb}: bottom line sentence ${k + 1} has a number missing: ${t}`);
+      if (sentences(t) !== 1) errors.push(`${tb}: bottom line sentence ${k + 1} is not one sentence: ${t}`);
+    });
+  }
   if (f.picks.length !== 25) errors.push(`${tb}: ${f.picks.length} picks, expected 25`);
   if (f.hits + f.lower + f.outside !== f.total) errors.push(`${tb}: ${f.hits} + ${f.lower} + ${f.outside} is not ${f.total}`);
   if (f.lower < 0 || f.outside < 0) errors.push(`${tb}: a part of the missed bar is negative`);

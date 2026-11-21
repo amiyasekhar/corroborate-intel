@@ -49,6 +49,7 @@ for tb in ("vast2020", "icij"):
     for w, h in ((390, 844), (1440, 900)):
         SHOTS.append((f"{tb}-story-landing-{w}", w, h, f"#view=analyst&testbed={tb}", "landing"))
         SHOTS += [(f"{tb}-story-{i}-{w}", w, h, f"#view=analyst&testbed={tb}", f"#story-{i}") for i in range(1, 7)]
+        SHOTS.append((f"{tb}-story-bottom-{w}", w, h, f"#view=analyst&testbed={tb}", "#story-bottom"))
 SHOTS.append(("vast2020-story-pick-selected-390", 390, 844, "#view=analyst&testbed=vast2020", "pick-9"))
 # Both panels above the queue collapsed, at 1440 by 850: at least ten queue rows must be visible.
 for tb in ("vast2020", "icij"):
@@ -138,8 +139,20 @@ def main() -> int:
                 if action.startswith("#story-"):
                     box = loc.bounding_box()
                     hw = page.evaluate("""(sel) => { const h = document.querySelector(sel + ' .step__headline'); return h ? h.textContent.trim().split(/\\s+/).length : 0; }""", action)
-                    print(f"  {name}: {round(box['height'])}px tall, headline {hw} words")
-                    if hw == 0 or hw > 14:
+                    bottom = action == "#story-bottom"  # the bottom line has a kicker and two sentences, no headline
+                    print(f"  {name}: {round(box['height'])}px tall" + ("" if bottom else f", headline {hw} words"))
+                    if action == "#story-4":
+                        lab = page.evaluate("""() => { const t = [...document.querySelectorAll('#story-map .m-n')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect());
+                          let over = 0; for (let i = 0; i < t.length; i += 1) for (let j = i + 1; j < t.length; j += 1) if (t[i].left < t[j].right && t[i].right > t[j].left && t[i].top < t[j].bottom && t[i].bottom > t[j].top) over += 1;
+                          return { shown: t.length, hidden: document.querySelectorAll('#story-map .m-n.is-hidden').length, over }; }""")
+                        print(f"  {name}: {lab['shown']} pick numbers shown, {lab['hidden']} hidden until selected, {lab['over']} overlapping pairs")
+                        if lab["over"]:
+                            problems.append(f"{name}: {lab['over']} pairs of pick numbers overlap in the map")
+                    if bottom:
+                        n = page.locator("#story-bottom .step__support").count()
+                        if n != 2 or page.locator("#story-bottom svg, #story-bottom .step__num").count():
+                            problems.append(f"{name}: the bottom line must be two sentences with no badge and no graphic")
+                    elif hw == 0 or hw > 14:
                         problems.append(f"{name}: headline has {hw} words")
                     if w == 390 and box["height"] > STORY_PHONE_MAX:
                         problems.append(f"{name}: section is {round(box['height'])}px tall on a phone, more than about one screen")
@@ -182,8 +195,10 @@ def main() -> int:
                 problems += [f"{name}: acceptance: {m}" for m in missing]
                 # the Analyst view shows no method name, score or weight
                 text = page.locator("#analyst-view").inner_text().lower()
-                for word in ("lbp", "belief", "weight", "score", "max_direct_edge", "two_hop"):
-                    if word in text:
+                # "score" and "scores" as words; "scored highest" is a plain verb and is allowed
+                import re
+                for word in ("lbp", "belief", "weight", r"\bscores?\b", "max_direct_edge", "two_hop"):
+                    if re.search(word, text):
                         problems.append(f"{name}: Analyst view shows the word '{word}'")
             if "-analyst-collapsed-" in name:
                 got = page.evaluate("""() => {

@@ -329,6 +329,76 @@ def check_story_content(files: list[dict], errors: list[str]) -> None:
                 errors.append(f"{tag}: {tb} numbers.{name} = {n['value']:,} is not in the configs.tex row '{row.group(1)}'")
 
 
+# Wording that says the run on screen is the best one outright. It is allowed only when the run
+# is the model's best over the test draws by the count in the first 25 as well as by AP.
+BEST_CLAIM = re.compile(r"most favourable|best one|model's best|best run|best test run|best of the|highest P@25|most hidden|most held-out", re.I)
+NEGATED = re.compile(r"\bnot (the|the one|the draw) with the most\b", re.I)
+
+
+def all_strings(x) -> list[str]:
+    if isinstance(x, str):
+        return [x]
+    if isinstance(x, dict):
+        return [s for k, v in x.items() if k != "source" for s in all_strings(v)]
+    if isinstance(x, list):
+        return [s for v in x for s in all_strings(v)]
+    return []
+
+
+def check_run_claims(files: list[dict], errors: list[str]) -> None:
+    """Counts over the test draws, and what the text says about the run on screen.
+
+    Recomputed from results/<testbed>/E1/results.json (runs[].metrics, test draws only):
+    25 x P@25 of the model per draw gives hits25_min and hits25_max; 25 x P@25 of the simple
+    rule on the draw in the viewer file gives baseline_hits25_this_run. The text may call the
+    run on screen the best only if it has the highest AP and the highest count; every page
+    says the run was picked by AP, so the draw must have the model's highest AP.
+    """
+    content = ROOT / "viewer" / "content"
+    a = json.loads((content / "analyst.json").read_text())
+    texts = {name: json.loads((content / name).read_text()) for name in ("analyst.json", "story.json", "methods.json")}
+    for entry in files:
+        tb = entry["testbed"]
+        tag = f"content/analyst.json: {tb}"
+        d = json.loads((DATA / entry["file"]).read_text())
+        res_path = ROOT / "results" / tb / "E1" / "results.json"
+        if not res_path.exists():
+            errors.append(f"{tag}: {res_path.relative_to(ROOT)} is missing, so the per-run counts cannot be checked"); continue
+        res = json.loads(res_path.read_text())
+        nums = a[tb]["numbers"]
+        model = nums["p_at_25_model"]["method"]
+        base = nums["p_at_25_baseline"]["method"]
+        test = set(d["config"].get("test_draws", []))
+        per = {}
+        for run in res["runs"]:
+            if run["draw"] in test:
+                m = run["metrics"].get("primary_person", run["metrics"])
+                per[run["draw"]] = (round(m[model]["P@25"] * 25), m[model]["AP"], round(m[base]["P@25"] * 25))
+        if set(per) != test or d["draw"] not in per:
+            errors.append(f"{tag}: results.json does not hold every test draw of the viewer file"); continue
+        want = {"hits25_min": min(v[0] for v in per.values()), "hits25_max": max(v[0] for v in per.values()),
+                "baseline_hits25_this_run": per[d["draw"]][2]}
+        for name, val in want.items():
+            n = nums.get(name)
+            if not n or "source" not in n or "results.json" not in n["source"]:
+                errors.append(f"{tag} numbers.{name} needs a value and a source naming results.json"); continue
+            if n["value"] != val:
+                errors.append(f"{tag} numbers.{name} = {n['value']} but results.json gives {val}")
+        if nums.get("baseline_hits25_this_run", {}).get("draw") != d["draw"]:
+            errors.append(f"{tag} numbers.baseline_hits25_this_run is for draw {nums.get('baseline_hits25_this_run', {}).get('draw')}, the file shows draw {d['draw']}")
+        shown = per[d["draw"]]
+        best_ap = shown[1] >= max(v[1] for v in per.values())
+        best_count = shown[0] == want["hits25_max"]
+        if not best_ap:
+            errors.append(f"{tag}: the text says the run shown has the model's highest AP, but draw {d['draw']} does not")
+        if not (best_ap and best_count):
+            for name, c in texts.items():
+                for s in all_strings(c.get(tb, {})):
+                    if BEST_CLAIM.search(NEGATED.sub("", s)):
+                        errors.append(f"content/{name}: {tb} says the run shown is the best, but draw {d['draw']} has {shown[0]} of 25 "
+                                      f"and the highest over the test draws is {want['hits25_max']}: {s[:90]!r}")
+
+
 def run_node_check(script: str, errors: list[str]) -> None:
     node = shutil.which("node")
     if node is None:
@@ -392,7 +462,7 @@ def check_analyst_content(files: list[dict], errors: list[str]) -> None:
             errors.append(f"{tag}: {tb} test_runs = {runs} but the file's config has {len(d['config'].get('test_draws', []))} test draws")
         for s in block.get("trust", []) + block.get("orientation", []):
             for ph in re.findall(r"\{(\w+)\}", s):
-                if ph not in {"seeds", "test_runs", "model_hits", "baseline_hits", "total", "inside", "outside"}:
+                if ph not in {"seeds", "test_runs", "model_hits", "baseline_hits", "total", "inside", "outside"}:  # the story's own placeholders are checked by check_story.mjs
                     errors.append(f"{tag}: {tb} unknown placeholder {{{ph}}}")
 
 
@@ -465,6 +535,8 @@ def main() -> int:
         check_analyst_content(files, errors)
     if not errors:
         check_story_content(files, errors)
+    if not errors:
+        check_run_claims(files, errors)
     if not errors:
         check_analyst_sentences(errors)
     if not errors:
