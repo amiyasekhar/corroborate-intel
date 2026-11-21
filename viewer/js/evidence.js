@@ -7,14 +7,14 @@ import { rankText } from "./list.js";
 const d3 = window.d3;
 
 export function renderEvidence(body, metaEl, ctx, row) {
-  const { model, ranks, method, testbed } = ctx;
+  const { model, method, scope, n, testbed, noun } = ctx;
   if (!row) {
     metaEl.textContent = "";
     body.innerHTML = `<p class="state">Select a row in the ranked list to see its evidence path and its rank under each method.</p>`;
     return;
   }
   const path = model.pathByTarget.get(row.node) || null;
-  const rk = rankText(ranks, method.name, row.i);
+  const rk = rankText(row, method.name, scope);
   const sk = statusKey(row.status);
   metaEl.textContent = path ? `${path.steps.length} hop${path.steps.length === 1 ? "" : "s"} from nearest seed` : "";
 
@@ -22,8 +22,8 @@ export function renderEvidence(body, metaEl, ctx, row) {
     ? `${esc(row.name)} <span class="type">${esc(typeLabel(row.type))} ${row.node}</span>`
     : `<span class="type">${esc(typeLabel(row.type))}</span> ${row.node}`;
 
-  const rankFact = ranks.inScope[row.i]
-    ? `Rank <b class="mono">${rk.html}</b>${rk.text.endsWith("(tied)") ? " (tied)" : ""} of ${fmtInt(ranks.n)} candidates under <span class="mono">${esc(method.name)}</span>`
+  const rankFact = row.ranks[method.name][scope]
+    ? `Rank <b class="mono">${rk.html}</b>${rk.tied ? " (tied)" : ""} of ${fmtInt(n)} ${esc(noun)} under <span class="mono">${esc(method.name)}</span>`
     : (row.status === "seed" ? "Seed: clamped, not ranked" : "Outside the current scope, not ranked");
 
   let html = `<div class="node-head">`
@@ -45,7 +45,7 @@ export function renderEvidence(body, metaEl, ctx, row) {
     if (path.sentence) html += `<p class="caption">${esc(path.sentence)}</p>`;
   } else {
     html += `<p class="prose">No evidence path was exported for this node. The export holds paths for the `
-      + `${model.pathByTarget.size} highest-ranked candidates under <span class="mono">${esc(model.fileMethod)}</span> on this draw; `
+      + `${model.pathByTarget.size} highest-ranked ${esc(noun)} under <span class="mono">${esc(model.fileMethod)}</span> on this draw; `
       + `they carry the path mark in the list.</p>`;
   }
   html += `</div>`;
@@ -70,7 +70,13 @@ function nodeInfo(model, id) {
 }
 
 function nodeName(n) {
+  // A name only where the file carries one (privacy rule); otherwise node type and id.
   return n.name ? n.name : `${typeLabel(n.type)} ${n.node}`;
+}
+
+function stepDates(step) {
+  const years = [...new Set((step.start_dates || []).filter(Boolean).map((d) => String(d).slice(-4)))];
+  return years.length ? `dated ${years.join(", ")}` : "";
 }
 
 function edgeParts(step) {
@@ -118,14 +124,22 @@ function drawPath(svgEl, model, testbed, path) {
   };
   const role = (d) => (d.k === 0 ? "nearest seed" : (d.k === n - 1 ? "selected node" : "via"));
 
-  if (width >= 520) {
-    const maxParts = Math.max(...steps.map((s) => s.parts.length));
+  // Horizontal needs room for each node's label under its glyph; otherwise go vertical.
+  if (width >= 520 && (width - 2 * R - 8) / (n - 1) >= 170) {
     const seg = (width - 2 * R - 8) / (n - 1);
-    // Edge label fits on one line when the segment is long enough; otherwise one part per line.
-    const oneLine = (s) => s.parts.join("  ·  ").length * 7 < seg - 48;
-    const linesAbove = Math.max(...steps.map((s) => (oneLine(s) ? 1 : s.parts.length)));
-    const y = 26 + linesAbove * 17;
-    const height = y + 76;
+    // Edge facts sit above the line, node facts below it, so they cannot collide.
+    // The channel or relationship counts go on one line when the segment is long enough.
+    const oneLine = (s) => s.parts.join("  \u00b7  ").length * 7 < seg - 48;
+    const edgeLines = (s) => {
+      const top = oneLine(s) ? [s.parts.join("  \u00b7  ")] : s.parts;
+      const facts = [`${fmtInt(s.records)} record${s.records === 1 ? "" : "s"}  \u00b7  weight ${fmtWeight(s.weight)}`];
+      if (stepDates(s)) facts.push(stepDates(s));
+      return { top, facts };
+    };
+    const laid = steps.map(edgeLines);
+    const above = Math.max(...laid.map((l) => l.top.length + l.facts.length));
+    const y = 14 + above * 17 + 8;
+    const height = y + R + 80;
     svg.attr("viewBox", `0 0 ${width} ${height}`).attr("height", height);
     const x = (k) => R + 4 + k * seg;
 
@@ -134,28 +148,23 @@ function drawPath(svgEl, model, testbed, path) {
     e.each(function (d, k) {
       const g = d3.select(this);
       const mid = (x(k) + x(k + 1)) / 2;
-      const lines = oneLine(d) ? [d.parts.join("  ·  ")] : d.parts;
-      lines.forEach((t, j) => {
-        g.append("text").attr("x", mid).attr("y", y - 10 - (lines.length - 1 - j) * 17).attr("text-anchor", "middle").text(t);
+      const lines = [...laid[k].top.map((text) => ({ text, cls: null })), ...laid[k].facts.map((text) => ({ text, cls: "d-num" }))];
+      lines.forEach((ln, q) => {
+        g.append("text").attr("class", ln.cls).attr("x", mid).attr("y", y - 12 - (lines.length - 1 - q) * 17).attr("text-anchor", "middle").text(ln.text);
       });
-      g.append("text").attr("class", "d-num").attr("x", mid).attr("y", y + 20).attr("text-anchor", "middle")
-        .text(`${fmtInt(d.records)} record${d.records === 1 ? "" : "s"}`);
-      g.append("text").attr("class", "d-num").attr("x", mid).attr("y", y + 37).attr("text-anchor", "middle")
-        .text(`weight ${fmtWeight(d.weight)}`);
     });
 
     const g = svg.selectAll("g.node").data(nodes).join("g").attr("class", "node").attr("transform", (d) => `translate(${x(d.k)},${y})`);
     g.each(function (d) { glyph(d3.select(this), d); });
     const anchor = (d) => (d.k === 0 ? "start" : (d.k === n - 1 ? "end" : "middle"));
     const lx = (d) => (d.k === 0 ? -R : (d.k === n - 1 ? R : 0));
-    const maxChars = Math.max(14, Math.floor((n === 2 ? seg * 0.42 : seg * 0.9) / 7.6));
-    g.append("text").attr("class", "d-role").attr("x", lx).attr("y", -R - 10).attr("text-anchor", anchor).text(role);
-    g.append("text").attr("class", "d-id").attr("x", lx).attr("y", R + 22).attr("text-anchor", anchor).text((d) => truncate(nodeName(d), maxChars))
+    const maxChars = Math.max(14, Math.floor((n === 2 ? seg * 0.48 : seg * 0.9) / 7.9));
+    g.append("text").attr("class", "d-role").attr("x", lx).attr("y", R + 18).attr("text-anchor", anchor).text(role);
+    g.append("text").attr("class", "d-id").attr("x", lx).attr("y", R + 36).attr("text-anchor", anchor).text((d) => truncate(nodeName(d), maxChars))
       .append("title").text((d) => nodeName(d));
-    g.append("text").attr("class", (d) => `d-sub d-${statusKey(d.status)}`).attr("x", lx).attr("y", R + 40).attr("text-anchor", anchor)
+    g.append("text").attr("class", (d) => `d-sub d-${statusKey(d.status)}`).attr("x", lx).attr("y", R + 54).attr("text-anchor", anchor)
       .text((d) => statusLabel(testbed, d.status));
-    g.append("text").attr("class", "d-num").attr("x", lx).attr("y", R + 57).attr("text-anchor", anchor).text((d) => `belief ${fmtBelief(d.belief)}`);
-    void maxParts;
+    g.append("text").attr("class", "d-num").attr("x", lx).attr("y", R + 71).attr("text-anchor", anchor).text((d) => `belief ${fmtBelief(d.belief)}`);
   } else {
     // Vertical: nodes down the left edge, labels to the right.
     const nodeH = 50;
@@ -175,7 +184,7 @@ function drawPath(svgEl, model, testbed, path) {
       const top = ys[k] + nodeH - 2;
       d.parts.forEach((t, j) => g.append("text").attr("x", tx).attr("y", top + j * 17).text(t));
       g.append("text").attr("class", "d-num").attr("x", tx).attr("y", top + d.parts.length * 17)
-        .text(`${fmtInt(d.records)} record${d.records === 1 ? "" : "s"}  ·  weight ${fmtWeight(d.weight)}`);
+        .text(`${fmtInt(d.records)} record${d.records === 1 ? "" : "s"}  ·  weight ${fmtWeight(d.weight)}${stepDates(d) ? `  ·  ${stepDates(d)}` : ""}`);
     });
 
     const g = svg.selectAll("g.node").data(nodes).join("g").attr("class", "node").attr("transform", (d) => `translate(${cx},${ys[d.k]})`);
@@ -207,24 +216,23 @@ function otherLinksHtml(model, testbed, row, path) {
     const sk = statusKey(other.status);
     rowsHtml += `<tr><td class="nowrap"><span class="mono"><span class="glyph glyph--${sk}"></span>${esc(nodeName(other))}</span>`
       + `<span class="cell-sub status--${sk}">${esc(statusLabel(testbed, other.status))}</span></td>`
-      + `<td class="col-status status--${sk}">${esc(statusLabel(testbed, other.status))}</td>`
       + `<td>${edgeParts(e).map((s) => `<span class="nowrap">${esc(s)}</span>`).join(", ")}</td>`
       + `<td class="num">${fmtInt(e.records)}</td><td class="num">${fmtWeight(e.weight)}</td></tr>`;
   }
   const others = model.subNodes.size - 1;
   return `<div class="section"><span class="label">Other links among exported path nodes</span>`
-    + `<div class="table-scroll"><table class="data"><thead><tr><th>Node</th><th class="col-status">Status</th><th>${kindHead}</th><th class="num">Records</th><th class="num">Weight</th></tr></thead>`
+    + `<div class="table-scroll"><table class="data"><thead><tr><th>Node</th><th class="wrap">${kindHead}</th><th class="num">Records</th><th class="num">Weight</th></tr></thead>`
     + `<tbody>${rowsHtml}</tbody></table></div>`
     + `<p class="caption">Links between this node and the other ${others} nodes that appear on an exported path. This is not the node's full neighbourhood; the export carries edges among path nodes only.</p></div>`;
 }
 
 function methodTableHtml(ctx, row) {
-  const { model, ranks, method } = ctx;
+  const { model, method, scope, n, noun } = ctx;
   const group = (title, list) => {
     if (!list.length) return "";
     let h = `<tr class="group"><th colspan="3">${title}</th></tr>`;
     for (const m of list) {
-      const rk = rankText(ranks, m.name, row.i);
+      const rk = rankText(row, m.name, scope);
       h += `<tr class="${m.name === method.name ? "is-selected" : ""}">`
         + `<td><span class="mono">${esc(m.name)}</span> <span class="d-gloss">${esc(methodGloss(m.name))}</span></td>`
         + `<td class="num">${fmtScore(m, row.scores[m.name])}</td>`
@@ -232,9 +240,7 @@ function methodTableHtml(ctx, row) {
     }
     return h;
   };
-  const partial = model.complete ? ""
-    : `<p class="caption">Ranks under <span class="mono">${esc(model.fileMethod)}</span> are exact down to rank ${fmtInt(ranks.beyondAfter)} in this scope. `
-      + `Under every other method a rank is the node's position among the ${fmtInt(model.rows.length)} exported rows, not among all ${fmtInt(model.raw.graph.n_nodes)} nodes of the working graph.</p>`;
+  const partial = `<p class="caption">Each rank is among all ${fmtInt(n)} ${esc(noun)} of the working graph. A range is a tied score.</p>`;
   return `<div class="section"><span class="label">This node under each method</span>`
     + `<div class="table-scroll"><table class="data"><thead><tr><th>Method</th><th class="num">Score</th><th class="num">Rank</th></tr></thead><tbody>`
     + group("LBP variants", model.methods.filter((m) => m.isLbp))

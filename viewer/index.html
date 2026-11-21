@@ -15,7 +15,10 @@
       <div class="segmented" id="testbeds" role="group" aria-label="Testbed"></div>
       <p class="context" id="context" aria-live="polite"></p>
     </div>
-    <p class="standing">Corroboration scores are ranking scores, not probabilities. A connection to a seed is a reason to review a record, and nothing more.</p>
+    <div class="standing">
+      <p>Corroboration scores are ranking scores, not probabilities. A connection to a seed is a reason to review a record, and nothing more. <span id="standing"></span></p>
+      <nav aria-label="Sections"><a href="#bench">Ranking</a><a href="#convergence">Convergence</a><a href="#methods">Methods and caveats</a></nav>
+    </div>
   </header>
 
   <main class="bench" id="bench">
@@ -39,10 +42,10 @@
         </label>
         <label class="field">
           <span class="label">Node id</span>
-          <input id="q" type="search" inputmode="numeric" placeholder="Find an id" autocomplete="off">
+          <input id="q" type="search" inputmode="numeric" placeholder="Find id" autocomplete="off">
         </label>
       </div>
-      <p class="notice" id="notice" hidden></p>
+      <p class="retention" id="retention" hidden></p>
       <div class="listhead cols" aria-hidden="true">
         <span class="label num">Rank</span>
         <span class="label">Node</span>
@@ -66,6 +69,22 @@
       <div class="evidence__scroll" id="evidence-body"></div>
     </section>
   </main>
+
+  <section class="panel sheet" id="convergence" aria-labelledby="convergence-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="convergence-title">Convergence</h2>
+      <p class="panel__meta" id="convergence-meta"></p>
+    </div>
+    <div class="sheet__body" id="convergence-body"></div>
+  </section>
+
+  <section class="panel sheet" id="methods" aria-labelledby="methods-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="methods-title">Methods and caveats</h2>
+      <p class="panel__meta" id="methods-meta"></p>
+    </div>
+    <div class="sheet__body" id="methods-body"></div>
+  </section>
 
   <noscript><p class="state">This viewer needs JavaScript to read the exported results.</p></noscript>
 

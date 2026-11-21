@@ -27,7 +27,7 @@ import numpy as np
 from corroborate.baselines import max_direct_edge, neighborhood_count, sum_direct_edges, weighted_shortest_path
 from corroborate.exact import brute_force_marginals, min_degree_order, variable_elimination_marginals
 from corroborate.lbp import run_lbp
-from corroborate.metrics import average_precision, precision_at_k, rank_order, recall_at_k
+from corroborate.metrics import average_precision, precision_at_k, rank_order, recall_at_k, tie_rank_ranges
 from corroborate.model import build_mrf
 from corroborate.paths import evidence_path
 from corroborate.testbeds.vast2020 import (
@@ -731,11 +731,20 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
     order = rank_order(main, wg.draw)
     keep = list(order[:2000]) + [i for i in range(wg.n) if i in seeds or i in heldout]
     keep = list(dict.fromkeys(int(i) for i in keep))
+    # True ranks (additive keys, docs/notes.md section 4b). Candidates are the non-seed
+    # nodes of the whole working graph, not the exported rows: "person" is the paper's
+    # primary scope (D1), "all" every node type. Each rank is the [lo, hi] range of the
+    # node's tied block under that method; null where the node is not a candidate.
+    not_seed = np.ones(wg.n, bool); not_seed[wg.seeds_local] = False
+    scopes = {"person": not_seed & wg.is_person(), "all": not_seed}
+    ranges = {m: {sc: tie_rank_ranges(s, mask) for sc, mask in scopes.items()} for m, s in scores.items()}
+    def row_ranks(i):
+        return {m: {sc: ([int(ranges[m][sc][0][i]), int(ranges[m][sc][1][i])] if scopes[sc][i] else None) for sc in scopes} for m in scores}
     rows = []
     for rank, i in enumerate(keep):
         rows.append({"rank": rank + 1, "node": int(wg.nodes[i]), "type": NODE_TYPE_NAMES.get(int(wg.ntype_local[i]), "unknown"),
                      "status": "seed" if i in seeds else ("held-out positive" if i in heldout else "unlabelled"),
-                     "scores": {m: float(s[i]) for m, s in scores.items()}})
+                     "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i)})
     path_nodes = sorted({n for p in paths for n in p["path"]})
     loc = wg.local(np.array(path_nodes))
     pn = set(path_nodes)
@@ -754,6 +763,7 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
                                     for n, l in zip(path_nodes, loc)],
                           "edges": sub_edges, "paths": paths},
         "residuals": {k: v["residuals"] for k, v in info.items()},
+        "n_candidates": {sc: int(mask.sum()) for sc, mask in scopes.items()},
     }
     p = OUT / "E1" / "viewer.json"
     p.parent.mkdir(parents=True, exist_ok=True)

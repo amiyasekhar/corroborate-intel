@@ -5,7 +5,8 @@ Usage: python scripts/sync_viewer_data.py
 Sources (never edited here): results/vast2020/E1/viewer.json and
 results/icij/E1/viewer.json. The copies are byte-identical, so the privacy rule
 that holds for the sources (CLAUDE.md) holds for the copies. index.json lists
-each copy with its testbed, draw, method, row count, size and sha256;
+each copy with its testbed, draw, method, row count, candidate-pool sizes
+(`n_candidates`, the denominators of the true ranks), size and sha256;
 scripts/validate_viewer.py uses the hash to check the copies are current.
 """
 
@@ -40,6 +41,7 @@ def main() -> int:
             "draw": d["draw"],
             "method": d["method"],
             "n_ranked": len(d["ranked"]),
+            "n_candidates": d["n_candidates"],
             "n_paths": len(d["path_subgraph"]["paths"]),
             "bytes": len(raw),
             "sha256": hashlib.sha256(raw).hexdigest(),

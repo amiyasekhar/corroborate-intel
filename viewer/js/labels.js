@@ -5,12 +5,12 @@ export const TESTBEDS = {
   vast2020: {
     label: "VAST 2020 MC1",
     kind: "synthetic graph",
-    enabled: true,
+    standing: "Synthetic data with planted groups. A held-out positive is a planted-group node that was not used as a seed.",
   },
   icij: {
     label: "ICIJ Offshore Leaks",
     kind: "real records",
-    enabled: false, // view not built yet; see DESIGN_SYSTEM.md section 9
+    standing: "A sanctions listing is list membership and nothing more. A node that is not on the list is shown by its node type and id, never by name.",
   },
 };
 
@@ -38,6 +38,12 @@ export function statusKey(status) {
   if (status === "seed") return "seed";
   if (status === "held-out positive") return "held";
   return "none";
+}
+
+/** What a candidate is called in a scope: the denominator's noun. */
+export function candidateNoun(testbed, scope) {
+  if (scope === "person") return "candidate persons";
+  return testbed === "icij" ? "candidate nodes" : "candidates of any type";
 }
 
 export function typeLabel(type) {

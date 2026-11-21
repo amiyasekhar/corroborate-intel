@@ -71,3 +71,28 @@ def average_precision(scores, labels, seed: int = 0) -> float:
     ranks = np.arange(1, len(order) + 1)
     cum_hits = np.cumsum(hits)
     return float((cum_hits[hits] / ranks[hits]).sum() / npos)
+
+
+def tie_rank_ranges(scores, candidates) -> tuple[np.ndarray, np.ndarray]:
+    """Rank of every candidate as the range its tied block spans, higher score first.
+
+    For candidate i with score s: lo = 1 + number of candidates scoring above s,
+    hi = number of candidates scoring at or above s. lo == hi when s is unique;
+    a block of k tied candidates shares one range of width k. Non-candidates get
+    lo = hi = 0. Unlike rank_order, nothing is broken at random: the range states
+    exactly what the scores determine, and (lo + hi) / 2 is the expected rank
+    under any uniform random tie-break.
+    """
+    s = np.asarray(scores, dtype=float)
+    cand = np.asarray(candidates, dtype=bool)
+    if s.shape != cand.shape or s.ndim != 1:
+        raise ValueError("scores and candidates must be 1-D arrays of the same length")
+    if np.isnan(s[cand]).any():
+        raise ValueError("scores contain NaN for a candidate")
+    asc = np.sort(s[cand])
+    n = len(asc)
+    lo = np.zeros(len(s), dtype=np.int64)
+    hi = np.zeros(len(s), dtype=np.int64)
+    lo[cand] = n - np.searchsorted(asc, s[cand], side="right") + 1
+    hi[cand] = n - np.searchsorted(asc, s[cand], side="left")
+    return lo, hi

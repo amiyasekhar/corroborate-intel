@@ -17,13 +17,17 @@ export class RankedList {
     this.rowH = 34;
     this.frame = 0;
 
+    this.keepInView = false;
     this.el.addEventListener("scroll", () => this.schedule(), { passive: true });
+    // Once the reader scrolls the list themselves, stop pulling the selection back into view.
+    for (const ev of ["wheel", "touchmove"]) this.el.addEventListener(ev, () => { this.keepInView = false; }, { passive: true });
     this.el.addEventListener("click", (e) => {
       const row = e.target.closest(".row");
       if (row) this.onSelect(this.ctx.model.rows[Number(row.dataset.i)], "pointer");
     });
     this.el.addEventListener("keydown", (e) => this.onKey(e));
-    new ResizeObserver(() => { this.measure(); this.render(); }).observe(this.el);
+    // When the list changes height (a line above it wraps, the window resizes), keep the selection in view.
+    new ResizeObserver(() => { this.measure(); this.reveal(); this.render(); }).observe(this.el);
   }
 
   measure() {
@@ -31,7 +35,7 @@ export class RankedList {
     if (h > 0) this.rowH = h;
   }
 
-  /** ctx: { model, ranks, method, testbed } */
+  /** ctx: { model, method, scope, n, testbed } */
   setItems(items, ctx) {
     this.items = items;
     this.ctx = ctx;
@@ -43,15 +47,19 @@ export class RankedList {
 
   setSelected(rowIndex, reveal) {
     this.selected = rowIndex;
-    if (reveal && this.pos && this.pos.has(rowIndex)) {
-      const k = this.pos.get(rowIndex);
-      const top = k * this.rowH;
-      const view = this.el.clientHeight;
-      if (top < this.el.scrollTop) this.el.scrollTop = top;
-      else if (top + this.rowH > this.el.scrollTop + view) this.el.scrollTop = top + this.rowH - view;
-    }
+    this.keepInView = Boolean(reveal) || this.keepInView;
+    if (reveal) this.reveal();
     this.el.setAttribute("aria-activedescendant", rowIndex === null ? "" : `row-${rowIndex}`);
     this.render();
+  }
+
+  /** Scroll the least amount that brings the selected row fully into view. */
+  reveal() {
+    if (!this.keepInView || !this.pos || !this.pos.has(this.selected)) return;
+    const top = this.pos.get(this.selected) * this.rowH;
+    const view = this.el.clientHeight;
+    if (top < this.el.scrollTop) this.el.scrollTop = top;
+    else if (top + this.rowH > this.el.scrollTop + view) this.el.scrollTop = top + this.rowH - view;
   }
 
   schedule() {
@@ -76,17 +84,18 @@ export class RankedList {
   }
 
   rowHtml(r, k) {
-    const { model, ranks, method, testbed } = this.ctx;
+    const { model, method, scope, testbed } = this.ctx;
     const sk = statusKey(r.status);
     const hasPath = model.pathByTarget.has(r.node);
-    const rankCell = rankText(ranks, method.name, r.i);
+    const rankCell = rankText(r, method.name, scope);
     const primary = r.name ? esc(r.name) : String(r.node);
     const secondary = r.name ? `${typeLabel(r.type)} ${r.node}` : typeLabel(r.type);
+    const nodeCls = r.name ? "row__node row__node--name" : "row__node mono";
     return `<div class="row cols" role="option" id="row-${r.i}" data-i="${r.i}" data-path="${hasPath ? 1 : 0}"`
       + ` aria-selected="${r.i === this.selected}" aria-posinset="${k + 1}" aria-setsize="${this.items.length}"`
       + ` style="transform:translateY(${k * this.rowH}px)">`
       + `<span class="row__rank mono num">${rankCell.html}</span>`
-      + `<span class="row__node mono">${primary} <span class="type">${esc(secondary)}</span></span>`
+      + `<span class="${nodeCls}" title="${r.name ? esc(r.name) : ""}">${primary} <span class="type">${esc(secondary)}</span></span>`
       + `<span class="row__status status--${sk}"><span class="glyph glyph--${sk}"></span>${esc(statusLabel(testbed, r.status))}</span>`
       + `<span class="row__score mono num">${fmtScore(method, r.scores[method.name])}</span>`
       + stripHtml(this.ctx, r)
@@ -113,19 +122,14 @@ export class RankedList {
   }
 }
 
-/** Rank of a row under a method as display text. */
-export function rankText(ranks, methodName, i) {
-  if (!ranks.inScope[i]) return { html: '<i title="Not a candidate in this scope">&ndash;</i>', text: "not ranked in this scope" };
-  const fileMethodPartial = ranks.beyond[i] && methodName === ranks.fileMethod;
-  if (fileMethodPartial) {
-    const t = `>${fmtInt(ranks.beyondAfter)}`;
-    return { html: `<i>&gt;</i>${fmtInt(ranks.beyondAfter)}`, text: t };
-  }
-  const lo = ranks.rank[methodName][i];
-  const hi = ranks.rankHi[methodName][i];
-  if (hi === lo) return { html: fmtInt(lo), text: fmtInt(lo) };
+/** True rank of a row under a method in a scope, as display text. A tied block shows its range. */
+export function rankText(row, methodName, scope) {
+  const r = row.ranks[methodName][scope];
+  if (!r) return { html: '<i title="Not a candidate in this scope">&ndash;</i>', text: "not ranked in this scope", tied: false };
+  const [lo, hi] = r;
+  if (hi === lo) return { html: fmtInt(lo), text: fmtInt(lo), tied: false };
   const tip = `Tied score: ranks ${fmtInt(lo)} to ${fmtInt(hi)} share it`;
-  return { html: `<span title="${tip}">${fmtInt(lo)}<i>&ndash;</i>${fmtInt(hi)}</span>`, text: `${fmtInt(lo)} to ${fmtInt(hi)} (tied)` };
+  return { html: `<span title="${tip}">${fmtInt(lo)}<i>&ndash;</i>${fmtInt(hi)}</span>`, text: `${fmtInt(lo)} to ${fmtInt(hi)} (tied)`, tied: true };
 }
 
 /** Position on the log-scale strip, 0 to 100. */
@@ -135,18 +139,16 @@ function stripX(rank, n) {
 }
 
 function stripHtml(ctx, r) {
-  const { model, ranks, method } = ctx;
-  if (!ranks.inScope[r.i]) return `<span class="row__strip"></span>`;
+  const { model, method, scope, n } = ctx;
+  if (!r.ranks[method.name][scope]) return `<span class="row__strip"></span>`;
   let marks = "";
   const parts = [];
   for (const m of model.methods) {
-    const lo = ranks.rank[m.name][r.i];
-    const hi = ranks.rankHi[m.name][r.i];
-    const rk = hi === lo ? lo : `${lo} to ${hi}`;
-    const x = stripX((lo + hi) / 2, ranks.n).toFixed(2);
+    const [lo, hi] = r.ranks[m.name][scope];
+    const x = stripX((lo + hi) / 2, n).toFixed(2);
     const cls = m.name === method.name ? "m-sel" : (m.isLbp ? "m-lbp" : "m-base");
     marks += `<i class="${cls}" style="left:${x}%"></i>`;
-    parts.push(`${m.name} ${rk}`);
+    parts.push(`${m.name} ${hi === lo ? lo : `${lo} to ${hi}`}`);
   }
   const label = `Rank under each method: ${parts.join(", ")}`;
   return `<span class="row__strip strip" role="img" aria-label="${esc(label)}" title="${esc(label)}">${marks}</span>`;

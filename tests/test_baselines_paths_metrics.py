@@ -131,3 +131,30 @@ def test_direct_edge_baselines():
     sm = sum_direct_edges(5, edges, weights, seeds=[0, 1])
     assert mx.tolist() == pytest.approx([0.9, 0.9, 0.5, 0.9, 0.0])
     assert sm.tolist() == pytest.approx([0.9, 0.9, 0.8, 0.9, 0.0])
+
+
+def test_tie_rank_ranges_against_brute_force():
+    from corroborate.metrics import tie_rank_ranges
+    scores = np.array([0.9, 0.5, 0.5, 0.1, 0.5, 2.0, -np.inf, 0.9])
+    cand = np.array([True, True, True, True, False, False, True, True])
+    lo, hi = tie_rank_ranges(scores, cand)
+    # candidates: 0.9, 0.5, 0.5, 0.1, -inf, 0.9 -> ranks 1-2, 3-4, 3-4, 5, 6, 1-2
+    assert lo.tolist() == [1, 3, 3, 5, 0, 0, 6, 1]
+    assert hi.tolist() == [2, 4, 4, 5, 0, 0, 6, 2]
+    rng = np.random.default_rng(0)
+    s = rng.integers(0, 6, size=200).astype(float)
+    c = rng.random(200) < 0.7
+    lo, hi = tie_rank_ranges(s, c)
+    for i in np.flatnonzero(c):
+        assert lo[i] == 1 + np.sum(s[c] > s[i])
+        assert hi[i] == np.sum(s[c] >= s[i])
+    assert not lo[~c].any() and not hi[~c].any()
+    # every rank from 1 to n is covered exactly once by the tied blocks
+    blocks = {(int(a), int(b)) for a, b in zip(lo[c], hi[c])}
+    assert sum(b - a + 1 for a, b in blocks) == int(c.sum())
+
+
+def test_tie_rank_ranges_rejects_nan():
+    from corroborate.metrics import tie_rank_ranges
+    with pytest.raises(ValueError):
+        tie_rank_ranges(np.array([1.0, np.nan]), np.array([True, True]))

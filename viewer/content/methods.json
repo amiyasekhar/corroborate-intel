@@ -1,0 +1,43 @@
+{
+  "source": "docs/report/main.tex. Wording follows the paper and the language rule in CLAUDE.md. Numbers quoted here are test-draw results from the paper's tables, not values of the draw on screen.",
+  "shared": {
+    "scores": "Every score on this page is a corroboration score: a ranking score, not a probability. LBP beliefs are not calibrated, and on a graph with cycles evidence that travels around a loop is counted more than once. A high rank means a node is connected to the seed set by the records shown and is ranked for review. It is a reason to look at a record, never a finding about it.",
+    "mechanism": "The multiplicative corroboration mechanism that motivated the project, two independent moderate links outweighing one strong link, did not engage on either testbed.",
+    "lbp": "Loopy belief propagation (LBP) runs sum-product message passing on a pairwise binary Markov random field. Seeds are clamped, every other node starts at a prior of 0.5, and each edge carries a homophily potential whose strength is h_max times the edge's trust weight. LBP has no convergence guarantee on a graph with cycles; the convergence panel shows what each run did."
+  },
+  "vast2020": {
+    "title": "VAST 2020 Mini-Challenge 1",
+    "summary": "On VAST 2020 the degree-normalised variant, lbp_norm, has the highest mean average precision of the methods tested. It is comparable to max_direct_edge, the strongest baseline: within one standard deviation of it and ahead on 5 of 7 test draws. It works as a normalised propagation score in the linear regime. The raw model sits at the base rate: below its stability bound beliefs track degree, and above it they saturate.",
+    "caveats": "This is a synthetic graph with planted groups; a held-out positive is a node of a planted group from the official reviewer guide that was not used as a seed. The data has no reliability field, so every edge weight is a modelling choice. The working graph is the seeds plus their best-linked neighbours, capped at 15,000 nodes, and a held-out person the cap removed can never be ranked. The page shows one test draw, the best one for lbp_norm, which is the most favourable case; the paper reports means over seven test draws. The export holds evidence paths for the ten highest-ranked persons only.",
+    "methods": {
+      "lbp_channel_multi": "The raw model. Edge weight is a per-channel prior scaled by how often a pair is in contact, raised when two or more channels link the pair. Below the stability bound its beliefs track degree.",
+      "lbp_uniform": "The raw model with every edge weight set to 1. It is the ablation that shows what the channel weights add.",
+      "lbp_norm": "The raw weights divided by the square root of the product of the two endpoints' degrees, pre-registered before the test draws. It ranks a person by seed exposure relative to their total activity.",
+      "lbp_evidence_k": "An evidence threshold: a single-channel pair with fewer than three records gets weight zero. Alone it stays at the base rate, because belief is again a sum of many small messages.",
+      "lbp_evidence_norm": "The evidence threshold combined with degree normalisation.",
+      "lbp_evidence_expand": "The evidence threshold on a working graph grown in the thresholded graph.",
+      "lbp_pseudoneg_channel_multi": "The raw model with random non-seed persons clamped low as pseudo-negatives. It adds nothing to the raw model.",
+      "lbp_pseudoneg_norm": "The degree-normalised model with pseudo-negatives. It is slightly below lbp_norm.",
+      "shortest_path": "Baseline. The negative cost of the cheapest path from the nearest seed, where an edge costs minus the log of its weight. Higher means closer.",
+      "max_direct_edge": "Baseline. The largest weight of a direct edge to a seed. It is the strongest baseline on this testbed.",
+      "sum_direct_edges": "Baseline. The sum of the weights of direct edges to seeds, proportional to the first-order term of linearised belief propagation.",
+      "two_hop_count": "Baseline. The number of distinct seeds within two hops. On this dense graph the count barely differs between persons, so it is heavily tied and sits at the base rate.",
+      "degree": "Baseline. The number of neighbours. The raw model's ranking is close to this one."
+    }
+  },
+  "icij": {
+    "title": "ICIJ Offshore Leaks and OpenSanctions",
+    "summary": "On ICIJ the task is proximity-trivial: two_hop_count, a count of seeds within two hops, ranks best, and it is ahead of LBP on 7 of 7 test draws. LBP ranks above max_direct_edge, shortest path and degree. A coupling strong enough to be nonlinear is stable on this sparse graph, but on the few nodes where it can be tested its effect is sub-additive: it compresses evidence from several seed neighbours instead of multiplying it.",
+    "caveats": "A positive here is an entity on a sanctions list in the OpenSanctions snapshot of 2026-11-04. A sanctions listing is list membership and nothing more: it is not a finding about the entity. A node that is not on the list is simply not on the list, which is not a finding about it either. Under the project's privacy rule a name is shown only for nodes on the list, which are public list records; every other node appears as its node type and id. Duplicate-record links and registered-address edges were removed before ranking, and neighbourhoods are never expanded through the highest-degree hubs. Ranks on this page are per node, while the paper's metrics are per canonical entity. The page shows one test draw, the best one for lbp_reltype; the paper reports means over seven test draws. The export holds evidence paths for the ten highest-ranked nodes only.",
+    "methods": {
+      "lbp_reltype": "The raw model. Edge weight depends on the relationship type: highest for officer and intermediary links, lower for other types, raised slightly for a dated record.",
+      "lbp_uniform": "The raw model with every edge weight set to 1. The raw model is no better than this ablation, so the relationship-type weights add nothing measurable.",
+      "lbp_norm": "The raw weights divided by the square root of the product of the two endpoints' degrees. On a graph of median degree 1 its mean average precision is slightly lower than the raw model's.",
+      "shortest_path": "Baseline. The negative cost of the cheapest path from the nearest seed, where an edge costs minus the log of its weight. Higher means closer.",
+      "max_direct_edge": "Baseline. The largest weight of a direct edge to a seed.",
+      "sum_direct_edges": "Baseline. The sum of the weights of direct edges to seeds. It ranks above the raw model on 6 of 7 test draws.",
+      "two_hop_count": "Baseline. The number of distinct seeds within two hops. It ranks best on this testbed.",
+      "degree": "Baseline. The number of neighbours."
+    }
+  }
+}

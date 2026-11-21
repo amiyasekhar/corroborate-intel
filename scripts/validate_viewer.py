@@ -5,9 +5,16 @@ Usage: python scripts/validate_viewer.py
 Checks, for every file listed in viewer/data/index.json:
 1. The copy matches its source export byte for byte (sha256), so the viewer
    never shows stale data.
-2. The eight top-level keys are present, and ranked rows, path-subgraph nodes,
-   edges and path records carry the fields the viewer reads.
-3. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
+2. The top-level keys are present (the original eight plus `n_candidates`),
+   and ranked rows, path-subgraph nodes, edges and path records carry the
+   fields the viewer reads.
+3. True ranks: every ranked row has `ranks[method][scope]` for every method and
+   every scope in `n_candidates`. A seed has null everywhere; a non-seed row has
+   a range [lo, hi] with 1 <= lo <= hi <= n_candidates[scope] in the "all" scope
+   (and in "person" exactly when it is a person). Under the file's own method
+   the rows must be in non-decreasing rank order down to the export cut, and two
+   rows with different scores must not share a range.
+4. Privacy rule (CLAUDE.md), ICIJ only: no node that is not on the sanctions
    list carries a name. In the export such a node has status "unlabelled" in
    `ranked` and `path_subgraph.nodes`, and "not on list" in a path record's
    `target_status`; both spellings are checked, in every name-bearing field.
@@ -25,8 +32,8 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "viewer" / "data"
 
-TOP_KEYS = ["testbed", "draw", "method", "config", "graph", "ranked", "path_subgraph", "residuals"]
-RANKED_KEYS = ["rank", "node", "type", "status", "scores"]
+TOP_KEYS = ["testbed", "draw", "method", "config", "graph", "ranked", "path_subgraph", "residuals", "n_candidates"]
+RANKED_KEYS = ["rank", "node", "type", "status", "scores", "ranks"]
 SUBGRAPH_KEYS = ["nodes", "edges", "paths"]
 SUB_NODE_KEYS = ["node", "belief", "type", "status"]
 SUB_EDGE_KEYS = ["source", "target", "weight", "records"]
@@ -75,6 +82,7 @@ def check_file(entry: dict, errors: list[str]) -> None:
             errors.append(f"{tag}: ranked[{i}] unknown status {r['status']!r}"); break
         if set(r["scores"]) != methods:
             errors.append(f"{tag}: ranked[{i}] score keys differ from ranked[0]"); break
+    check_ranks(tag, d, methods, errors)
     ps = d["path_subgraph"]
     m = missing(ps, SUBGRAPH_KEYS)
     if m:
@@ -99,6 +107,50 @@ def check_file(entry: dict, errors: list[str]) -> None:
 
     if d["testbed"] == "icij":
         check_privacy(tag, d, errors)
+
+
+def check_ranks(tag: str, d: dict, methods: set, errors: list[str]) -> None:
+    """True ranks are present, in range, and consistent with the scores."""
+    nc = d["n_candidates"]
+    if not isinstance(nc, dict) or "all" not in nc or not all(isinstance(v, int) and v > 0 for v in nc.values()):
+        errors.append(f"{tag}: n_candidates must map each scope (at least 'all') to a positive integer")
+        return
+    scopes = set(nc)
+    g = d["graph"]
+    n_seeds = g.get("n_seeds", g.get("n_seed_nodes_in_graph"))
+    if n_seeds is not None and nc["all"] != g["n_nodes"] - n_seeds:
+        errors.append(f"{tag}: n_candidates['all'] = {nc['all']} but graph has {g['n_nodes']} nodes and {n_seeds} seeds")
+    if "person" in nc and "n_persons" in g and nc["person"] != g["n_persons"] - g["n_seeds"]:
+        errors.append(f"{tag}: n_candidates['person'] = {nc['person']} but graph has {g['n_persons']} persons and {g['n_seeds']} seeds")
+    by_range: dict = {}
+    for i, r in enumerate(d["ranked"]):
+        rk = r["ranks"]
+        if set(rk) != methods:
+            errors.append(f"{tag}: ranked[{i}] ranks keys differ from score keys"); return
+        for m in methods:
+            if set(rk[m]) != scopes:
+                errors.append(f"{tag}: ranked[{i}] ranks[{m}] scopes {sorted(rk[m])} differ from n_candidates {sorted(scopes)}"); return
+            for sc in scopes:
+                v = rk[m][sc]
+                expect = r["status"] != "seed" and (sc == "all" or r["type"] == sc)
+                if (v is not None) != expect:
+                    errors.append(f"{tag}: ranked[{i}] node {r['node']} ranks[{m}][{sc}] should be {'a range' if expect else 'null'}"); return
+                if v is None:
+                    continue
+                if not (isinstance(v, list) and len(v) == 2 and 1 <= v[0] <= v[1] <= nc[sc]):
+                    errors.append(f"{tag}: ranked[{i}] node {r['node']} ranks[{m}][{sc}] = {v} is not a range within 1..{nc[sc]}"); return
+                # equal ranges must mean equal scores, and a better score a strictly better range
+                key = (m, sc, v[0])
+                prev = by_range.setdefault(key, (v[1], r["scores"][m]))
+                if prev != (v[1], r["scores"][m]):
+                    errors.append(f"{tag}: ranks[{m}][{sc}] range starting at {v[0]} is shared by rows with different scores or ends"); return
+    for m in methods:
+        for sc in scopes:
+            rows = sorted((r["ranks"][m][sc][0], -r["scores"][m]) for r in d["ranked"] if r["ranks"][m][sc] is not None)
+            if any(a[0] < b[0] and a[1] > b[1] for a, b in zip(rows, rows[1:])):
+                errors.append(f"{tag}: ranks[{m}][{sc}] are not in descending score order")
+    if d["testbed"] == "icij" and not isinstance(d.get("n_heldout_entities"), int):
+        errors.append(f"{tag}: n_heldout_entities missing (needed for the retention line)")
 
 
 def check_privacy(tag: str, d: dict, errors: list[str]) -> None:

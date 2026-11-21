@@ -43,18 +43,22 @@
   --pad: 16px;
   --content-max: 1760px;
   --strip-w: 200px;
+  --status-w: 132px;
 }
 
+/* ICIJ status labels are long ("on sanctions list, held out"): give them room, take it from the strip. */
+:root[data-testbed="icij"] { --status-w: 190px; --strip-w: 150px; }
+
 @media (max-width: 1279px) {
-  :root { --strip-w: 112px; --gutter: 16px; }
+  :root, :root[data-testbed="icij"] { --strip-w: 112px; --gutter: 16px; }
 }
 
 /* single column, evidence opens as a sheet */
 @media (max-width: 1023px) {
-  :root { --strip-w: 180px; }
+  :root, :root[data-testbed="icij"] { --strip-w: 180px; }
 }
 
 /* phones: two-line rows */
 @media (max-width: 639px) {
-  :root { --row-h: 58px; --gutter: 12px; --pad: 12px; --strip-w: 100%; }
+  :root { --gutter: 12px; --pad: 12px; }
 }

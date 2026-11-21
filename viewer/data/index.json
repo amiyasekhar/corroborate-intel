@@ -8,9 +8,13 @@
       "draw": 8,
       "method": "lbp_norm",
       "n_ranked": 2013,
+      "n_candidates": {
+        "person": 14948,
+        "all": 14981
+      },
       "n_paths": 10,
-      "bytes": 1166677,
-      "sha256": "3b5b4c73c5726b835d822dab13b3604e7b5ff1b563da1d3b454810f38c23cc4a"
+      "bytes": 2893714,
+      "sha256": "cd8d90b6b794fe8d4ecb582b1d53da49bdf775848ce5ef8cb6fe6a099315ba49"
     },
     {
       "id": "icij",
@@ -20,9 +24,12 @@
       "draw": 5,
       "method": "lbp_reltype",
       "n_ranked": 1577,
+      "n_candidates": {
+        "all": 1296
+      },
       "n_paths": 10,
-      "bytes": 607738,
-      "sha256": "863a45c1d2b365e367a64d5a8fee3636b6f54d4b348fc3ffc2018caf2539e964"
+      "bytes": 1077694,
+      "sha256": "060f5c309f14710d4357f515952ae6522ecac74868b3e7151611bb16b04ac837"
     }
   ]
 }

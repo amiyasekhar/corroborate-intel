@@ -25,7 +25,7 @@ from corroborate.baselines import max_direct_edge, neighborhood_count, sum_direc
 from corroborate.exact import brute_force_marginals, min_degree_order, variable_elimination_marginals
 from corroborate.graph import extract_neighborhood
 from corroborate.lbp import run_lbp
-from corroborate.metrics import rank_order
+from corroborate.metrics import rank_order, tie_rank_ranges
 from corroborate.model import build_mrf
 from corroborate.paths import evidence_path
 from corroborate.testbeds.icij import (
@@ -651,9 +651,17 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
         return "held-out positive" if ctx.lab.node_entity.get(gid(p)) in held else "unlabelled"
     order = rank_order(main, wg.draw)
     keep = list(dict.fromkeys([int(i) for i in order[:2000]] + [i for i in range(wg.n) if i in seeds or status(i) == "held-out positive"]))
+    # True ranks (additive keys, docs/notes.md section 5). Candidates are the non-seed
+    # nodes of the working graph; one scope, "all", since this testbed has no person scope.
+    # Each rank is the [lo, hi] range of the node's tied block; null for a seed node.
+    # Ranks are per node; the paper's metrics are per canonical entity.
+    not_seed = np.ones(wg.n, bool); not_seed[wg.seeds_local] = False
+    ranges = {m: tie_rank_ranges(s, not_seed) for m, s in scores.items()}
+    def row_ranks(i):
+        return {m: {"all": ([int(ranges[m][0][i]), int(ranges[m][1][i])] if not_seed[i] else None)} for m in scores}
     rows = [{"rank": r + 1, "node": gid(i), "name": names.get(gid(i)) if gid(i) in ctx.lab.node_entity else None, "display": display_name(ctx, gid(i), names),
              "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[i]])], "status": status(i),
-             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}} for r, i in enumerate(keep)]
+             "entity": ctx.lab.node_entity.get(gid(i)), "scores": {m: float(s[i]) for m, s in scores.items()}, "ranks": row_ranks(i)} for r, i in enumerate(keep)]
     pn = {n for p in paths for n in p["path"]}
     pos_local = {gid(i): i for i in range(wg.n) if gid(i) in pn}
     sub_edges = [{"source": gid(a), "target": gid(b), "weight": float(w_main[k]), "records": int(wg.ce.count[k]),
@@ -662,7 +670,8 @@ def viewer_export(ctx: Context, wg: WorkingGraph, scores: dict, info: dict, path
     viewer = {"testbed": "icij", "draw": wg.draw, "method": main_name, "config": cfg, "graph": graph_summary(ctx, wg), "ranked": rows,
               "path_subgraph": {"nodes": [{"node": n, "name": names.get(n) if n in ctx.lab.node_entity else None, "display": display_name(ctx, n, names), "belief": float(main[pos_local[n]]), "type": NODE_TYPE_NAME[int(ctx.g.node_type[wg.nodes[pos_local[n]]])],
                                            "status": status(pos_local[n])} for n in sorted(pn)], "edges": sub_edges, "paths": paths},
-              "residuals": {k: v["residuals"] for k, v in info.items()}}
+              "residuals": {k: v["residuals"] for k, v in info.items()},
+              "n_candidates": {"all": int(not_seed.sum())}, "n_heldout_entities": len(wg.split.heldout_entities)}
     p = OUT / "E1" / "viewer.json"; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(viewer))
     log(f"wrote {p} ({p.stat().st_size / 1e6:.2f} MB)")
