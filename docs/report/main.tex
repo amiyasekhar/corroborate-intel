@@ -173,12 +173,12 @@ I chose the experiments for four purposes: diagnosis of the raw model (A1 to A4 
 \input{tables/icij_e1_test.tex}
 \end{table*}
 
-\paragraph{Regime of the working variant.} For \m{lbp\_norm} the coupling ratio is 0.079 (Table~\ref{tab:configs}), far below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation \citep{zhou2004learning}, which ranks a person by seed exposure relative to the square root of their degree. The multiplicative corroboration mechanism did not engage. The top 10 of \m{lbp\_norm} on its best test draw, the most favourable case, contain 9 held-out members, and all 10 evidence paths are one hop from a seed (Table~\ref{tab:vast_more}, Figure~\ref{fig:vast_e7}).
+\paragraph{Regime of the working variant.} For \m{lbp\_norm} the coupling ratio is 0.079 (Table~\ref{tab:configs}), far below 1. The variant operates in the linear regime: it is a normalised propagation score, the MRF analogue of normalised label propagation \citep{zhou2004learning}, which ranks a person by seed exposure relative to the square root of their degree. The multiplicative corroboration mechanism did not engage. On test draw 8, the draw with its highest AP, the top 10 of \m{lbp\_norm} contain 9 held-out members, and all 10 evidence paths are one hop from a seed (Table~\ref{tab:vast_more}, Figure~\ref{fig:vast_e7}).
 
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\columnwidth]{figures/vast_E7_path.png}
-\caption{Testbed 1 (VAST 2020), E7: evidence path to the top-ranked person of \m{lbp\_norm} on test draw 8, its best test draw. One hop joins seed person 636990 to held-out person 649553 over a link of 21 records on two channels. $b$ is the \m{lbp\_norm} belief and $w$ the degree-normalised weight $w_{ij}/\sqrt{d_i d_j}$; the target's belief is just above the 0.5 prior, as expected in the linear regime.}
+\caption{Testbed 1 (VAST 2020), E7: evidence path to the top-ranked person of \m{lbp\_norm} on test draw 8, the test draw with its highest AP. One hop joins seed person 636990 to held-out person 649553 over a link of 21 records on two channels. $b$ is the \m{lbp\_norm} belief and $w$ the degree-normalised weight $w_{ij}/\sqrt{d_i d_j}$; the target's belief is just above the 0.5 prior, as expected in the linear regime.}
 \label{fig:vast_e7}
 \end{figure}
 
