@@ -16,6 +16,7 @@
 /TemplateVersion (2027.2)
 }
 \setcounter{secnumdepth}{0}
+\nocopyright % a course report, not an AAAI publication
 % Float placement: let floats fill more of a page so they pack with the text.
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -90,7 +91,7 @@ Other methods could be applied to the same task. Random walk with restart, or pe
 % ===========================================================================
 \section{Project Description}
 
-Code, configurations and results are at \url{https://github.com/amiyasekhar/corroborate-intel}; a tagged commit will be named at submission. Each testbed has its own loader, labels, metrics, result files and figures. Table~\ref{tab:configs} lists every fixed configuration, weight constant and data count used below.
+Code, configurations and results are at \url{https://github.com/amiyasekhar/corroborate-intel}. The version described in this paper is the tag \m{cs5100-final}. Each testbed has its own loader, labels, metrics, result files and figures. Table~\ref{tab:configs} lists every fixed configuration, weight constant and data count used below.
 
 \paragraph{Testbed 1 data.} The VAST 2020 Mini-Challenge 1 graph \citep{vast2020mc1} comes from the Visual Analytics Benchmark Repository \citep{varepository}. The archive has no central directory, so I read it by walking local file headers and stream its CSV into binary columns. Rows with a wrong field count, a missing field, or fragment values (edge types outside 0 to 6, ids above the dense id range, implausible times) are dropped and counted (Table~\ref{tab:configs}). Labels are the planted-group node ids from the official reviewer guide, 135 nodes of which 93 are persons; the other 42 include spending-category and country nodes that every person touches. Three decisions were fixed before any metric. D1: the primary metric is over held-out person positives. D2: neighbourhood expansion never passes through category or country nodes, although their edges to included persons stay in the graph. D3: the working graph is the seeds plus their best-linked neighbours, capped at 15,000 nodes; one hop from 19 seeds already exceeds the cap, so it binds at hop 1 and retains under half of the held-out persons, and I report recall against the full held-out set as well (Table~\ref{tab:configs}).
 
