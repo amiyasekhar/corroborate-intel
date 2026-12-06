@@ -116,4 +116,14 @@ and diagnostic. It reads the exported files in `viewer/data/` and needs no netwo
 
 On the ICIJ testbed, a name is shown only for entities on the OpenSanctions sanctions list, which
 are public list records. Everyone else appears as a node type and id, for example
-"officer 80000191". `tests/test_icij_privacy.py` fails if a committed file breaks this.
+"officer 80000191". This holds for the paper and for the current results, notes, figures and viewer.
+`tests/test_icij_privacy.py` checks the evidence paths, the viewer export and the notes.
+
+Two places are not covered:
+
+- `data/processed/icij_linked_entities.jsonl` is an extract of the published OpenSanctions dataset. It keeps
+  the names of its own records, including 785 entities that are linked to the list but not on it.
+  The loader ignores those records.
+- Two early commits (`b041424`, `cbd61fc`) were made before the rule was adopted. Their versions of
+  the notes, the E7 results and the viewer export name unlisted nodes on the evidence paths. Commit
+  `63ebe1b` replaced those names with node types and ids.
